@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>지형 배치 퍼즐</title>
+<style>
+:root{
+  --bg:#0e1016; --panel:#171a23; --line:#242938; --ink:#e9ecf3; --dim:#858da3;
+  --acc:#2a62ff; --gold:#ffc53f;
+  --terr:#5a6482; --one:#6b5bd6; --unit:#ffd23f; --goal:#2ec27e;
+  --S:#4a9eff; --J:#ff7a45; --K:#9aa3b8; --D:#c78fff; --CH:#ff4d6d; --CV:#00c2cb;
+  --pad:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overscroll-behavior:none;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{position:relative;max-width:430px;height:100%;margin:0 auto;overflow:hidden;background:var(--bg)}
+section{position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:14px 14px calc(14px + var(--pad));opacity:0;pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease;transform:translateY(8px)}
+section.on{opacity:1;pointer-events:auto;transform:none}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:12px 16px;font-weight:650}
+button:active{transform:scale(.985)}
+button[disabled]{opacity:.35}
+.pri{background:var(--acc);border-color:var(--acc)}
+.ghost{background:transparent}
+.sp{flex:1}
+.row{display:flex;gap:8px;align-items:center}
+.topbar{display:flex;align-items:center;gap:10px;min-height:40px;margin-bottom:10px}
+.topbar .t{font-size:15px;font-weight:700;letter-spacing:-.2px}
+.topbar .sub{font-size:11.5px;color:var(--dim)}
+.icon{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:11px;font-size:17px}
+.mini{padding:7px 9px;font-size:11.5px;border-radius:9px;color:var(--dim)}
+.mini.on{color:var(--ink);border-color:var(--acc);background:#1b2440}
+.backbtn{padding:9px 12px;border-radius:11px;font-size:13px;display:flex;align-items:center;gap:5px}
+
+/* 타이틀 */
+#scTitle{align-items:center;justify-content:center;gap:0}
+.bi{width:108px;height:108px;border-radius:26px;background:linear-gradient(150deg,#1d2433,#11131b);
+  border:1px solid #2b3245;display:grid;place-items:center;position:relative;margin-bottom:20px}
+.bi i{position:absolute;display:block}
+.bi .g1{width:62px;height:3px;background:var(--terr);bottom:30px;border-radius:2px}
+.bi .g2{width:3px;height:26px;background:var(--terr);bottom:33px;right:26px;border-radius:2px}
+.bi .d{width:13px;height:13px;background:var(--unit);border-radius:3px;bottom:36px;left:28px;
+  animation:hop 1.9s cubic-bezier(.4,0,.5,1) infinite}
+.bi .p{width:17px;height:5px;background:var(--J);border-radius:2px;bottom:33px;left:48px}
+@keyframes hop{0%,38%{transform:translate(0,0)}60%{transform:translate(18px,-30px)}
+  78%,100%{transform:translate(34px,0)}}
+#scTitle h1{font-size:27px;font-weight:800;letter-spacing:-1px}
+#scTitle p{color:var(--dim);font-size:13px;margin-top:7px;margin-bottom:34px}
+#scTitle .wide{width:100%;max-width:280px;padding:15px}
+
+/* 스테이지 선택 */
+.chips{display:flex;gap:7px;margin-bottom:12px}
+.chip{flex:1;padding:10px 0;text-align:center;border-radius:11px;background:var(--panel);
+  border:1px solid var(--line);font-size:13px;font-weight:650}
+.chip.on{background:#1b2440;border-color:var(--acc)}
+.chip small{display:block;font-size:10px;color:var(--dim);font-weight:500;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;overflow-y:auto;flex:1;align-content:start;
+  padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;
+  display:flex;flex-direction:column;gap:5px;min-height:92px;text-align:left}
+.card .no{font-size:11px;color:var(--dim);font-weight:600}
+.card .nm{font-size:14.5px;font-weight:700;letter-spacing:-.2px}
+.card .st{font-size:13px;color:#3a4257;letter-spacing:1px}
+.card .st b{color:var(--gold);font-weight:700}
+.card.lock{opacity:.4}
+.card.done{border-color:#2b4a3c}
+
+/* 플레이 */
+.bwrap{flex:1;min-height:0;display:grid;place-items:center}
+#board,#board2{position:relative;display:grid;gap:1px;background:var(--line);
+  grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(12,1fr);aspect-ratio:1;
+  height:min(100%,100%);max-width:100%;max-height:100%;
+  border:1px solid var(--line);border-radius:13px;overflow:hidden;touch-action:none}
+.c{background:#07080c;position:relative;min-width:0;min-height:0}
+.c.t{background:var(--terr);box-shadow:inset 0 2px 0 rgba(255,255,255,.14)}
+.c.one{background:transparent;box-shadow:inset 0 3px 0 0 var(--one)}
+.c.goal::after{content:"";position:absolute;inset:16%;border-radius:3px;
+  border:2px solid var(--goal);background:rgba(46,194,126,.18)}
+.c.ok{box-shadow:inset 0 0 0 2px rgba(42,98,255,.5)}
+.c.p{position:relative}
+.c.flat::before{content:"";position:absolute;left:5%;right:5%;bottom:0;height:34%;
+  border-radius:3px 3px 0 0;background:var(--pc);transform-origin:50% 100%}
+.c.flat.pop::before{animation:padpop .40s cubic-bezier(.22,1.3,.36,1)}
+@keyframes padpop{
+  0%{transform:translateY(0) scaleY(1)}
+  16%{transform:translateY(0) scaleY(.52)}
+  46%{transform:translateY(-120%) scaleY(1.7)}
+  72%{transform:translateY(-18%) scaleY(.92)}
+  100%{transform:translateY(0) scaleY(1)}
+}
+.c.full{background:var(--pc)}
+#u{position:absolute;z-index:3;pointer-events:none}
+.unit{position:absolute;left:0;top:0;border-radius:3px 3px 2px 2px;background:var(--unit);
+  box-shadow:0 0 0 1px rgba(0,0,0,.55) inset,0 2px 6px rgba(255,210,63,.25);
+  z-index:3;pointer-events:none;will-change:transform;transform-origin:50% 100%}
+.unit.gone{opacity:0;transition:opacity .22s ease}
+.c.no{box-shadow:inset 0 0 0 2px rgba(255,77,109,.6)}
+.c.spawn::before{content:"";position:absolute;left:28%;right:28%;top:0;height:3px;
+  border-radius:0 0 3px 3px;background:var(--unit);opacity:.75}
+.ghost{position:fixed;width:26px;height:26px;border-radius:5px;transform:translate(-50%,-150%);
+  pointer-events:none;z-index:99;box-shadow:0 4px 12px rgba(0,0,0,.5);opacity:.9}
+.hud{display:flex;align-items:center;gap:8px;margin:9px 0 7px;flex:none;font-size:12px;color:var(--dim)}
+.hud b{color:var(--ink)}
+.tray{display:flex;flex-wrap:wrap;gap:7px;flex:none}
+.pt{border:1px solid var(--line);background:var(--panel);border-radius:11px;
+  padding:9px 11px;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650}
+.pt .sw{width:12px;height:12px;border-radius:3px}
+.pt .n{color:var(--dim);font-variant-numeric:tabular-nums}
+.pt.sel{border-color:var(--acc);background:#1b2440}
+.pt.out{opacity:.3}
+#msg{font-size:12.5px;color:var(--dim);min-height:17px;margin-top:7px;flex:none}
+#msg.bad{color:#ff8fa3}
+
+/* 클리어 */
+#scClear{align-items:center;justify-content:center}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;
+  padding:26px 20px 20px;width:100%;max-width:330px;text-align:center}
+.stars{font-size:34px;letter-spacing:6px;color:#2b3245;margin:6px 0 14px}
+.stars b{color:var(--gold)}
+.sheet h2{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.sheet .line{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);
+  padding:7px 2px;border-top:1px solid var(--line)}
+.sheet .line b{color:var(--ink)}
+.sheet .acts{display:flex;gap:8px;margin-top:16px}
+.sheet .acts button{flex:1;padding:13px 0}
+
+/* 편집기 */
+#scEdit{overflow-y:auto}
+#scEdit .row{flex-wrap:wrap}
+#scEdit button{padding:8px 11px;border-radius:9px;font-size:12.5px}
+.stepper{display:flex;align-items:center;gap:4px;border:1px solid var(--line);
+  background:var(--panel);border-radius:9px;padding:4px 6px;font-size:12px;font-weight:600}
+.stepper b{width:12px;height:12px;border-radius:3px;display:inline-block}
+.stepper i{font-style:normal;font-variant-numeric:tabular-nums;min-width:13px;text-align:center}
+#res{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  font-size:12px;color:var(--dim);margin:9px 0}
+#res .r{display:flex;justify-content:space-between;gap:10px;padding:1px 0}
+#res b{color:var(--ink)}
+textarea{width:100%;height:70px;background:#07080c;color:var(--dim);border:1px solid var(--line);
+  border-radius:9px;padding:8px;font:11px/1.4 ui-monospace,monospace;margin-top:8px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="scTitle" class="on">
+    <div class="bi"><i class="g1"></i><i class="g2"></i><i class="p"></i><i class="d"></i></div>
+    <h1>지형 배치 퍼즐</h1>
+    <p>길을 만들어 주면, 알아서 걸어갑니다</p>
+    <button class="pri wide" id="btnStart">시작하기</button>
+    <div style="height:10px"></div>
+    <button class="ghost wide" id="btnEditor" style="font-size:12.5px;color:var(--dim)">스테이지 편집기</button>
+  </section>
+
+  <section id="scSelect">
+    <div class="topbar">
+      <button class="icon ghost" id="selBack">&#8249;</button>
+      <div><div class="t">스테이지</div><div class="sub" id="selSub"></div></div>
+      <div class="sp"></div>
+      <button class="ghost mini" id="btnUnlock">전체 해금</button>
+      <button class="ghost mini" id="btnReset">초기화</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="scPlay">
+    <div class="topbar">
+      <button class="ghost backbtn" id="playBack">&#8249; 목록</button>
+      <div><div class="t" id="pName"></div><div class="sub" id="pGoal"></div></div>
+      <div class="sp"></div>
+      <button class="icon ghost" id="btnUndoAll">&#8635;</button>
+    </div>
+    <div class="bwrap"><div id="board"></div></div>
+    <div class="hud"><span>구출 <b id="pRescue">0 / 10</b></span><span>사망 <b id="pDead">0</b></span><span>설비 <b id="pUsed">0</b></span><span class="sp"></span><span id="pStars"></span></div>
+    <div class="tray" id="tray"></div>
+    <div id="msg"></div>
+    <div class="row" style="margin-top:10px;flex:none">
+      <button class="pri" id="btnGo" style="flex:2;padding:14px 0">시작</button>
+      <button id="btnRetry" style="flex:1;padding:14px 0">다시</button>
+      <button id="btnList" style="flex:1;padding:14px 0">목록</button>
+    </div>
+  </section>
+
+  <section id="scClear">
+    <div class="sheet">
+      <h2 id="cTitle">클리어!</h2>
+      <div class="stars" id="cStars"></div>
+      <div class="line"><span>사용한 설비</span><b id="cUsed"></b></div>
+      <div class="line"><span>구출</span><b id="cMin"></b></div>
+      <div class="line"><span>사망</span><b id="cTurn"></b></div>
+      <div class="acts">
+        <button id="cList">목록</button>
+        <button id="cRetry">다시</button>
+        <button class="pri" id="cNext">다음</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="scEdit">
+    <div class="topbar">
+      <button class="icon ghost" id="edBack">&#8249;</button>
+      <div><div class="t">스테이지 편집기</div><div class="sub">지형을 칠하고 검증하세요</div></div>
+    </div>
+    <div class="row" id="tools" style="margin-bottom:6px"></div>
+    <div class="row" id="ptools" style="margin-bottom:9px"></div>
+    <div class="bwrap" style="flex:none"><div id="board2"></div></div>
+    <div id="msg2" style="font-size:12.5px;color:var(--dim);min-height:17px;margin-top:8px"></div>
+    <div id="res">지형을 칠하고 시작·출구를 찍은 뒤 검증을 누르세요.</div>
+    <div class="row" id="give" style="margin-bottom:8px"></div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="pri" id="edSim">시뮬</button>
+      <button id="edVerify">검증</button>
+      <button id="edPlace">해법 배치</button>
+      <div class="stepper"><span>상한</span><button id="capM">−</button><i id="capN">4</i><button id="capP">+</button></div>
+    </div>
+    <div class="row">
+      <button id="edClearP">설비 비우기</button>
+      <button id="edClearT">지형 비우기</button>
+      <div class="sp"></div>
+      <button id="edCode">코드</button>
+    </div>
+    <textarea id="code" class="hide"></textarea>
+    <div class="row hide" id="codeRow" style="margin-top:8px"><button id="edLoad">불러오기</button></div>
+  </section>
+
+</div>
+<script>
+
+
+const W=12,H=12,TURNS=90,JUMP=4,ONE='^';
+const PLAT=new Set(['#','D','S','K',ONE]);   // 바닥 부착 설비(점프대·대포)는 발판이 아니다
+const WALL=new Set(['#','K']);
+const PART={S:{n:'계단'},J:{n:'점프대'},K:{n:'블록'},D:{n:'다리'},CH:{n:'수평대포'},CV:{n:'수직대포'}};
+const PK=Object.keys(PART);
+
+let rng=mulberry(1);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(a,b)=>a+Math.floor(rng()*(b-a+1));
+const pick=a=>a[Math.floor(rng()*a.length)];
+
+const isBase=c=>PLAT.has(c)&&c!=='S';   // 계단 위에는 설치 불가
+const at=(g,x,y)=>(x<0||x>=W||y<0||y>=H)?'X':g[y][x];
+const isW=c=>WALL.has(c), isP=c=>PLAT.has(c);
+
+const MOUNT=new Set(['J','CH','CV']);   // 바닥에 납작하게 그리는 설비
+function legal(g,x,y,p){
+  if(g[y][x]!=='.')return null;
+  if(MOUNT.has(p))return isBase(at(g,x,y+1))?[[x,y]]:null;
+  if(p==='S'){
+    if(!isBase(at(g,x,y+1)))return null;
+    if(!(isW(at(g,x+1,y))||isW(at(g,x-1,y))))return null;
+    return [[x,y]];
+  }
+  if(p==='K'){
+    if(at(g,x+1,y)!=='.'||at(g,x-1,y)!=='.')return null;
+    return [[x,y]];
+  }
+  if(p==='D'){
+    let lx=x; while(lx-1>=0&&at(g,lx-1,y)==='.')lx--;
+    let rx=x; while(rx+1<W&&at(g,rx+1,y)==='.')rx++;
+    if(!isW(at(g,lx-1,y))||!isW(at(g,rx+1,y)))return null;
+    const o=[]; for(let c=lx;c<=rx;c++)o.push([c,y]); return o;
+  }
+  return null;
+}
+
+function mkUnit(st){ return {x:st[0],y:st[1],d:1,fall:0,glide:false,jumped:false,jy:0,
+  seen:new Set(),air:0,kind:'start',via:null} }
+// 유닛 한 마리의 한 턴. 'go' | 'win' | 'out' | 'stuck'
+function stepUnit(g,u,ex){
+  u.via=null;
+  if(u.x===ex[0]&&u.y===ex[1])return 'win';
+  const k=u.x+','+u.y+','+u.d+','+Math.min(u.fall,3)+','+(u.glide?1:0)+','+(u.jumped?1:0)+','+(u.jumped?u.jy:0);
+  if(u.seen.has(k))return 'stuck';
+  u.seen.add(k);
+  if(!isP(at(g,u.x,u.y+1))){                 // 공중
+    if(u.glide){
+      const side=at(g,u.x+u.d,u.y), diag=at(g,u.x+u.d,u.y+1);
+      if(!isW(side)&&side!==ONE&&!isW(diag)&&diag!==ONE) u.x+=u.d; else u.glide=false;
+    }
+    u.y++; if(!u.jumped)u.fall++; u.air++;
+    u.kind=u.glide?'glide':'fall';
+    if(u.y>=H)return 'out';
+    return 'go';
+  }
+  u.air=0;
+  if(u.jumped){ u.jumped=false; u.glide=false; }
+  u.fall=0;
+  const c=at(g,u.x,u.y);
+  if(c==='J'){
+    let ny=u.y;
+    for(let i=0;i<JUMP;i++){ if(isW(at(g,u.x,ny-1)))break; ny--; }
+    if(ny!==u.y){ u.jy=u.y; u.y=ny; u.glide=true; u.jumped=true; u.kind='rise'; return 'go'; }
+  }
+  if(c==='CH'){
+    let nx=u.x; const via=[];
+    while(true){
+      const tt=at(g,nx+u.d,u.y);
+      if(tt==='X'){ u.x=nx; u.via=via; u.kind='fly'; return 'out'; }
+      if(isW(tt))break;
+      nx+=u.d; via.push([nx,u.y]);
+    }
+    if(nx!==u.x){ u.x=nx; u.d=-u.d; u.via=via; u.kind='fly'; return 'go'; }
+  }
+  if(c==='CV'){
+    let ny=u.y,land=null; const via=[];
+    while(ny-1>=0&&!isW(at(g,u.x,ny-1))){ ny--; via.push([u.x,ny]); if(at(g,u.x,ny)===ONE)land=ny-1; }
+    if(land!==null&&land>=0){ u.y=land; u.via=via; u.kind='shoot'; return 'go'; }
+  }
+  if(c==='S'){ if(!isW(at(g,u.x,u.y-1))){ u.y--; u.kind='step'; return 'go'; } }
+  const ah=at(g,u.x+u.d,u.y);
+  if(isW(ah)||ah===ONE){ u.d=-u.d; u.kind='turn'; return 'go'; }
+  if(ah==='X')return 'out';
+  u.x+=u.d; u.kind='walk';
+  return 'go';
+}
+function run(g,st,ex,trace){
+  const u=mkUnit(st), path=trace?[[st[0],st[1],0,'start']]:null;
+  for(let t=0;t<TURNS;t++){
+    const r=stepUnit(g,u,ex);
+    if(trace&&r!=='win'&&r!=='stuck'){
+      if(u.via)for(const[vx,vy]of u.via)path.push([vx,vy,0,u.kind]);
+      else path.push([u.x,u.y,u.fall,u.kind]);
+    }
+    if(r!=='go')return{r,path};
+  }
+  return{r:'timeout',path};
+}
+// ================= 스테이지 데이터 =================
+const C1R={c:'CH',v:'CV'}, C1={CH:'c',CV:'v'};
+const parseRow=r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o};
+const STAGES=[{"ch":1,"name":"끊긴 길","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#######..###"],"s":[1,10],"e":[9,10],"give":{"J":2},"min":1},{"ch":1,"name":"끊긴 길 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#######..###"],"s":[2,10],"e":[9,10],"give":{"J":2},"min":1},{"ch":1,"name":"높은 길","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.....######","#.....##...#","#.....##...#","############"],"s":[2,10],"e":[8,7],"give":{"J":2},"min":1},{"ch":1,"name":"벽","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#......#...#","###.########"],"s":[1,10],"e":[10,10],"give":{"J":3},"min":2},{"ch":1,"name":"겹친 길","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#...#..#####","#...#..#...#","#...#..#...#","#####.##.###"],"s":[1,10],"e":[8,7],"give":{"J":3},"min":2},{"ch":1,"name":"틈","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..###.....#","#..........#","#..........#","#..........#","#..........#","#..........#","####..#.####"],"s":[2,10],"e":[9,10],"give":{"J":3},"min":2},{"ch":1,"name":"틈 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#....###...#","#..........#","#..........#","#######..###"],"s":[3,10],"e":[9,10],"give":{"J":3},"min":2},{"ch":1,"name":"마지막 고비","g":["............","............","............","............","............","............","............",".......####.",".....#.#....",".....#.#....",".....#.#....","########.###"],"s":[3,10],"e":[9,6],"give":{"J":3},"min":2},{"ch":1,"name":"솟은 돌","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.....#....#","#.....#....#","#.....#....#","########.###"],"s":[3,10],"e":[9,10],"give":{"J":3},"min":2},{"ch":1,"name":"담","g":["............","............","............","............","............","............","............","......###...","............","....#.......","....#.......","##.#########"],"s":[1,10],"e":[10,10],"give":{"J":3},"min":2},{"ch":1,"name":"위층","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.....######","#.....#....#","#.....#....#","####.#######"],"s":[2,10],"e":[8,7],"give":{"J":3},"min":2},{"ch":1,"name":"가로막","g":["............","............","............","............","............","...##.......","............","............","....#.......","....#.......","....#.......","##.#####.###"],"s":[1,10],"e":[9,10],"give":{"J":4},"min":3},{"ch":1,"name":"가로막 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#......#...#","#......#...#","#......#...#","##.#####.###"],"s":[1,10],"e":[10,10],"give":{"J":4},"min":3},{"ch":1,"name":"마지막 고비 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.......####","#.......#..#","#.....#.#..#","###..#######"],"s":[2,10],"e":[9,7],"give":{"J":4},"min":3},{"ch":1,"name":"끊긴 길 3","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#...###....#","#..........#","#..........#","####..##.###"],"s":[2,10],"e":[6,10],"give":{"J":4},"min":3},{"ch":1,"name":"까다로운 자리","g":["............","............","............","............","............",".......####.",".......#....",".......#....","......##....","......##....","......##....","###.########"],"s":[1,10],"e":[8,4],"give":{"J":4},"min":3},{"ch":1,"name":"까다로운 자리 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..###.....#","#.......####","#.......#..#","#......##..#","#......##..#","#......##..#","###.########"],"s":[2,10],"e":[9,5],"give":{"J":4},"min":3},{"ch":1,"name":"까다로운 자리 3","g":["............","............","............","............","............","............","............","............","......#####.","......#.....",".....##.....","##..###..###"],"s":[1,10],"e":[9,7],"give":{"J":4},"min":3},{"ch":1,"name":"가로막 3","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#....#.....#","#....#.....#","#....#.....#","##..###.####"],"s":[1,10],"e":[9,10],"give":{"J":4},"min":3},{"ch":1,"name":"솟은 돌 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..###.....#","#..........#","#.....#....#","####.###.###"],"s":[1,10],"e":[5,10],"give":{"J":4},"min":3},{"ch":2,"name":"구덩이","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#....##....#","#..........#","#..........#","######..####"],"s":[1,10],"e":[8,10],"give":{"D":2},"min":1},{"ch":2,"name":"벌어진 바닥","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.....##...#","#..........#","#..........#","#..........#","#######..###"],"s":[1,10],"e":[10,10],"give":{"D":2},"min":1},{"ch":2,"name":"솟은 돌 3","g":["#..........#","#..........#","#..........#","#...###....#","#..........#","#..........#","#..........#","#..........#","#....#.....#","#..#.#.....#","#..#.#.....#","############"],"s":[1,10],"e":[8,10],"give":{"J":2,"D":2},"min":2},{"ch":2,"name":"계단참","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.......####","#.....###..#","#.......#..#","#.......#..#","########.###"],"s":[3,10],"e":[10,6],"give":{"J":2,"D":2},"min":2},{"ch":2,"name":"높은 길 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#......#####","#......#...#","#.....##...#","#.....##...#","############"],"s":[1,10],"e":[10,6],"give":{"J":2,"D":2},"min":2},{"ch":2,"name":"위층 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.##.......#","#..........#","#.......####","#.......#..#","#.......#..#","######..####"],"s":[3,10],"e":[10,7],"give":{"J":2,"D":2},"min":2},{"ch":2,"name":"계단참 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.......####","#.......#..#","#.......#..#","####..#..###"],"s":[2,10],"e":[9,7],"give":{"J":2,"D":2},"min":2},{"ch":2,"name":"윗단","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.....######","#.....#....#","#.....#....#","#.....#....#","#.....#....#","###..#######"],"s":[2,10],"e":[8,5],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"계단참 3","g":["#..........#","#..........#","#..........#","#..........#","#....##....#","#..........#","#.....######","#.....#....#","#.....#....#","#.....#....#","#.....#....#","###....#####"],"s":[1,10],"e":[7,5],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"겹친 길 2","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..#.......#","#..#.......#","#..#..######","#..#..#....#","#..#..#....#","#######..###"],"s":[2,10],"e":[9,7],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"솟은 돌 4","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#......#...#","#......#...#","#......#...#","#......#...#","#......#...#","############"],"s":[1,10],"e":[9,10],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"계단참 4","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#....#.....#","#....#.....#","#....#######","#....##.#..#","#....##.#..#","############"],"s":[3,10],"e":[10,7],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"위층 3","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#.....######","#.....#....#","#.....#....#","#.....#....#","#.....#....#","###..#######"],"s":[1,10],"e":[9,5],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"높은 길 3","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#.......####","#.......#..#","#...##..#..#","#.......#..#","#.......#..#","#.......#..#","############"],"s":[1,10],"e":[10,4],"give":{"J":3,"D":2,"S":1},"min":3},{"ch":2,"name":"겹친 길 3","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#.......####","#.......#..#","#....#..#..#","#....#..#..#","#....#.##..#","#....#.##..#","##.#########"],"s":[1,10],"e":[10,4],"give":{"J":3,"D":3,"S":1},"min":4},{"ch":2,"name":"겹친 길 4","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#...##.....#","#.....#.#..#","#.....#.#..#","#.....#.####","#.....#.#..#","#.....#.#..#","####..######"],"s":[2,10],"e":[9,7],"give":{"J":4,"D":2,"S":1},"min":4},{"ch":2,"name":"마지막 고비 3","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..##..#####","#..##..#...#","#..##..#...#","#..##..#...#","#..##..#...#","##.#########"],"s":[1,10],"e":[10,5],"give":{"J":4,"D":2,"S":1},"min":4},{"ch":2,"name":"솟은 돌 5","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..#.......#","#..#.......#","#..#....#..#","#..#....#..#","#..#....#..#","####....####"],"s":[1,10],"e":[10,10],"give":{"J":4,"D":2,"S":1},"min":4},{"ch":2,"name":"겹친 길 5","g":["#..........#","#..........#","#..........#","#.....##...#","#..........#","#.......####","#.......#..#","#....#..#..#","#....#..#..#","#....#..#..#","#....#..#..#","##...###.###"],"s":[1,10],"e":[9,4],"give":{"J":3,"D":3,"S":1},"min":4},{"ch":2,"name":"계단참 5","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#.......####","#....#..#..#","#....#..#..#","#....#..#..#","#....#..#..#","#....#..#..#","############"],"s":[3,10],"e":[9,4],"give":{"J":3,"D":3,"S":1},"min":4},{"ch":3,"name":"뚫린 바닥","g":["#..........#","#..........#","#..........#","#..........#","#..........#","#..........#","#..^^^.....#","#..........#","#..........#","#..........#","#..........#","############"],"s":[1,10],"e":[5,5],"give":{"CV":2},"min":1},{"ch":3,"name":"뚫린 바닥 2","g":["............","............","............","............","............","............","...^^^^.....","............",".......#....",".......#....",".......#....","############"],"s":[1,10],"e":[6,5],"give":{"CV":2},"min":1},{"ch":3,"name":"여러 갈래","g":["............","............","............","...^^^......","............","............","...##.......","............","........#...",".......##...",".......##...","###.########"],"s":[2,10],"e":[3,2],"give":{"CH":2,"CV":2},"min":2},{"ch":3,"name":"여러 갈래 2","g":["#..........#","#..........#","#..........#","#..##......#","#..........#","#..........#","#..........#","#..^^^.....#","#......#####","#......#...#","#......#...#","#####.#..###"],"s":[1,10],"e":[10,7],"give":{"J":2,"CH":2},"min":2},{"ch":3,"name":"천장 틈","g":["#..........#","#..........#","#..........#","#..........#","#......###.#","#.....^^^..#","#..........#","#..........#","#..........#","#..........#","#..........#","##...#.#####"],"s":[1,10],"e":[6,4],"give":{"CH":2,"CV":2},"min":2},{"ch":3,"name":"마지막 고비 4","g":["#..........#","#..........#","#..........#","#.....^^^..#","#..........#","#..........#","#..........#","#......#####","#......##..#","#......##..#","#......##..#","####...#####"],"s":[2,10],"e":[8,2],"give":{"D":2,"CV":2},"min":2},{"ch":3,"name":"여러 갈래 3","g":["............","............","............","............","............","............","............","......^^^^..","......#####.","......#.....","......#.....","####...#####"],"s":[1,10],"e":[9,6],"give":{"J":3,"K":2,"D":1},"min":3},{"ch":3,"name":"장벽","g":["............","............","............","............",".......###..","............","............",".......#....",".......#....",".......#....",".......#....","###.########"],"s":[2,10],"e":[8,10],"give":{"J":2,"D":2,"K":2,"S":1},"min":3},{"ch":3,"name":"겹친 길 6","g":["............","............","............","............","............","............","............","............","........###.",".......##...",".......##...","###..#######"],"s":[1,10],"e":[10,7],"give":{"J":2,"D":2,"K":2,"CH":1},"min":3},{"ch":3,"name":"솟은 돌 6","g":["............","............","............","............","............","............",".......#....",".......#....",".......#....",".......#....",".......#....","######.#####"],"s":[2,10],"e":[9,10],"give":{"J":3,"K":2,"CV":1},"min":3},{"ch":3,"name":"계단참 6","g":["............","............","............","............","............","............","......#####.","......#.....","......#.....","......#.....","......#.....","############"],"s":[3,10],"e":[8,5],"give":{"J":3,"K":2,"D":1},"min":3},{"ch":3,"name":"솟은 돌 7","g":["............","............","............","............","............","............","............",".......#....",".......#....",".......#....",".......#....","###....#####"],"s":[1,10],"e":[8,10],"give":{"J":2,"D":2,"K":2,"CH":1},"min":3},{"ch":3,"name":"마지막 고비 5","g":["............","............","............","....###.....","............","............","............","....#.......","....#..####.","....#..#....","....#..#....","######..####"],"s":[2,10],"e":[9,7],"give":{"J":3,"D":2,"K":2,"CV":1},"min":4},{"ch":3,"name":"전망대","g":["............","............","............","............","............","............",".......####.",".......#....",".......#....",".......#....",".......#....","###....#####"],"s":[2,10],"e":[8,5],"give":{"J":3,"D":2,"K":2,"S":1},"min":4},{"ch":3,"name":"전망대 2","g":["............","............","............","............","............","........###.","........#...","........#...","........#...","........#...","........#...","####....####"],"s":[1,10],"e":[10,4],"give":{"J":3,"D":2,"K":2,"CV":1},"min":4},{"ch":3,"name":"높은 길 4","g":["............","............","............","............","............","........###.","........#...","........#...","........#...","....#.#.#...","....#.#.#...","############"],"s":[2,10],"e":[10,4],"give":{"J":3,"D":2,"K":2,"CV":1},"min":4},{"ch":3,"name":"겹친 길 7","g":["............","............","............","............","............","............","......#.....","......#.###.","......#.#...","......###...","......###...","###.########"],"s":[2,10],"e":[9,6],"give":{"J":3,"D":2,"K":2,"CV":1},"min":4},{"ch":3,"name":"까다로운 자리 4","g":["............","............","............","............","............","....^^^^....","............","....#.###...","....#.......","....#.......","....#.......","#####....###"],"s":[2,10],"e":[9,10],"give":{"J":3,"D":2,"K":2,"CH":1},"min":4},{"ch":3,"name":"여러 갈래 4","g":["............","............","............","............","..###.......","............","............","......^^^^..","......#####.","......#.....","......#.....","####..######"],"s":[1,10],"e":[10,7],"give":{"J":3,"D":2,"K":2,"CV":1},"min":4},{"ch":3,"name":"겹친 길 8","g":["............","............","............","............","....^^^^....","............","............","...#....#...","...#...####.","...#...##...","...#...##...","####....####"],"s":[1,10],"e":[9,7],"give":{"J":3,"D":2,"K":2,"CV":1},"min":4}].map((s,i)=>({...s,idx:i,g:s.g.map(parseRow)}));
+const CHAPTERS=[
+  {n:1,title:'점프대',desc:'뛰어 넘기'},
+  {n:2,title:'다리·계단',desc:'메우고 오르기'},
+  {n:3,title:'대포·블록',desc:'방향 바꾸기'}
+];
+let PROG={}, ALLOPEN=false;
+try{ PROG=JSON.parse(localStorage.getItem('tp_prog_v2')||'{}') }catch(e){ PROG={} }
+try{ ALLOPEN=localStorage.getItem('tp_allopen')==='1' }catch(e){ ALLOPEN=false }
+const save=()=>{ try{ localStorage.setItem('tp_prog_v2',JSON.stringify(PROG));
+  localStorage.setItem('tp_allopen',ALLOPEN?'1':'0') }catch(e){} };
+const unlocked=i=> ALLOPEN || i===0 || !!PROG[i-1];
+
+// ================= 화면 전환 =================
+const $=id=>document.getElementById(id);
+let screen='scTitle';
+function go(id){
+  $(screen).classList.remove('on'); screen=id; $(id).classList.add('on');
+}
+
+// ================= 보드 렌더 =================
+function mkBoard(el,onTap){
+  el.innerHTML='';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const d=document.createElement('div');
+    d.className='c'; d.dataset.x=x; d.dataset.y=y;
+    d.addEventListener('pointerdown',e=>{e.preventDefault();onTap(x,y,false)});
+    d.addEventListener('pointerenter',e=>{if(e.buttons)onTap(x,y,true)});
+    el.appendChild(d);
+  }
+  const u=document.createElement('div'); u.className='unit'; u.style.cssText='position:absolute;border-radius:3px 3px 2px 2px;background:var(--unit);box-shadow:0 0 0 1px rgba(0,0,0,.55) inset, 0 2px 6px rgba(255,210,63,.25);z-index:3;display:none;will-change:transform;pointer-events:none';
+  el.appendChild(u);
+}
+function paintBoard(el,g,st,ex,opt){
+  opt=opt||{};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=el.children[y*W+x], v=g[y][x];
+    c.className='c'; c.style.removeProperty('--pc');
+    if(v==='#')c.classList.add('t');
+    else if(v===ONE)c.classList.add('one');
+    else if(v!=='.'){ c.classList.add('p'); c.style.setProperty('--pc','var(--'+v+')');
+      c.classList.add(MOUNT.has(v)?'flat':'full'); }
+    if(ex&&x===ex[0]&&y===ex[1])c.classList.add('goal');
+    if(opt.sel&&v==='.'&&legal(g,x,y,opt.sel))c.classList.add('ok');
+  }
+}
+function unitEl(el){ return el.lastElementChild }
+function cellPx(el){ const r=el.getBoundingClientRect(); return [r.width/W,r.height/H] }
+function placeUnit(el,x,y){
+  const [cw,ch]=cellPx(el), u=unitEl(el);
+  u.style.display=''; u.style.left='0'; u.style.top='0';
+  u.style.width=cw*0.58+'px'; u.style.height=ch*0.74+'px';
+  u.style.transformOrigin='50% 100%';
+  u.style.transform='translate('+(x*cw+cw*0.21)+'px,'+(y*ch+ch*0.26)+'px)';
+}
+// 이동 종류별 길이(ms)와 이징
+const DUR={walk:205,turn:160,glide:135,rise:300,fly:66,step:200,land:145};
+const EZ={
+  linear:t=>t,
+  outQuad:t=>1-(1-t)*(1-t),
+  inQuad:t=>t*t,
+  outBack:t=>1+2.2*Math.pow(t-1,3)+1.4*Math.pow(t-1,2)
+};
+const AIR=new Set(['fall','glide','rise','drop','shoot']);
+// 공중 구간을 하나로 묶는다 — 칸마다 이징이 끊기지 않게
+function buildSegs(path){
+  const segs=[]; let i=1;
+  while(i<path.length){
+    const k=path[i][3]||'walk';
+    if(AIR.has(k)){
+      const pts=[path[i-1]], kinds=[];
+      while(i<path.length && AIR.has(path[i][3])){ pts.push(path[i]); kinds.push(path[i][3]); i++; }
+      let apex=0;
+      for(let j=0;j<kinds.length;j++){ if(kinds[j]==='rise'||kinds[j]==='shoot')apex=j+1; else break; }
+      const upDur=apex*DUR.rise, downDur=(kinds.length-apex)*DUR.glide;
+      segs.push({flight:true,pts,apex,dur:Math.max(60,upDur+downDur),tA:upDur/Math.max(1,upDur+downDur),
+                 launch:apex>0?pts[0]:null});
+      segs.push({a:pts[pts.length-1],b:pts[pts.length-1],k:'land',dur:DUR.land});
+    } else {
+      segs.push({a:path[i-1],b:path[i],k,dur:DUR[k]||150}); i++;
+    }
+  }
+  return segs;
+}
+function animUnit(el,path,onDone){
+  const [cw,ch]=cellPx(el), u=unitEl(el);
+  u.style.display=''; u.style.left='0'; u.style.top='0';
+  u.style.width=cw*0.58+'px'; u.style.height=ch*0.74+'px';
+  u.style.transformOrigin='50% 100%'; u.style.transition='none';
+  const px=p=>[p[0]*cw+cw*0.21, p[1]*ch+ch*0.26];
+  const segs=buildSegs(path);
+  if(!segs.length){ placeUnit(el,path[0][0],path[0][1]); onDone&&onDone(); return ()=>{} }
+  let i=0, t0=performance.now(), raf=0, stopped=false, fired=-1;
+  function popPad(p){
+    const c=el.children[p[1]*W+p[0]];
+    if(!c||!c.classList.contains('flat'))return;
+    c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+    setTimeout(()=>c.classList.remove('pop'),460);
+  }
+  // 꺾인 선을 비율 f(0~1) 지점에서 샘플링
+  function sample(pts,f){
+    const n=pts.length-1, q=Math.max(0,Math.min(n,f*n));
+    const k=Math.min(n-1,Math.floor(q)), r=q-k;
+    const [x1,y1]=px(pts[k]), [x2,y2]=px(pts[k+1]);
+    return [x1+(x2-x1)*r, y1+(y2-y1)*r];
+  }
+  function frame(now){
+    if(stopped)return;
+    const s=segs[i], e=Math.min(1,(now-t0)/s.dur);
+    if(fired!==i){ fired=i; if(s.flight&&s.launch)popPad(s.launch); }
+    let x,y,sx=1,sy=1;
+    if(s.flight){
+      const n=s.pts.length-1, aIdx=s.apex;
+      if(s.tA>0 && e<=s.tA){
+        // 상승: 정점으로 갈수록 느려진다
+        const q=EZ.outQuad(e/s.tA);
+        [x,y]=sample(s.pts,(aIdx*q)/n);
+        sy=1+0.26*(1-q); sx=1-0.16*(1-q);
+      } else {
+        // 하강: 정점에서 속도 0으로 시작해 계속 빨라진다
+        const q=EZ.inQuad(s.tA>=1?1:(e-s.tA)/(1-s.tA));
+        [x,y]=sample(s.pts,(aIdx+(n-aIdx)*q)/n);
+        sy=1+0.20*q; sx=1-0.13*q;
+      }
+    } else {
+      const [ax,ay]=px(s.a), [bx,by]=px(s.b);
+      x=ax; y=ay;
+      if(s.k==='fly'){ x=ax+(bx-ax)*e; sx=1.35; sy=0.78; }
+      else if(s.k==='land'){ const q=e<0.45?e/0.45:1-(e-0.45)/0.55; sy=1-0.30*q; sx=1+0.26*q; }
+      else if(s.k==='turn'){ const q=Math.sin(e*Math.PI); sx=1-0.18*q; sy=1+0.10*q; }
+      else if(s.k==='step'){ const q=EZ.outBack(e); x=ax+(bx-ax)*q; y=ay+(by-ay)*q; }
+      else { x=ax+(bx-ax)*e; y=ay+(by-ay)*e;
+        const bob=Math.sin(e*Math.PI); y-=bob*ch*0.09; sy=1-0.05*bob; sx=1+0.05*bob; }
+    }
+    u.style.transform='translate('+x+'px,'+y+'px) scale('+sx+','+sy+')';
+    if(e>=1){ i++; t0=now;
+      if(i>=segs.length){ u.style.transform='translate('+x+'px,'+y+'px)'; onDone&&onDone(); return } }
+    raf=requestAnimationFrame(frame);
+  }
+  raf=requestAnimationFrame(frame);
+  return ()=>{ stopped=true; cancelAnimationFrame(raf) };
+}
+
+// ================= 선택 화면 =================
+let curCh=1;
+function drawSelect(){
+  const ch=$('chips'); ch.innerHTML='';
+  for(const c of CHAPTERS){
+    const list=STAGES.filter(s=>s.ch===c.n);
+    const done=list.filter(s=>PROG[s.idx]).length;
+    const b=document.createElement('button');
+    b.className='chip'+(curCh===c.n?' on':'');
+    b.innerHTML=c.n+'장 '+c.title+'<small>'+done+'/'+list.length+'</small>';
+    b.onclick=()=>{curCh=c.n; drawSelect()};
+    ch.appendChild(b);
+  }
+  $('btnUnlock').className='ghost mini'+(ALLOPEN?' on':'');
+  const total=STAGES.filter(s=>PROG[s.idx]).length;
+  const st=STAGES.reduce((a,s)=>a+(PROG[s.idx]||0),0);
+  $('selSub').textContent=total+' / '+STAGES.length+' 클리어 · 별 '+st;
+  const gr=$('grid'); gr.innerHTML='';
+  STAGES.filter(s=>s.ch===curCh).forEach(s=>{
+    const open=unlocked(s.idx), got=PROG[s.idx]||0;
+    const b=document.createElement('button');
+    b.className='card'+(open?'':' lock')+(got?' done':'');
+    b.innerHTML='<div class="no">'+s.ch+'-'+(STAGES.filter(q=>q.ch===s.ch).indexOf(s)+1)+'</div>'+
+      '<div class="nm">'+(open?s.name:'잠김')+'</div>'+
+      '<div class="st">'+[1,2,3].map(i=>got>=i?'<b>★</b>':'★').join('')+'</div>';
+    if(open)b.onclick=()=>openStage(s.idx);
+    gr.appendChild(b);
+  });
+}
+
+// ================= 플레이 =================
+const NEED=10, SPAWN_MS=620, MAX_SPAWN=30;
+let CUR=null, PG=null, inv={}, used=[], units=[], rescued=0, deadN=0, spawned=0;
+let playing=false, raf=0, lastT=0, spawnAcc=0, ended=false;
+const DURK={walk:205,turn:160,rise:300,step:200,fly:62,shoot:58,glide:135,fall:135,start:0};
+function stepDur(u){
+  if(u.kind==='glide'||u.kind==='fall')return Math.max(62,150-18*Math.min(5,u.air));
+  if(u.kind==='fly'||u.kind==='shoot')return DURK[u.kind]*Math.max(1,(u.poly?u.poly.length:1));
+  return DURK[u.kind]||180;
+}
+function spawnPos(){
+  const up=[CUR.s[0],CUR.s[1]-1];
+  return (up[1]>=0 && PG[up[1]][up[0]]==='.') ? up : CUR.s.slice();
+}
+function addUnit(){
+  const sp=spawnPos(), u=mkUnit(sp);
+  u.fx=sp[0]; u.fy=sp[1]; u.poly=[[sp[0],sp[1]]]; u.t=0; u.dur=1; u.kind='start';
+  u.el=document.createElement('div'); u.el.className='unit';
+  $('board').appendChild(u.el);
+  units.push(u); spawned++;
+}
+function killUnit(u,why){
+  u.el.classList.add('gone');
+  const el=u.el; setTimeout(()=>el.remove(),260);
+  units=units.filter(q=>q!==u);
+  if(why==='win')rescued++; else deadN++;
+  drawHud();
+}
+function tickUnit(u){
+  const st=stepUnit(PG,u,CUR.e);
+  if(st==='win'){ killUnit(u,'win'); return }
+  if(st==='out'||st==='stuck'){ killUnit(u,'dead'); return }
+  u.poly = u.via && u.via.length ? u.via.map(c=>[c[0],c[1]]) : [[u.x,u.y]];
+  u.t=0; u.dur=stepDur(u);
+}
+function drawHud(){
+  $('pUsed').textContent=used.length;
+  $('pRescue').textContent=rescued+' / '+NEED;
+  $('pDead').textContent=deadN;
+  const st=Math.max(0,3-deadN);
+  $('pStars').innerHTML='<span style="color:var(--gold)">'+'★'.repeat(st)+'</span><span style="color:#2b3245">'+'★'.repeat(3-st)+'</span>';
+}
+function openStage(i){
+  CUR=STAGES[i]; PG=CUR.g.map(r=>r.slice());
+  inv={...CUR.give}; used=[]; units.forEach(u=>u.el.remove()); units=[];
+  rescued=0; deadN=0; spawned=0; playing=false; ended=false; spawnAcc=0;
+  if(raf){cancelAnimationFrame(raf);raf=0}
+  $('pName').textContent=CUR.ch+'-'+(STAGES.filter(q=>q.ch===CUR.ch).indexOf(CUR)+1)+'  '+CUR.name;
+  $('pGoal').textContent=NEED+'마리 구출 · 참고 해법 '+CUR.min+'개';
+  $('btnGo').disabled=false; $('btnGo').textContent='시작';
+  drawPlay(); drawHud(); say('설비를 끌어다 놓고 시작을 누르세요.');
+  go('scPlay');
+}
+function drawPlay(){
+  paintBoard($('board'),PG,CUR.s,CUR.e,{});
+  const [cw,ch]=cellPx($('board'));
+  const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn');
+  const tr=$('tray'); tr.innerHTML='';
+  for(const p of PK){
+    if(!(p in inv))continue;
+    const d=document.createElement('div');
+    d.className='pt'+(inv[p]<=0?' out':'');
+    d.dataset.p=p;
+    d.innerHTML='<span class="sw" style="background:var(--'+p+')"></span>'+PART[p].n+'<span class="n">'+inv[p]+'</span>';
+    d.addEventListener('pointerdown',e=>startDrag(e,p));
+    tr.appendChild(d);
+  }
+  drawHud();
+}
+const say=(t,k)=>{ $('msg').textContent=t||''; $('msg').className=k||'' };
+// ── 드래그 배치
+let drag=null;
+function startDrag(e,p){
+  if(ended||inv[p]<=0)return;
+  e.preventDefault();
+  const g=document.createElement('div'); g.className='ghost';
+  g.style.background='var(--'+p+')';
+  document.body.appendChild(g);
+  drag={p,el:g,cell:null};
+  moveDrag(e);
+  document.addEventListener('pointermove',moveDrag);
+  document.addEventListener('pointerup',endDrag);
+  document.addEventListener('pointercancel',endDrag);
+}
+function cellAt(cx,cy){
+  const b=$('board').getBoundingClientRect();
+  if(cx<b.left||cx>b.right||cy<b.top||cy>b.bottom)return null;
+  const [cw,ch]=cellPx($('board'));
+  const x=Math.floor((cx-b.left)/cw), y=Math.floor((cy-b.top)/ch);
+  if(x<0||x>=W||y<0||y>=H)return null;
+  return [x,y];
+}
+function moveDrag(e){
+  if(!drag)return;
+  drag.el.style.left=e.clientX+'px'; drag.el.style.top=e.clientY+'px';
+  const c=cellAt(e.clientX,e.clientY);
+  [...$('board').children].forEach(n=>n.classList&&n.classList.remove('ok','no'));
+  drag.cell=null;
+  if(c){
+    const lg=legal(PG,c[0],c[1],drag.p);
+    if(lg){ for(const[cx,cy]of lg)$('board').children[cy*W+cx].classList.add('ok'); drag.cell=c }
+    else $('board').children[c[1]*W+c[0]].classList.add('no');
+  }
+}
+function endDrag(e){
+  document.removeEventListener('pointermove',moveDrag);
+  document.removeEventListener('pointerup',endDrag);
+  document.removeEventListener('pointercancel',endDrag);
+  if(!drag)return;
+  const p=drag.p, cell=drag.cell;
+  drag.el.remove(); drag=null;
+  [...$('board').children].forEach(n=>n.classList&&n.classList.remove('ok','no'));
+  if(!cell){ say(''); return }
+  const lg=legal(PG,cell[0],cell[1],p);
+  if(!lg){ say('여기엔 놓을 수 없습니다.','bad'); return }
+  if(inv[p]<=0){ say('남은 개수가 없습니다.','bad'); return }
+  for(const[cx,cy]of lg)PG[cy][cx]=p;
+  used.push({p,c:lg}); inv[p]--;
+  say(''); redrawCells();
+}
+function redrawCells(){
+  paintBoard($('board'),PG,CUR.s,CUR.e,{});
+  const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn');
+  const tr=$('tray');
+  [...tr.children].forEach(d=>{ const p=d.dataset.p;
+    d.className='pt'+(inv[p]<=0?' out':''); d.querySelector('.n').textContent=inv[p]; });
+  drawHud();
+}
+// 설치물 탭으로 회수 (시작 전/후 모두 가능)
+function tapPlay(x,y){
+  if(ended)return;
+  const v=PG[y][x];
+  if(v==='.'||v==='#'||v===ONE)return;
+  const i=used.findIndex(u=>u.c.some(([cx,cy])=>cx===x&&cy===y));
+  if(i<0)return;
+  const u=used.splice(i,1)[0];
+  for(const[cx,cy]of u.c)PG[cy][cx]='.';
+  inv[u.p]=(inv[u.p]||0)+1;
+  say(PART[u.p].n+' 회수'); redrawCells();
+}
+// ── 실시간 루프
+function startRun(){
+  if(playing)return;
+  playing=true; $('btnGo').disabled=true; $('btnGo').textContent='진행 중';
+  say('진행 중에도 설비를 끌어다 놓을 수 있습니다.');
+  lastT=performance.now(); spawnAcc=SPAWN_MS; raf=requestAnimationFrame(loop);
+}
+function loop(now){
+  const dt=Math.min(60,now-lastT); lastT=now;
+  if(spawned<MAX_SPAWN){ spawnAcc+=dt; while(spawnAcc>=SPAWN_MS&&spawned<MAX_SPAWN){ spawnAcc-=SPAWN_MS; addUnit() } }
+  const [cw,ch]=cellPx($('board'));
+  for(const u of units.slice()){
+    u.t+=dt;
+    while(u.t>=u.dur){
+      u.fx=u.poly[u.poly.length-1][0]; u.fy=u.poly[u.poly.length-1][1];
+      u.t-=u.dur; tickUnit(u);
+      if(!units.includes(u))break;
+    }
+    if(!units.includes(u))continue;
+    const e=Math.max(0,Math.min(1,u.t/u.dur));
+    const pts=[[u.fx,u.fy],...u.poly];
+    const n=pts.length-1;
+    let q=e;
+    if(u.kind==='rise')q=EZ.outQuad(e);
+    else if(u.kind==='fall'||u.kind==='glide')q=EZ.inQuad(e)*0.35+e*0.65;
+    else if(u.kind==='step')q=EZ.outBack(e);
+    const f=Math.max(0,Math.min(n,q*n)), k=Math.min(n-1,Math.floor(f)), r=f-k;
+    const x=(pts[k][0]+(pts[k+1][0]-pts[k][0])*r)*cw+cw*0.21;
+    let y=(pts[k][1]+(pts[k+1][1]-pts[k][1])*r)*ch+ch*0.26;
+    let sx=1,sy=1;
+    if(u.kind==='walk'){ const b=Math.sin(e*Math.PI); y-=b*ch*0.09; sy=1-0.05*b; sx=1+0.05*b; }
+    else if(u.kind==='rise'){ sy=1+0.24*(1-e); sx=1-0.15*(1-e); }
+    else if(u.kind==='glide'||u.kind==='fall'){ sy=1+0.16*e; sx=1-0.1*e; }
+    else if(u.kind==='fly'){ sx=1.3; sy=0.8; }
+    else if(u.kind==='turn'){ const b=Math.sin(e*Math.PI); sx=1-0.16*b; sy=1+0.09*b; }
+    u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
+    u.el.style.transform='translate('+x+'px,'+y+'px) scale('+sx+','+sy+')';
+  }
+  if(rescued>=NEED){ finish(true); return }
+  if(spawned>=MAX_SPAWN&&units.length===0){ finish(false); return }
+  raf=requestAnimationFrame(loop);
+}
+function finish(ok){
+  ended=true; playing=false; if(raf){cancelAnimationFrame(raf);raf=0}
+  const st=Math.max(0,3-deadN);
+  if(ok){
+    PROG[CUR.idx]=Math.max(PROG[CUR.idx]||0,st); save();
+    $('cTitle').textContent='클리어!';
+    $('cStars').innerHTML='<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st);
+    $('cUsed').textContent=used.length+'개';
+    $('cMin').textContent=rescued+' / '+NEED+'마리';
+    $('cTurn').textContent=deadN+'마리';
+    const nxt=STAGES[CUR.idx+1];
+    $('cNext').disabled=!nxt; $('cNext').textContent=nxt?'다음':'끝';
+    setTimeout(()=>go('scClear'),320);
+  } else {
+    $('cTitle').textContent='실패';
+    $('cStars').innerHTML='<span style="color:#2b3245">★★★</span>';
+    $('cUsed').textContent=used.length+'개';
+    $('cMin').textContent=rescued+' / '+NEED+'마리';
+    $('cTurn').textContent=deadN+'마리';
+    $('cNext').disabled=true; $('cNext').textContent='다음';
+    setTimeout(()=>go('scClear'),320);
+  }
+}
+// ================= 편집기 =================
+const empty=()=>{const g=[];for(let y=0;y<H;y++)g.push(new Array(W).fill('.'));return g};
+let G=empty(), ST=[1,H-2], EX=[W-2,H-2], GIVE={J:2}, tool='#', CAP=4, LAST=null, etimer=null;
+for(let x=0;x<W;x++)G[H-1][x]='#';
+const isPart=c=>c!=='.'&&c!=='#'&&c!==ONE;
+const terrainOnly=()=>G.map(r=>r.map(c=>isPart(c)?'.':c));
+const esay=(t,k)=>{ $('msg2').textContent=t||''; $('msg2').style.color=k==='bad'?'#ff8fa3':(k==='good'?'#55d9a0':'var(--dim)') };
+function relevant(g,path,kit){
+  const near=new Set();
+  for(const [px,py] of path)for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)near.add((px+dx)+','+(py+dy));
+  const out=[],seen=new Set();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!near.has(x+','+y))continue;
+    for(const p of kit){ const c=legal(g,x,y,p); if(!c)continue;
+      const k=p+'|'+c.map(a=>a.join(':')).join(' ');
+      if(seen.has(k))continue; seen.add(k); out.push({c,p,k}); }
+  }
+  return out;
+}
+function solve(g0,st,ex,kit,cap,budget){
+  const t0=Date.now(); let cut=false;
+  if(run(g0.map(a=>a.slice()),st,ex).r==='win')return{m:0,placed:[]};
+  for(let D=1;D<=cap;D++){
+    const seen=new Set();
+    const dfs=(g,placed,left)=>{
+      if(Date.now()-t0>budget){cut=true;return null}
+      const {r,path}=run(g,st,ex,true);
+      if(r==='win')return placed.slice();
+      if(left===0)return null;
+      for(const s of relevant(g,path,kit)){
+        if(cut)return null;
+        let ok=true; for(const[cx,cy]of s.c){ if(g[cy][cx]!=='.'){ok=false;break} }
+        if(!ok)continue;
+        const h=g.map(r2=>r2.slice()); for(const[cx,cy]of s.c)h[cy][cx]=s.p;
+        const key=h.map(r2=>r2.join('')).join('/');
+        if(seen.has(key))continue; seen.add(key);
+        placed.push(s); const res=dfs(h,placed,left-1); placed.pop();
+        if(res)return res;
+      }
+      return null;
+    };
+    const r=dfs(g0.map(a=>a.slice()),[],D);
+    if(r)return{m:D,placed:r};
+    if(cut)return{cut:true};
+  }
+  return{none:true};
+}
+const TOOLS=[['#','지형'],[ONE,'단방향'],['S0','시작'],['E0','출구'],['.','지우기']];
+function drawTools(){
+  const el=$('tools'); el.innerHTML='';
+  for(const [k,n] of TOOLS){ const b=document.createElement('button');
+    b.textContent=n; if(tool===k)b.style.borderColor='var(--acc)';
+    b.onclick=()=>{tool=k; drawTools(); drawEd()}; el.appendChild(b); }
+  const pe=$('ptools'); pe.innerHTML='';
+  for(const p of PK){ const b=document.createElement('button');
+    b.innerHTML='<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--'+p+');margin-right:5px"></span>'+PART[p].n;
+    if(tool===p)b.style.borderColor='var(--acc)';
+    b.onclick=()=>{tool=p; drawTools(); drawEd()}; pe.appendChild(b); }
+}
+function drawGive(){
+  const el=$('give'); el.innerHTML='';
+  for(const p of PK){
+    const d=document.createElement('div'); d.className='stepper';
+    d.innerHTML='<b style="background:var(--'+p+')"></b><span>'+PART[p].n+'</span>';
+    const m=document.createElement('button'); m.textContent='−';
+    const n=document.createElement('i'); n.textContent=GIVE[p]||0;
+    const pl=document.createElement('button'); pl.textContent='+';
+    m.onclick=()=>{GIVE[p]=Math.max(0,(GIVE[p]||0)-1); if(!GIVE[p])delete GIVE[p]; drawGive()};
+    pl.onclick=()=>{GIVE[p]=Math.min(9,(GIVE[p]||0)+1); drawGive()};
+    d.append(m,n,pl); el.appendChild(d);
+  }
+}
+function drawEd(){ paintBoard($('board2'),G,ST,EX,{}); 
+  const b2=$('board2');
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(x===ST[0]&&y===ST[1]){ const c=b2.children[y*W+x];
+      c.style.boxShadow='inset 0 0 0 2px rgba(255,210,63,.7)'; }
+  }
+  if(!etimer)unitEl(b2).style.display='none';
+}
+function clearRun(x,y,v){ const q=[[x,y]];
+  while(q.length){ const [cx,cy]=q.pop();
+    if(cx<0||cx>=W||cy<0||cy>=H||G[cy][cx]!==v)continue;
+    G[cy][cx]='.'; q.push([cx+1,cy],[cx-1,cy]); } }
+function edTap(x,y,dragging){
+  if(dragging&&!(tool==='#'||tool===ONE||tool==='.'))return;
+  if(tool==='S0'){ if(G[y][x]!=='.'&&G[y][x]!==ONE)return; ST=[x,y]; }
+  else if(tool==='E0'){ if(G[y][x]!=='.'&&G[y][x]!==ONE)return; EX=[x,y]; }
+  else if(PART[tool]){
+    if(isPart(G[y][x])){ const v=G[y][x]; clearRun(x,y,v); esay(PART[v].n+' 제거'); drawEd(); return; }
+    const c=legal(G,x,y,tool);
+    if(!c){ esay(PART[tool].n+'은(는) 이 칸에 놓을 수 없습니다.','bad'); return; }
+    for(const[cx,cy]of c)G[cy][cx]=tool;
+    esay(PART[tool].n+' 설치'+(c.length>1?' ('+c.length+'칸)':''));
+  } else {
+    if((x===ST[0]&&y===ST[1])||(x===EX[0]&&y===EX[1])){ if(tool!=='.')return; }
+    G[y][x]=tool;
+  }
+  drawEd();
+}
+function edVerify(){
+  const kit=PK.filter(p=>(GIVE[p]||0)>0);
+  if(!kit.length){ $('res').innerHTML='지급 설비를 한 종류 이상 정하세요.'; return; }
+  const T0=terrainOnly();
+  const bare=run(T0.map(a=>a.slice()),ST,EX);
+  if(bare.r==='win'){ $('res').innerHTML='<b>설비 없이 클리어됩니다.</b> 장애물이 없습니다.'; return; }
+  const t0=Date.now(); const s=solve(T0,ST,EX,kit,CAP,8000); const dt=Date.now()-t0;
+  let html='';
+  if(s.cut) html='<b>8초 안에 결론이 안 납니다.</b> 상한을 낮추거나 지급 종류를 줄이세요.';
+  else if(s.none) html='<b>'+CAP+'개 이내 해법 없음.</b> 설비 없이 결과는 <b>'+RESN[bare.r]+'</b>입니다.';
+  else{
+    const cnt={}; for(const p of s.placed)cnt[p.p]=(cnt[p.p]||0)+1;
+    const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
+    html='<div class="r"><span>최소 해법</span><b>'+s.m+'개</b></div>'+
+         '<div class="r"><span>구성</span><b>'+Object.entries(cnt).map(([p,n])=>PART[p].n+(n>1?'×'+n:'')).join(' + ')+'</b></div>';
+    if(over.length)html+='<div class="r"><span style="color:#ff8fa3">지급 부족</span><b style="color:#ff8fa3">'+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', ')+'</b></div>';
+    const need=[];
+    for(const p of kit){ const sub=kit.filter(q=>q!==p);
+      if(!sub.length){need.push(p);continue}
+      const r2=solve(T0,ST,EX,sub,s.m,3000);
+      if(r2.none||r2.cut||r2.m>s.m)need.push(p); }
+    html+='<div class="r"><span>필수 설비</span><b>'+(need.length?need.map(p=>PART[p].n).join(', '):'없음')+'</b></div>';
+    html+='<div class="r"><span>검증</span><b>'+dt+'ms · 지형만</b></div>';
+    LAST=s;
+  }
+  $('res').innerHTML=html;
+}
+function edPlaceSol(){
+  if(!LAST||!LAST.placed||!LAST.placed.length){ esay('먼저 검증을 누르세요.','bad'); return; }
+  G=terrainOnly();
+  for(const s of LAST.placed)for(const[cx,cy]of s.c)G[cy][cx]=s.p;
+  esay('해법 '+LAST.placed.length+'개를 배치했습니다.','good'); drawEd();
+}
+function edSimulate(){
+  if(etimer){etimer();etimer=null}
+  const {r,path}=run(G.map(a=>a.slice()),ST,EX,true);
+  etimer=animUnit($('board2'),path,()=>{ etimer=null;
+    esay(RESN[r]+' · '+path.length+'턴', r==='win'?'good':'bad'); });
+}
+function encode(){ return JSON.stringify({w:W,h:H,g:G.map(r=>r.map(c=>C1[c]||c).join('')),s:ST,e:EX,give:GIVE}) }
+function decode(t){
+  try{ const o=JSON.parse(t); if(!o.g||o.g.length!==H)throw 0;
+    G=o.g.map(r=>{ const out=parseRow(r); while(out.length<W)out.push('.'); return out.slice(0,W) });
+    ST=o.s; EX=o.e; GIVE=o.give||{}; LAST=null; drawGive(); drawEd(); esay('불러왔습니다.','good');
+  }catch(e){ esay('코드를 읽을 수 없습니다.','bad') }
+}
+
+// ================= 배선 =================
+mkBoard($('board'),(x,y)=>tapPlay(x,y));
+mkBoard($('board2'),(x,y,d)=>edTap(x,y,d));
+$('btnStart').onclick=()=>{ drawSelect(); go('scSelect') };
+$('btnEditor').onclick=()=>{ drawTools(); drawGive(); drawEd(); go('scEdit') };
+$('selBack').onclick=()=>go('scTitle');
+$('btnUnlock').onclick=()=>{ ALLOPEN=!ALLOPEN; save(); drawSelect();
+  $('selSub').textContent += ALLOPEN?'  ·  전체 해금됨':'' };
+$('btnReset').onclick=()=>{ PROG={}; ALLOPEN=false; save(); drawSelect(); };
+$('playBack').onclick=toList;
+$('btnUndoAll').onclick=()=>{ if(ended)return;
+  for(const u of used){ for(const[cx,cy]of u.c)PG[cy][cx]='.'; inv[u.p]=(inv[u.p]||0)+1 }
+  used=[]; say('전부 회수했습니다.'); redrawCells(); };
+function toList(){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false; ended=false;
+  units.forEach(u=>u.el.remove()); units=[]; drawSelect(); go('scSelect'); }
+$('btnGo').onclick=startRun; $('btnRetry').onclick=()=>openStage(CUR.idx);
+$('btnList').onclick=toList;
+$('cList').onclick=()=>{ drawSelect(); go('scSelect') };
+$('cRetry').onclick=()=>openStage(CUR.idx);
+$('cNext').onclick=()=>{ if(STAGES[CUR.idx+1])openStage(CUR.idx+1) };
+$('edBack').onclick=()=>{ if(etimer){etimer();etimer=null} go('scTitle') };
+$('edVerify').onclick=()=>{ $('res').innerHTML='검증 중…'; setTimeout(edVerify,40) };
+$('edSim').onclick=edSimulate;
+$('edPlace').onclick=edPlaceSol;
+$('edClearP').onclick=()=>{ if(etimer){etimer();etimer=null} G=terrainOnly(); drawEd(); esay('설비를 비웠습니다.') };
+$('edClearT').onclick=()=>{ if(etimer){etimer();etimer=null} G=empty(); for(let x=0;x<W;x++)G[H-1][x]='#'; LAST=null; drawEd(); esay('지형을 비웠습니다.') };
+$('capM').onclick=()=>{ CAP=Math.max(1,CAP-1); $('capN').textContent=CAP };
+$('capP').onclick=()=>{ CAP=Math.min(8,CAP+1); $('capN').textContent=CAP };
+$('edCode').onclick=()=>{ const ta=$('code'), rw=$('codeRow');
+  if(ta.classList.contains('hide')){ ta.classList.remove('hide'); rw.classList.remove('hide'); ta.value=encode() }
+  else { ta.classList.add('hide'); rw.classList.add('hide') } };
+$('edLoad').onclick=()=>decode($('code').value);
+window.addEventListener('resize',()=>{ if(screen==='scPlay'&&CUR)redrawCells(); if(screen==='scEdit')drawEd() });
+
+</script>
+</body>
+</html>
