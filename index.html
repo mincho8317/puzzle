@@ -284,7 +284,8 @@ const pick=a=>a[Math.floor(rng()*a.length)];
 
 const isBase=c=>PLAT.has(c)&&c!=='S';   // 계단 위에는 설치 불가
 const at=(g,x,y)=>(x<0||x>=W||y<0||y>=H)?'X':g[y][x];
-const isW=c=>WALL.has(c), isP=c=>PLAT.has(c);
+const SHOT=new Set(['#','K','S']);   // 대포를 막는 것 — 다리는 통과시킨다
+const isW=c=>WALL.has(c), isP=c=>PLAT.has(c), isS=c=>SHOT.has(c);
 
 const MOUNT=new Set(['J','CH','CV']);
 let BLOCKED=new Set();                      // 시작문 자리 — 아무것도 설치 불가
@@ -352,18 +353,19 @@ function stepUnit(g,u,ex){
     }
   }
   if(c==='CH'){
-    let nx=u.x; const via=[];
+    let nx=u.x; const via=[]; let onStair=false;
     while(true){
       const tt=at(g,nx+u.d,u.y);
       if(tt==='X'){ u.x=nx; u.via=via; u.kind='fly'; return 'out'; }
+      if(tt==='S'){ onStair=true; break; }   // 계단은 멈추기만 하고 튕기지 않는다
       if(isW(tt))break;
       nx+=u.d; via.push([nx,u.y]);
     }
-    if(nx!==u.x){ u.x=nx; u.d=-u.d; u.via=via; u.kind='fly'; return 'go'; }
+    if(nx!==u.x){ u.x=nx; if(!onStair)u.d=-u.d; u.via=via; u.kind='fly'; return 'go'; }
   }
   if(c==='CV'){
     let ny=u.y, ceil=false; const via=[];
-    while(ny-1>=0){ if(isW(at(g,u.x,ny-1))){ ceil=true; break; } ny--; via.push([u.x,ny]); }
+    while(ny-1>=0){ if(isS(at(g,u.x,ny-1))){ ceil=true; break; } ny--; via.push([u.x,ny]); }
     if(!ceil){ u.y=0; u.via=via; u.kind='shoot'; return 'out'; }
     if(ny!==u.y){ u.y=ny; u.via=via; u.kind='shoot'; return 'go'; }
   }
@@ -590,11 +592,19 @@ function killUnit(u,why){
   if(why==='win')rescued++; else deadN++;
   drawHud();
 }
+// 다음 턴이 무엇인지 한 번만 미리 본다 (사본이므로 본체 상태는 건드리지 않는다)
+function peekKind(g,u){
+  const c={x:u.x,y:u.y,d:u.d,fall:u.fall,glide:u.glide,jumped:u.jumped,jy:u.jy,
+           seen:new Set(),air:u.air,kind:u.kind,via:null,glideLeft:u.glideLeft};
+  return stepUnit(g,c,[-99,-99])==='go' ? c.kind : null;
+}
 function tickUnit(u){
   const st=stepUnit(PG,u,CUR.e);
   if(st==='win'){ killUnit(u,'win'); return }
   if(st==='out'||st==='stuck'){ killUnit(u,'dead'); return }
   u.poly = u.via && u.via.length ? u.via.map(c=>[c[0],c[1]]) : [[u.x,u.y]];
+  // 계단은 판정상 제자리 수직 상승이지만, 바로 앞으로 걸어갈 때만 반 칸 기울여 대각선으로 보이게 한다
+  if(u.kind==='step' && peekKind(PG,u)==='walk') u.poly=[[u.x+0.5*u.d,u.y]];
   u.t=0; u.dur=stepDur(u);
 }
 function drawHud(){
