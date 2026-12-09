@@ -285,6 +285,7 @@ const pick=a=>a[Math.floor(rng()*a.length)];
 const isBase=c=>PLAT.has(c)&&c!=='S';   // 계단 위에는 설치 불가
 const at=(g,x,y)=>(x<0||x>=W||y<0||y>=H)?'X':g[y][x];
 const SHOT=new Set(['#','K','S']);   // 대포를 막는 것 — 다리는 통과시킨다
+const CATCH=new Set(['J','CH','CV']);  // 대포가 그 칸에 내려놓고 발동시키는 설비
 const isW=c=>WALL.has(c), isP=c=>PLAT.has(c), isS=c=>SHOT.has(c);
 
 const MOUNT=new Set(['J','CH','CV']);
@@ -353,19 +354,25 @@ function stepUnit(g,u,ex){
     }
   }
   if(c==='CH'){
-    let nx=u.x; const via=[]; let onStair=false;
+    let nx=u.x; const via=[]; let mode='wall';
     while(true){
       const tt=at(g,nx+u.d,u.y);
       if(tt==='X'){ u.x=nx; u.via=via; u.kind='fly'; return 'out'; }
-      if(tt==='S'){ onStair=true; break; }   // 계단은 멈추기만 하고 튕기지 않는다
-      if(isW(tt))break;
+      if(tt==='S'){ mode='stair'; break; }                  // 계단: 앞칸에 멈추고 방향 유지
+      if(CATCH.has(tt)){ mode='part'; nx+=u.d; via.push([nx,u.y]); break; }  // 대포·점프대: 그 칸에 내려앉는다
+      if(isW(tt))break;                                     // 지형·블록: 튕겨서 반전
       nx+=u.d; via.push([nx,u.y]);
     }
-    if(nx!==u.x){ u.x=nx; if(!onStair)u.d=-u.d; u.via=via; u.kind='fly'; return 'go'; }
+    if(nx!==u.x){ u.x=nx; if(mode==='wall')u.d=-u.d; u.via=via; u.kind='fly'; return 'go'; }
   }
   if(c==='CV'){
     let ny=u.y, ceil=false; const via=[];
-    while(ny-1>=0){ if(isS(at(g,u.x,ny-1))){ ceil=true; break; } ny--; via.push([u.x,ny]); }
+    while(ny-1>=0){
+      const tt=at(g,u.x,ny-1);
+      if(CATCH.has(tt)){ ny--; via.push([u.x,ny]); ceil=true; break; }  // 설비 칸에 내려앉는다
+      if(isS(tt)){ ceil=true; break; }
+      ny--; via.push([u.x,ny]);
+    }
     if(!ceil){ u.y=0; u.via=via; u.kind='shoot'; return 'out'; }
     if(ny!==u.y){ u.y=ny; u.via=via; u.kind='shoot'; return 'go'; }
   }
