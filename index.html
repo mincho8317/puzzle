@@ -108,7 +108,8 @@ button[disabled]{opacity:.35}
 .c.goal::before{content:"";position:absolute;inset:-22% -8% 0 -8%;
   background:var(--img-goal) no-repeat center bottom/contain;z-index:2;
   filter:drop-shadow(0 2px 2px rgba(0,60,30,.25))}
-.c.ok{box-shadow:inset 0 0 0 3px rgba(59,123,255,.8);border-radius:6px;background:rgba(59,123,255,.14)}
+.c.ok{box-shadow:inset 0 0 0 3px rgba(59,123,255,.95),0 0 0 2px rgba(59,123,255,.25);
+  border-radius:6px;background:rgba(59,123,255,.18)}
 .c.p{position:relative}
 .c.full{background:var(--img) no-repeat center/100% 100%}
 .c.flat::before{content:"";position:absolute;left:-4%;right:-4%;bottom:-4%;height:64%;
@@ -132,10 +133,10 @@ button[disabled]{opacity:.35}
 .c.spawn::before{content:"";position:absolute;left:-6%;right:-6%;top:-14%;height:80%;
   background:var(--img-gate) no-repeat center top/contain;
   filter:drop-shadow(0 2px 2px rgba(120,80,0,.22))}
-.dragghost{position:fixed;width:48px;height:48px;transform:translate(-50%,-210%);
-  pointer-events:none;z-index:99;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-.dragghost::after{content:"";position:absolute;left:50%;bottom:-18px;width:3px;height:16px;
-  transform:translateX(-50%);background:rgba(59,123,255,.45);border-radius:2px}
+.dragghost{position:fixed;transform:translate(-50%,-50%);
+  pointer-events:none;z-index:99;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));
+  transition:left .06s ease-out, top .06s ease-out}
+.c.slot{box-shadow:inset 0 0 0 2px rgba(59,123,255,.3);border-radius:6px}
 .c.pv::before{content:"";position:absolute;inset:-5%;opacity:.5;z-index:1;
   background:var(--pvimg) no-repeat center bottom/contain}
 .hud{display:flex;align-items:center;gap:8px;margin:9px 0 7px;flex:none;font-size:12px;color:var(--dim)}
@@ -337,9 +338,12 @@ function stepUnit(g,u,ex){
     let ny=u.y;
     for(let i=0;i<JUMP;i++){ if(isW(at(g,u.x,ny-1)))break; ny--; }
     if(ny!==u.y){
+      const x0=u.x;
       u.jy=u.y; u.y=ny; u.glide=true; u.jumped=true; u.glideLeft=GLIDE;
       const sd=at(g,u.x+u.d,u.y);
       if(u.glideLeft>0 && !isW(sd) && sd!=='X'){ u.x+=u.d; u.glideLeft--; }
+      // 정점을 경유점으로 남겨, 올라간 뒤 넘어가는 모양으로 그려지게 한다
+      u.via = (u.x!==x0) ? [[x0,ny],[u.x,u.y]] : null;
       u.kind='rise'; return 'go';
     }
   }
@@ -558,7 +562,7 @@ function drawSelect(){
 const NEED=10, SPAWN_MS=620, MAX_SPAWN=30;
 let CUR=null, PG=null, inv={}, used=[], units=[], rescued=0, deadN=0, spawned=0;
 let playing=false, raf=0, lastT=0, spawnAcc=0, ended=false;
-const DURK={walk:205,turn:160,rise:300,step:200,fly:62,shoot:58,glide:135,fall:135,start:0};
+const DURK={walk:205,turn:160,rise:340,step:200,fly:62,shoot:58,glide:135,fall:135,start:0};
 function stepDur(u){
   if(u.kind==='glide'||u.kind==='fall')return Math.max(62,150-18*Math.min(5,u.air));
   if(u.kind==='fly'||u.kind==='shoot')return DURK[u.kind]*Math.max(1,(u.poly?u.poly.length:1));
@@ -629,10 +633,17 @@ let drag=null;
 function startDrag(e,p){
   if(ended||inv[p]<=0)return;
   e.preventDefault();
+  const [cw,ch]=cellPx($('board'));
   const g=document.createElement('div'); g.className='dragghost';
-  g.style.background='var(--img-'+p+') no-repeat center bottom/contain';
+  g.style.background='var(--img-'+p+') no-repeat center/contain';
+  g.style.width=cw*1.35+'px'; g.style.height=ch*1.35+'px';
   document.body.appendChild(g);
-  drag={p,el:g,cell:null};
+  const slots=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!legal(PG,x,y,p))continue;
+    slots.push(y*W+x); $('board').children[y*W+x].classList.add('slot');
+  }
+  drag={p,el:g,cell:null,slots,lift:ch*1.55};
   moveDrag(e);
   document.addEventListener('pointermove',moveDrag);
   document.addEventListener('pointerup',endDrag);
@@ -646,15 +657,24 @@ function cellAt(cx,cy){
   if(x<0||x>=W||y<0||y>=H)return null;
   return [x,y];
 }
-function clearHint(){
+function clearSel(){   // 현재 조준만 해제, 설치 가능 표시는 유지
   [...$('board').children].forEach(n=>{ if(n.classList){ n.classList.remove('ok','no','pv');
+    n.style.removeProperty('--pvimg'); } });
+}
+function clearHint(){  // 전부 해제
+  [...$('board').children].forEach(n=>{ if(n.classList){ n.classList.remove('ok','no','pv','slot');
     n.style.removeProperty('--pvimg'); } });
 }
 function moveDrag(e){
   if(!drag)return;
-  drag.el.style.left=e.clientX+'px'; drag.el.style.top=e.clientY+'px';
-  const c=cellAt(e.clientX,e.clientY);
-  clearHint();
+  const ty=e.clientY-drag.lift;
+  const c=cellAt(e.clientX,ty);
+  if(c){
+    const b=$('board').getBoundingClientRect(), [cw,ch]=cellPx($('board'));
+    drag.el.style.left=(b.left+(c[0]+0.5)*cw)+'px';
+    drag.el.style.top=(b.top+(c[1]+0.5)*ch)+'px';
+  } else { drag.el.style.left=e.clientX+'px'; drag.el.style.top=ty+'px'; }
+  clearSel();
   drag.cell=null;
   if(c){
     const lg=legal(PG,c[0],c[1],drag.p);
