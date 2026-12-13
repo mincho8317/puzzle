@@ -212,6 +212,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <button class="ghost backbtn" id="playBack">&#8249; 목록</button>
       <div><div class="t" id="pName"></div><div class="sub" id="pGoal"></div></div>
       <div class="sp"></div>
+      <button class="ghost mini" id="btnEdit">수정</button>
       <button class="icon ghost" id="btnUndoAll">&#8635;</button>
     </div>
     <div class="bwrap"><div id="board"></div></div>
@@ -262,7 +263,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <button id="edClearT">지형 비우기</button>
       <div class="sp"></div>
       <button id="edCode">코드</button>
-      <button class="pri" id="edAdd">내 스테이지로 추가</button>
+      <button class="pri" id="edAdd">새 스테이지로 저장</button>
       <button id="edDel">내 것 비우기</button>
     </div>
     <textarea id="code" class="hide"></textarea>
@@ -826,6 +827,7 @@ function finish(ok){
 // ================= 편집기 =================
 const empty=()=>{const g=[];for(let y=0;y<H;y++)g.push(new Array(W).fill('.'));return g};
 let G=empty(), ST=[1,H-2], EX=[W-2,H-2], GIVE={J:2}, tool='#', CAP=4, LAST=null, etimer=null;
+let EDFROM=null, EDRET='scTitle';
 for(let x=0;x<W;x++)G[H-1][x]='#';
 const isPart=c=>c!=='.'&&c!=='#'&&c!==ONE;
 const terrainOnly=()=>G.map(r=>r.map(c=>isPart(c)?'.':c));
@@ -975,7 +977,15 @@ function decode(t){
 mkBoard($('board'),(x,y)=>tapPlay(x,y));
 mkBoard($('board2'),(x,y,d)=>edTap(x,y,d));
 $('btnStart').onclick=()=>{ drawSelect(); go('scSelect') };
-$('btnEditor').onclick=()=>{ drawTools(); drawGive(); drawEd(); go('scEdit') };
+$('btnEditor').onclick=()=>{ EDFROM=null; EDRET='scTitle'; drawTools(); drawGive(); drawEd(); go('scEdit') };
+$('btnEdit').onclick=()=>{ if(!CUR)return;
+  if(etimer){etimer();etimer=null}
+  G=CUR.g.map(r=>r.slice()); ST=CUR.s.slice(); EX=CUR.e.slice();
+  GIVE=Object.assign({},CUR.give||{}); LAST=null;
+  EDFROM=CUR.name; EDRET='scSelect';
+  drawTools(); drawGive(); drawEd(); go('scEdit');
+  esay('"'+CUR.name+'"을 불러왔습니다. 고친 뒤 저장하면 새 스테이지가 됩니다.');
+};
 $('selBack').onclick=()=>go('scTitle');
 $('btnUnlock').onclick=()=>{ ALLOPEN=!ALLOPEN; save(); drawSelect();
   $('selSub').textContent += ALLOPEN?'  ·  전체 해금됨':'' };
@@ -991,7 +1001,8 @@ $('btnList').onclick=toList;
 $('cList').onclick=()=>{ drawSelect(); go('scSelect') };
 $('cRetry').onclick=()=>openStage(CUR.idx);
 $('cNext').onclick=()=>{ if(STAGES[CUR.idx+1])openStage(CUR.idx+1) };
-$('edBack').onclick=()=>{ if(etimer){etimer();etimer=null} go('scTitle') };
+$('edBack').onclick=()=>{ if(etimer){etimer();etimer=null}
+  if(EDRET==='scSelect'){ drawSelect(); go('scSelect') } else go('scTitle') };
 $('edVerify').onclick=()=>{ $('res').innerHTML='검증 중…'; setTimeout(edVerify,40) };
 $('edSim').onclick=edSimulate;
 $('edPlace').onclick=edPlaceSol;
@@ -1021,7 +1032,7 @@ function edAddStage(){
   const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
   if(over.length){ esay('지급이 모자랍니다: '+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', '),'bad'); return }
   const list=loadCustom();
-  list.push({ch:4,name:'내 '+(list.length+1),
+  list.push({ch:4,name:(EDFROM?EDFROM+' 수정':'내 '+(list.length+1)),
     g:T0.map(r=>r.map(c=>C1[c]||c).join('')),s:ST.slice(),e:EX.slice(),
     give:Object.fromEntries(Object.entries(GIVE).filter(([,v])=>v>0)),min:s.m});
   saveCustom(list); rebuildStages();
