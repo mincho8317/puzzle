@@ -256,7 +256,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <button class="pri" id="edSim">시뮬</button>
       <button id="edVerify">검증</button>
       <button id="edPlace">해법 배치</button>
-      <div class="stepper"><span>상한</span><button id="capM">−</button><i id="capN">4</i><button id="capP">+</button></div>
+      <div class="stepper"><span>상한</span><button id="capM">−</button><i id="capN">6</i><button id="capP">+</button></div>
     </div>
     <div class="row">
       <button id="edClearP">설비 비우기</button>
@@ -829,8 +829,8 @@ function finish(ok){
 }
 // ================= 편집기 =================
 const empty=()=>{const g=[];for(let y=0;y<H;y++)g.push(new Array(W).fill('.'));return g};
-let G=empty(), ST=[1,H-2], EX=[W-2,H-2], GIVE={J:2}, tool='#', CAP=4, LAST=null, etimer=null;
-const SOLVE_MS=60000;      // 검증에 쓰는 시간 상한
+let G=empty(), ST=[1,H-2], EX=[W-2,H-2], GIVE={J:2}, tool='#', CAP=6, LAST=null, etimer=null;
+const SOLVE_MS=240000;     // 검증에 쓰는 시간 상한
 let EDFROM=null, EDRET='scTitle';
 for(let x=0;x<W;x++)G[H-1][x]='#';
 const isPart=c=>c!=='.'&&c!=='#'&&c!==ONE;
@@ -876,6 +876,61 @@ function solve(g0,st,ex,kit,cap,budget){
   }
   return{none:true};
 }
+// 깊이 하나, 루트 가지 하나씩 끊어 돈다. 도는 사이에 화면이 갱신된다.
+function solveAsync(g0,st,ex,kit,cap,budget,onProg,onDone){
+  const t0=Date.now(); let stopped=false, D=1;
+  const S={};
+  if(run(g0.map(a=>a.slice()),st,ex).r==='win'){ onDone({m:0,placed:[]}); return {cancel(){}} }
+  function dfs(g,placed,left,seen){
+    if(Date.now()-t0>budget)return 'cut';
+    const {r,path}=run(g,st,ex,true);
+    if(r==='win')return placed.slice();
+    if(left===0)return null;
+    for(const s2 of relevant(g,path,kit)){
+      let ok=true; for(const[cx,cy]of s2.c){ if(g[cy][cx]!=='.'){ok=false;break} }
+      if(!ok)continue;
+      const h=g.map(r2=>r2.slice()); for(const[cx,cy]of s2.c)h[cy][cx]=s2.p;
+      const key=h.map(r2=>r2.join('')).join('/');
+      if(seen.has(key))continue; seen.add(key);
+      placed.push(s2); const res=dfs(h,placed,left-1,seen); placed.pop();
+      if(res==='cut')return 'cut';
+      if(res)return res;
+    }
+    return null;
+  }
+  function startDepth(){
+    if(stopped)return;
+    if(D>cap){ onDone({none:true,ms:Date.now()-t0}); return }
+    S.seen=new Set(); S.g0=g0.map(a=>a.slice());
+    const {path}=run(g0.map(a=>a.slice()),st,ex,true);
+    S.roots=relevant(S.g0,path,kit); S.i=0;
+    onProg({depth:D,i:0,n:S.roots.length,ms:Date.now()-t0});
+    setTimeout(stepRoot,0);
+  }
+  function stepRoot(){
+    if(stopped)return;
+    if(Date.now()-t0>budget){ onDone({cut:true,ms:Date.now()-t0}); return }
+    if(S.i>=S.roots.length){ D++; startDepth(); return }
+    const s2=S.roots[S.i++];
+    let ok=true; for(const[cx,cy]of s2.c){ if(S.g0[cy][cx]!=='.'){ok=false;break} }
+    if(ok){
+      const h=S.g0.map(r2=>r2.slice()); for(const[cx,cy]of s2.c)h[cy][cx]=s2.p;
+      const key=h.map(r2=>r2.join('')).join('/');
+      if(!S.seen.has(key)){
+        S.seen.add(key);
+        const res=dfs(h,[s2],D-1,S.seen);
+        if(res==='cut'){ onDone({cut:true,ms:Date.now()-t0}); return }
+        if(res){ onDone({m:D,placed:res,ms:Date.now()-t0}); return }
+      }
+    }
+    onProg({depth:D,i:S.i,n:S.roots.length,ms:Date.now()-t0});
+    setTimeout(stepRoot,0);
+  }
+  startDepth();
+  return {cancel(){stopped=true}};
+}
+let SOLVING=null;
+const progHtml=p=>'<div class="r"><span>검증 중</span><b>'+p.depth+'개까지 · '+p.i+'/'+p.n+' 가지 · '+Math.round(p.ms/1000)+'초</b></div>';
 const TOOLS=[['#','지형'],['S0','시작'],['E0','출구'],['.','지우기']];
 function drawTools(){
   const el=$('tools'); el.innerHTML='';
@@ -930,32 +985,35 @@ function edTap(x,y,dragging){
   drawEd();
 }
 function edVerify(){
+  if(SOLVING){ SOLVING.cancel(); SOLVING=null; $('res').innerHTML='검증을 멈췄습니다.'; return }
   setBlocked(ST);
   const kit=PK.filter(p=>(GIVE[p]||0)>0);
   if(!kit.length){ $('res').innerHTML='지급 설비를 한 종류 이상 정하세요.'; return; }
   const T0=terrainOnly();
   const bare=run(T0.map(a=>a.slice()),ST,EX);
   if(bare.r==='win'){ $('res').innerHTML='<b>설비 없이 클리어됩니다.</b> 장애물이 없습니다.'; return; }
-  const t0=Date.now(); const s=solve(T0,ST,EX,kit,CAP,SOLVE_MS); const dt=Date.now()-t0;
-  let html='';
-  if(s.cut) html='<b>'+Math.round(SOLVE_MS/1000)+'초 안에 결론이 안 납니다.</b> 상한을 낮추거나 지급 종류를 줄이세요.';
-  else if(s.none) html='<b>'+CAP+'개 이내 해법 없음.</b> 설비 없이 결과는 <b>'+RESN[bare.r]+'</b>입니다.';
-  else{
-    const cnt={}; for(const p of s.placed)cnt[p.p]=(cnt[p.p]||0)+1;
-    const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
-    html='<div class="r"><span>최소 해법</span><b>'+s.m+'개</b></div>'+
-         '<div class="r"><span>구성</span><b>'+Object.entries(cnt).map(([p,n])=>PART[p].n+(n>1?'×'+n:'')).join(' + ')+'</b></div>';
-    if(over.length)html+='<div class="r"><span style="color:#ff8fa3">지급 부족</span><b style="color:#ff8fa3">'+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', ')+'</b></div>';
-    const need=[];
-    for(const p of kit){ const sub=kit.filter(q=>q!==p);
-      if(!sub.length){need.push(p);continue}
-      const r2=solve(T0,ST,EX,sub,s.m,3000);
-      if(r2.none||r2.cut||r2.m>s.m)need.push(p); }
-    html+='<div class="r"><span>필수 설비</span><b>'+(need.length?need.map(p=>PART[p].n).join(', '):'없음')+'</b></div>';
-    html+='<div class="r"><span>검증</span><b>'+dt+'ms · 지형만</b></div>';
-    LAST=s;
-  }
-  $('res').innerHTML=html;
+  SOLVING=solveAsync(T0,ST,EX,kit,CAP,SOLVE_MS,
+    p=>{ $('res').innerHTML=progHtml(p)+'<div class="r"><span></span><b style="opacity:.6">검증 버튼을 다시 누르면 멈춥니다</b></div>' },
+    s=>{ SOLVING=null; let html='';
+      const dt=s.ms||0;
+      if(s.cut) html='<b>'+Math.round(SOLVE_MS/1000)+'초 안에 결론이 안 났습니다.</b> 상한을 낮추거나 지급 종류를 줄이세요.';
+      else if(s.none) html='<b>'+CAP+'개 이내 해법 없음.</b> 상한을 올려보세요. 설비 없이 결과는 <b>'+RESN[bare.r]+'</b>입니다.';
+      else{
+        const cnt={}; for(const p of s.placed)cnt[p.p]=(cnt[p.p]||0)+1;
+        const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
+        html='<div class="r"><span>최소 해법</span><b>'+s.m+'개</b></div>'+
+             '<div class="r"><span>구성</span><b>'+Object.entries(cnt).map(([p,n])=>PART[p].n+(n>1?'×'+n:'')).join(' + ')+'</b></div>';
+        if(over.length)html+='<div class="r"><span style="color:#ff8fa3">지급 부족</span><b style="color:#ff8fa3">'+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', ')+'</b></div>';
+        const need=[];
+        for(const p of kit){ const sub=kit.filter(q=>q!==p);
+          if(!sub.length){need.push(p);continue}
+          const r2=solve(T0,ST,EX,sub,s.m,3000);
+          if(r2.none||r2.cut||r2.m>s.m)need.push(p); }
+        html+='<div class="r"><span>필수 설비</span><b>'+(need.length?need.map(p=>PART[p].n).join(', '):'없음')+'</b></div>';
+        html+='<div class="r"><span>검증</span><b>'+Math.round(dt/100)/10+'초 · 지형만</b></div>';
+        LAST=s;
+      }
+      $('res').innerHTML=html; });
 }
 function edPlaceSol(){
   if(!LAST||!LAST.placed||!LAST.placed.length){ esay('먼저 검증을 누르세요.','bad'); return; }
@@ -1013,7 +1071,7 @@ $('edPlace').onclick=edPlaceSol;
 $('edClearP').onclick=()=>{ if(etimer){etimer();etimer=null} G=terrainOnly(); drawEd(); esay('설비를 비웠습니다.') };
 $('edClearT').onclick=()=>{ if(etimer){etimer();etimer=null} G=empty(); for(let x=0;x<W;x++)G[H-1][x]='#'; LAST=null; drawEd(); esay('지형을 비웠습니다.') };
 $('capM').onclick=()=>{ CAP=Math.max(1,CAP-1); $('capN').textContent=CAP };
-$('capP').onclick=()=>{ CAP=Math.min(8,CAP+1); $('capN').textContent=CAP };
+$('capP').onclick=()=>{ CAP=Math.min(12,CAP+1); $('capN').textContent=CAP };
 $('edCode').onclick=()=>{ const ta=$('code'), rw=$('codeRow');
   if(ta.classList.contains('hide')){ ta.classList.remove('hide'); rw.classList.remove('hide'); ta.value=encode() }
   else { ta.classList.add('hide'); rw.classList.add('hide') } };
@@ -1023,24 +1081,27 @@ $('edDel').onclick=()=>{ const n=loadCustom().length;
   if(!n){ esay('추가한 스테이지가 없습니다.'); return }
   saveCustom([]); rebuildStages(); esay(n+'개를 지웠습니다.','good') };
 function edAddStage(){
+  if(SOLVING){ esay('이미 검증 중입니다.','bad'); return }
   setBlocked(ST);
   const kit=PK.filter(p=>(GIVE[p]||0)>0);
   if(!kit.length){ esay('지급 설비를 한 종류 이상 정하세요.','bad'); return }
   const T0=terrainOnly();
   if(T0[ST[1]][ST[0]]!=='.'||T0[EX[1]][EX[0]]!=='.'){ esay('시작이나 출구 칸이 지형에 막혀 있습니다.','bad'); return }
   if(run(T0.map(a=>a.slice()),ST,EX).r==='win'){ esay('설비 없이 클리어됩니다.','bad'); return }
-  const s=solve(T0,ST,EX,kit,CAP,SOLVE_MS);
-  if(s.cut){ esay('검증이 끝나지 않습니다. 상한을 낮춰보세요.','bad'); return }
-  if(s.none){ esay(CAP+'개 이내로 풀리지 않습니다.','bad'); return }
-  const cnt={}; for(const q of s.placed)cnt[q.p]=(cnt[q.p]||0)+1;
-  const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
-  if(over.length){ esay('지급이 모자랍니다: '+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', '),'bad'); return }
-  const list=loadCustom();
-  list.push({ch:4,name:(EDFROM?EDFROM+' 수정':'내 '+(list.length+1)),
-    g:T0.map(r=>r.map(c=>C1[c]||c).join('')),s:ST.slice(),e:EX.slice(),
-    give:Object.fromEntries(Object.entries(GIVE).filter(([,v])=>v>0)),min:s.m});
-  saveCustom(list); rebuildStages();
-  esay('4장에 추가했습니다. 최소 '+s.m+'개 · '+Object.entries(cnt).map(([p,n])=>PART[p].n+(n>1?'×'+n:'')).join(' + '),'good');
+  SOLVING=solveAsync(T0,ST,EX,kit,CAP,SOLVE_MS,
+    p=>{ $('res').innerHTML=progHtml(p) },
+    s=>{ SOLVING=null;
+      if(s.cut){ esay('검증이 끝나지 않습니다. 상한을 낮춰보세요.','bad'); return }
+      if(s.none){ esay('상한 '+CAP+'개 이내로 풀리지 않습니다. 상한을 올려보세요.','bad'); return }
+      const cnt={}; for(const q of s.placed)cnt[q.p]=(cnt[q.p]||0)+1;
+      const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
+      if(over.length){ esay('지급이 모자랍니다: '+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', '),'bad'); return }
+      const list=loadCustom();
+      list.push({ch:4,name:(EDFROM?EDFROM+' 수정':'내 '+(list.length+1)),
+        g:T0.map(r=>r.map(c=>C1[c]||c).join('')),s:ST.slice(),e:EX.slice(),
+        give:Object.fromEntries(Object.entries(GIVE).filter(([,v])=>v>0)),min:s.m});
+      saveCustom(list); rebuildStages();
+      esay('내 스테이지에 추가했습니다. 최소 '+s.m+'개 · '+Object.entries(cnt).map(([p,n])=>PART[p].n+(n>1?'×'+n:'')).join(' + '),'good'); });
 }
 window.addEventListener('resize',()=>{ if(screen==='scPlay'&&CUR)redrawCells(); if(screen==='scEdit')drawEd() });
 
