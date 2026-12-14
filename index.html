@@ -830,6 +830,7 @@ function finish(ok){
 // ================= 편집기 =================
 const empty=()=>{const g=[];for(let y=0;y<H;y++)g.push(new Array(W).fill('.'));return g};
 let G=empty(), ST=[1,H-2], EX=[W-2,H-2], GIVE={J:2}, tool='#', CAP=4, LAST=null, etimer=null;
+const SOLVE_MS=60000;      // 검증에 쓰는 시간 상한
 let EDFROM=null, EDRET='scTitle';
 for(let x=0;x<W;x++)G[H-1][x]='#';
 const isPart=c=>c!=='.'&&c!=='#'&&c!==ONE;
@@ -935,9 +936,9 @@ function edVerify(){
   const T0=terrainOnly();
   const bare=run(T0.map(a=>a.slice()),ST,EX);
   if(bare.r==='win'){ $('res').innerHTML='<b>설비 없이 클리어됩니다.</b> 장애물이 없습니다.'; return; }
-  const t0=Date.now(); const s=solve(T0,ST,EX,kit,CAP,8000); const dt=Date.now()-t0;
+  const t0=Date.now(); const s=solve(T0,ST,EX,kit,CAP,SOLVE_MS); const dt=Date.now()-t0;
   let html='';
-  if(s.cut) html='<b>8초 안에 결론이 안 납니다.</b> 상한을 낮추거나 지급 종류를 줄이세요.';
+  if(s.cut) html='<b>'+Math.round(SOLVE_MS/1000)+'초 안에 결론이 안 납니다.</b> 상한을 낮추거나 지급 종류를 줄이세요.';
   else if(s.none) html='<b>'+CAP+'개 이내 해법 없음.</b> 설비 없이 결과는 <b>'+RESN[bare.r]+'</b>입니다.';
   else{
     const cnt={}; for(const p of s.placed)cnt[p.p]=(cnt[p.p]||0)+1;
@@ -1028,7 +1029,7 @@ function edAddStage(){
   const T0=terrainOnly();
   if(T0[ST[1]][ST[0]]!=='.'||T0[EX[1]][EX[0]]!=='.'){ esay('시작이나 출구 칸이 지형에 막혀 있습니다.','bad'); return }
   if(run(T0.map(a=>a.slice()),ST,EX).r==='win'){ esay('설비 없이 클리어됩니다.','bad'); return }
-  const s=solve(T0,ST,EX,kit,CAP,8000);
+  const s=solve(T0,ST,EX,kit,CAP,SOLVE_MS);
   if(s.cut){ esay('검증이 끝나지 않습니다. 상한을 낮춰보세요.','bad'); return }
   if(s.none){ esay(CAP+'개 이내로 풀리지 않습니다.','bad'); return }
   const cnt={}; for(const q of s.placed)cnt[q.p]=(cnt[q.p]||0)+1;
