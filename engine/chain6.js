@@ -1,0 +1,274 @@
+// ===== 공통 창구 =====
+// make(g, pos, dir, opt) → {g, pieces, land} | null
+//   g: 판(배열의 배열), pos: 유닛이 선 칸, dir: 보는 방향, opt: 전이별 변형 번호
+const inb6=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
+function blank6(){const a=[];for(let y=0;y<H;y++)a.push('.'.repeat(W).split(''));return a}
+var ROUNDS6=6;
+const FIX6={};
+const WHY6={}; const note6=k=>{WHY6[k]=(WHY6[k]||0)+1}; var DBG6=null;
+function trace6(g,st,ex){
+  const u={x:st[0],y:st[1],d:1,fall:0,glide:0,jumped:false,jy:0,seen:new Set(),air:0,kind:'walk',via:null,glideLeft:0};
+  const pts=[[u.x,u.y]], kinds=['walk'];
+  for(let t=0;t<180;t++){const r=stepUnit(g,u,ex||[-9,-9]);
+    if(u.via)u.via.forEach(v=>{pts.push(v);kinds.push(u.kind)});
+    pts.push([u.x,u.y]); kinds.push(u.kind);
+    if(r!=='go')return {pts,kinds,res:r}}
+  return {pts,kinds,res:'t'};
+}
+// 유닛이 지금 어느 칸에서 어느 쪽을 보는지
+function facingAt(g,pieces,st,cur){
+  const h=g.map(r=>r.slice()); pieces.forEach(q=>q.c.forEach(([x,y])=>h[y][x]=q.p));
+  const t=trace6(h,st,null);
+  for(let i=0;i<t.pts.length-1;i++){
+    if(t.pts[i][0]===cur[0]&&t.pts[i][1]===cur[1]){
+      const dx=t.pts[i+1][0]-cur[0];
+      if(dx!==0)return dx>0?1:-1;
+    }
+  }
+  return 1;
+}
+// ── 점프대 전이: 기록된 모양을 찍는다
+function stampMaker(core){
+  const mir=c=>({solid:c.solid.map(p=>[-p[0],p[1]]), empty:(c.empty||[]).map(p=>[-p[0],p[1]]),
+                 path:c.path.map(p=>[-p[0],p[1]]), land:[-c.land[0],c.land[1]],
+                 want:c.want.map(q=>({p:q.p,c:q.c.map(p=>[-p[0],p[1]])}))});
+  return function(g,pos,dir,opt){
+    const b=(opt%2===0)?core:mir(core);
+    const [ax,ay]=pos, h=g.map(r=>r.slice());
+    for(const [dx,dy] of (b.empty||[])){const x=ax+dx,y=ay+dy;
+      if(inb6(x,y)&&h[y][x]==='#'){note6('찍기: 비울 칸이 지형');return null}}
+    for(const [dx,dy] of b.path){const x=ax+dx,y=ay+dy;
+      if(!inb6(x,y)){note6('찍기: 자취가 틀 밖');return null}
+      if(h[y][x]==='#'){note6('찍기: 자취가 지형에 막힘');return null}}
+    for(const [dx,dy] of b.solid){const x=ax+dx,y=ay+dy;
+      if(!inb6(x,y)){note6('찍기: 지형이 틀 밖');return null} h[y][x]='#'}
+    const pieces=[];
+    for(const q of b.want){const cc=q.c.map(p=>[p[0]+ax,p[1]+ay]);
+      if(cc.some(p=>!inb6(p[0],p[1])||h[p[1]][p[0]]==='#')){note6('찍기: 설비가 지형에 묻힘');return null}
+      pieces.push({p:q.p,c:cc})}
+    const land=[ax+b.land[0], ay+b.land[1]];
+    if(!inb6(land[0],land[1])){note6('찍기: 착지가 틀 밖');return null}
+    if(!inb6(land[0],land[1]+1)){note6('찍기: 착지 밑이 틀 밖');return null}
+    if(h[land[1]+1][land[0]]!=='#'){
+      if(h[land[1]][land[0]]!=='.'){note6('찍기: 착지 바닥을 못 깔음');return null}
+      h[land[1]+1][land[0]]='#';
+    }
+    return {g:h,pieces,land};
+  };
+}
+// ── 나머지: 빌더를 같은 창구로 감싼다
+function wrapBuilder(kind,fn,paramList){
+  return function(g,pos,dir,opt){
+    const p=paramList[opt%paramList.length];
+    const r=fn(g.map(r2=>r2.slice()),pos,dir,...p);
+    if(!r)return null;
+    return {g:r.g, pieces:r.pieces||[r.piece], land:r.land};
+  };
+}
+// ===== 전이 31개를 전부 같은 창구로 등록 =====
+function buildRegistry(CORES){
+  const reg={};
+  const P2=[]; for(let k=0;k<=4;k++)P2.push([k]);
+  const PD=[]; for(let k=0;k<=4;k++)for(let p=1;p<=3;p++)PD.push([k,p]);
+  const PG=[]; for(let d=2;d<=9;d++)for(let e=1;e<=5;e++)PG.push([d,e]);
+  CORES.forEach(c=>{
+    const nm=(c.name||'').split(' (')[0];
+    const pt=Object.keys(c.give)[0];
+    let make=null, opts=2;
+    if(G2[nm]){ make=wrapBuilder(nm,G2[nm],PG); opts=PG.length }
+    else if(c.want.length===1&&pt==='S'){ make=wrapBuilder('S',attachS,P2); opts=P2.length }
+    else if(c.want.length===1&&pt==='K'){ make=wrapBuilder('K',attachK,P2); opts=P2.length }
+    else if(c.want.length===1&&pt==='D'){ make=wrapBuilder('D',attachD,PD); opts=PD.length }
+    else { make=stampMaker(c); opts=2 }
+    reg[c.idx]={core:c,make,opts,name:c.name,stamped:!G2[nm]&&!(c.want.length===1&&['S','K','D'].includes(pt))};
+  });
+  return reg;
+}
+// ===== 엔진: 길 하나만 안다 =====
+// 설비마다 빼봐서 자취가 달라지는지 — 하나라도 장식이면 false
+function allUseful6(gRaw,pieces,st){
+  const h=gRaw.map(r=>r.slice()); pieces.forEach(q=>q.c.forEach(([x,y])=>h[y][x]=q.p));
+  const full=(trace6(h,st,null).pts||[]).map(p=>p[0]+','+p[1]).join(' ');
+  for(const q of pieces){
+    const hq=gRaw.map(r=>r.slice());
+    pieces.forEach(o=>{ if(o!==q)o.c.forEach(([x,y])=>hq[y][x]=o.p) });
+    if((trace6(hq,st,null).pts||[]).map(p=>p[0]+','+p[1]).join(' ')===full)return false;
+  }
+  return true;
+}
+function chain6(seq,sx,sy,floorRow,backWall,deep){
+  for(const k in WHY6)delete WHY6[k];
+  let g=blank6();
+  if(!inb6(sx,sy+1))return null;
+  if(floorRow)for(let x=0;x<W;x++)g[sy+1][x]='#';
+  g[sy+1][sx]='#';
+  if(backWall&&inb6(sx+1,sy))g[sy][sx+1]='#';
+  const st=[sx,sy]; let cur=[sx,sy];
+  const pieces=[], marks=[];
+  for(let i=0;i<seq.length;i++){
+    const e=seq[i];
+    const dir0=facingAt(g,pieces,st,cur);
+    let done=false;
+    if(DBG6)DBG6.push({step:i,cur:cur.slice(),dir:dir0,g:g.map(r=>r.join('')),pieces:JSON.parse(JSON.stringify(pieces))});
+    // 조각 하나를 그 자리에 찍어보고, 검사를 통과하면 붙인다
+    const tryAt=(g1,pos,dir,how,o,dp)=>{
+      for(let opt=0;opt<e.opts;opt++){
+        const r=e.make(g1,pos,dir,opt);
+        if(!r)continue;
+        const all=pieces.concat(r.pieces);
+        BLOCKED=new Set(); setBlocked(st);
+        let bad=false;
+        for(const q of all){
+          const gq=r.g.map(x=>x.slice());
+          all.forEach(o2=>{ if(o2!==q)o2.c.forEach(([x,y])=>gq[y][x]=o2.p) });   // 다른 설비는 놓인 상태로
+          if(!legal(gq,q.c[0][0],q.c[0][1],q.p)){bad=true;note6('못 놓음: '+q.p);break}
+        }
+        if(bad)continue;
+        const h=r.g.map(x=>x.slice()); all.forEach(q=>q.c.forEach(([x,y])=>h[y][x]=q.p));
+        const t=trace6(h,st,null);
+        // 놓은 설비가 저마다 결과를 바꾸는가 — 빼봐서 자취가 같으면 장식이다
+        const fullPath=t.pts.map(p=>p[0]+','+p[1]).join(' ');
+        for(const q of all){
+          const hq=r.g.map(x=>x.slice());
+          all.forEach(o2=>{ if(o2!==q)o2.c.forEach(([x,y])=>hq[y][x]=o2.p) });
+          const tq=trace6(hq,st,null);
+          if(tq.pts.map(p=>p[0]+','+p[1]).join(' ')===fullPath){bad=true;note6('빼도 똑같은 설비: '+q.p);break}
+        }
+        if(bad)continue;
+        if(!t.pts.some(p=>p[0]===r.land[0]&&p[1]===r.land[1])){note6('착지를 안 밟음');continue}
+        g=r.g; pieces.length=0; all.forEach(q=>pieces.push(q));
+        marks.push({idx:e.core.idx,land:r.land}); cur=r.land;
+        if(DBG6)DBG6[DBG6.length-1].placed={land:r.land.slice(),opt,o,dir,how,dp:dp||0};
+        return true;
+      }
+      return false;
+    };
+    // 걸어갈 바닥을 o칸 깐다 — 못 깔면 null
+    const layWalk=(dir,o)=>{
+      const g1=g.map(r=>r.slice());
+      for(let k2=1;k2<=o;k2++){const px=cur[0]+k2*dir,py=cur[1];
+        if(!inb6(px,py)||!inb6(px,py+1)||g1[py][px]==='#')return null;
+        if(g1[py+1][px]!=='#')g1[py+1][px]='#'}
+      return g1;
+    };
+    // ① 걸어가서 붙이기 — 보는 방향으로 먼저, 막히면 반대쪽으로
+    for(const dir of [dir0,-dir0]){ if(done)break;
+    for(let o=(i===0?1:0);o<=5&&!done;o++){
+      const g1=layWalk(dir,o);
+      if(!g1){note6('걸어갈 바닥이 없음');continue}
+      done=tryAt(g1,[cur[0]+o*dir,cur[1]],dir,'걷기',o,0);
+    }}
+    // ② 떨어져서 붙이기 — 앞 조각이 떨어뜨리는 지점을 다음 조각의 진입으로 삼는다
+    for(const dir of [dir0,-dir0]){ if(done)break;
+    const DPS=[]; for(let k=0;k<6;k++)DPS.push(1+((((deep||0)+k)%6)));
+    for(let o=0;o<=4&&!done;o++){
+    for(const dp of DPS){ if(done)break;
+      const g1=layWalk(dir,o);
+      if(!g1){note6('떨어지기: 걸어갈 바닥이 없음');continue}
+      const fx=cur[0]+(o+1)*dir, fy=cur[1]+dp;
+      if(!inb6(fx,fy)||!inb6(fx,fy+1)){note6('떨어지기: 틀 밖');continue}
+      let clear=true;
+      for(let k2=0;k2<dp;k2++){ if(g1[cur[1]+k2][fx]!=='.'){clear=false;break} }
+      if(!clear){note6('떨어지기: 낙하 통로가 막힘');continue}
+      done=tryAt(g1,[fx,fy],dir,'떨어지기',o,dp);
+    }}}
+    if(!done){note6('조각 '+(i+1)+'을 못 놓음');return null}
+  }
+  if(DBG6)DBG6.push({after:true,g:g.map(r=>r.join('')),pieces:JSON.parse(JSON.stringify(pieces))});
+  // 마무리 — 출구를 자취에서 찾는다. 착지점만이 출구는 아니다.
+  const give={}; pieces.forEach(q=>give[q.p]=(give[q.p]||0)+1);
+  const hh=g.map(r=>r.slice()); pieces.forEach(q=>q.c.forEach(([x,y])=>hh[y][x]=q.p));
+  let tr=trace6(hh,st,null);
+  // 마지막 설비를 쓴 뒤 떨어져 죽으면, 받칠 바닥을 깔아 '떨어짐'도 하나의 전이로 삼는다
+  if(tr.res==='out'){
+    for(let i=tr.pts.length-1;i>=1;i--){const [x,y]=tr.pts[i];
+      if(!inb6(x,y)||!inb6(x,y+1))continue;
+      if(hh[y][x]!=='.'||hh[y+1][x]!=='.')continue;
+      if(pieces.some(q=>q.c.some(c=>c[0]===x&&c[1]===y+1)))continue;
+      g[y+1][x]='#'; hh[y+1][x]='#';
+      const t2=trace6(hh,st,null);
+      if(t2.res!=='out'&&allUseful6(g,pieces,st)){tr=t2;break}
+      if(t2.res!=='out')note6('받침을 깔았더니 설비가 죽음');
+      g[y+1][x]='.'; hh[y+1][x]='.';
+    }
+  }
+  // 마지막 전이가 터진 뒤부터 — 전이 도중과 그 뒤 이동까지 모두 후보
+  let lastFire=0;
+  for(let i=0;i<tr.pts.length;i++){
+    const [x,y]=tr.pts[i];
+    if(pieces.some(q=>q.c.some(c=>(c[0]===x&&c[1]===y)||(q.p==='K'&&Math.abs(c[0]-x)+Math.abs(c[1]-y)===1))))lastFire=i;
+  }
+  const rows0=g.map(r=>r.join(''));
+  const cand=[], seen=new Set();
+  const push=i=>{const [x,y]=tr.pts[i]; if(!inb6(x,y))return;
+    if(x===st[0]&&y===st[1])return;
+    if(pieces.some(q=>q.c.some(c=>c[0]===x&&c[1]===y)))return;
+    if(seen.has(x+','+y))return; seen.add(x+','+y); cand.push([x,y])};
+  for(let i=lastFire;i<tr.pts.length;i++)push(i);
+  for(let i=1;i<lastFire;i++)push(i);
+  if(DBG6)DBG6.push({fin:true,g:rows0,st,pieces:JSON.parse(JSON.stringify(pieces)),cand:cand.slice(),verdict:[]});
+  if(!cand.length){note6('끝: 출구 후보가 없음');return null}
+  const onP=new Set(); pieces.forEach(q=>q.c.forEach(c=>onP.add(c[0]+','+c[1])));
+  for(const ex of cand){
+    let rows=rows0.slice();
+    const h0=rows.map(r=>r.split('')); pieces.forEach(q=>q.c.forEach(([x,y])=>h0[y][x]=q.p));
+    if(trace6(h0,st,ex).res!=='win'){note6('출구후보: 의도대로 안 닿음');
+      if(DBG6&&DBG6.length)DBG6[DBG6.length-1].verdict.push([ex,'의도대로 안 닿음']);continue}
+    const good=new Set(trace6(h0,st,ex).pts.map(p=>p[0]+','+p[1]));
+    let okEx=false;
+    for(let round=0;round<ROUNDS6;round++){
+      if(trace6(rows.map(r=>r.split('')),st,ex).res==='win'){note6('출구후보: 걸어도 닿음');
+        if(DBG6&&DBG6.length)DBG6[DBG6.length-1].verdict.push([ex,'걸어도 닿음']);break}
+      BLOCKED=new Set(); setBlocked(st);
+      const sol=solveInv2(rows.map(r=>r.split('')),st,ex,Object.assign({},give),pieces.length);
+      if(!sol){note6('출구후보: 솔버가 못 풂');break}
+      if(sol.length===pieces.length){okEx=true;break}
+      const h2=rows.map(r=>r.split('')); sol.forEach(q=>q.c.forEach(([x,y])=>h2[y][x]=q.p));
+      const badPath=trace6(h2,st,ex).pts;
+      let fixed=false;
+      const tries=[];
+      const free=(x,y)=>inb6(x,y)&&!good.has(x+','+y)&&!onP.has(x+','+y);
+      const put=(x,y,ch)=>{ if(!free(x,y))return;
+        if(ch==='#'&&rows[y][x]==='#')return;
+        if(ch==='.'&&rows[y][x]!=='#')return;
+        tries.push([x,y,ch]) };
+      // ① 싸게 쓰인 설비를 아예 못 놓게 만든다 — 받침을 파거나, 그 칸을 지형으로 메운다
+      const mine=new Set(pieces.map(q=>q.p+'@'+q.c[0][0]+','+q.c[0][1]));
+      for(const q of sol){
+        if(mine.has(q.p+'@'+q.c[0][0]+','+q.c[0][1]))continue;   // 우리가 의도한 설비는 건드리지 않는다
+        const [qx,qy]=q.c[0];
+        put(qx,qy,'#');                                          // 그 칸을 지형으로 메운다
+        if(MOUNT.has(q.p))put(qx,qy+1,'.');                      // 바닥 부착 설비 — 받침을 파낸다
+        if(q.p==='S'){ put(qx-1,qy,'.'); put(qx+1,qy,'.') }      // 계단 — 기댈 벽을 없앤다
+        if(q.p==='K'){ put(qx-1,qy,'#'); put(qx+1,qy,'#') }      // 블록 — 옆칸을 막아 못 놓게 한다
+        if(q.p==='D'){                                           // 다리 — 양끝 받침 벽을 없애거나 구덩이를 메운다
+          const xs=q.c.map(c=>c[0]), y=q.c[0][1];
+          put(Math.min(...xs)-1,y,'.'); put(Math.max(...xs)+1,y,'.');
+          q.c.forEach(([bx,by])=>put(bx,by,'#'));
+        }
+      }
+      // ② 짧은 해가 지나는 칸을 막거나 발밑을 판다
+      for(const [x,y] of badPath){
+        put(x,y,'#');
+        if(inb6(x,y+1))put(x,y+1,'.');
+      }
+      const rej={};
+      for(const [x,y,ch] of tries){
+        const t3=rows.slice(); t3[y]=t3[y].substring(0,x)+ch+t3[y].substring(x+1);
+        const h3=t3.map(r=>r.split('')); pieces.forEach(q=>q.c.forEach(([xx,yy])=>h3[yy][xx]=q.p));
+        if(trace6(h3,st,ex).res!=='win'){rej['의도한 길이 깨짐']=(rej['의도한 길이 깨짐']||0)+1;continue}
+        if(trace6(t3.map(r=>r.split('')),st,ex).res==='win'){rej['맨몸으로 닿게 됨']=(rej['맨몸으로 닿게 됨']||0)+1;continue}
+        BLOCKED=new Set(); setBlocked(st);
+        if(pieces.some(q=>!legal(t3.map(r=>r.split('')),q.c[0][0],q.c[0][1],q.p))){rej['우리 설비가 못 놓이게 됨']=(rej['우리 설비가 못 놓이게 됨']||0)+1;continue}
+        rows=t3; fixed=true; FIX6[ch==='#'?'메우기':'파내기']=(FIX6[ch==='#'?'메우기':'파내기']||0)+1; break;
+      }
+      if(DBG6&&!fixed&&DBG6.length)(DBG6[DBG6.length-1].why=DBG6[DBG6.length-1].why||[]).push(
+        {ex:ex.slice(),round,sol:sol.map(q=>q.p+'@'+q.c.map(c=>c.join(',')).join(' ')),tries:tries.length,rej});
+      if(!fixed){note6('출구후보: 짧은 해를 못 막음');
+        if(DBG6&&DBG6.length)DBG6[DBG6.length-1].verdict.push([ex,'설비 '+sol.length+'개로 풀리는데 막을 칸 없음']);break}
+    }
+    if(okEx)return {g:rows,s:st,e:ex,give,min:pieces.length,
+                    cells:rows.join('').split('#').length-1,want:pieces,marks};
+  }
+  note6('끝: 쓸 만한 출구가 없음'); return null;
+}
