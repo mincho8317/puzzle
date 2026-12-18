@@ -3,12 +3,35 @@
 const CORES=DATA('cores.json');
 const REG=buildRegistry(CORES);
 const NAMES=[...new Set(DATA('combo6.json').map(o=>o.name).concat(['17+18']))];
+// 판 모양: 테두리까지 자르고 좌우 뒤집은 것과 견주어 작은 쪽
+function shape(s){
+  const g=s.g.map(r=>typeof r==='string'?r:r.join(''));
+  let x0=99,x1=-1,y0=99,y1=-1;
+  for(let y=0;y<g.length;y++)for(let x=0;x<g[y].length;x++)
+    if(g[y][x]==='#'){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  [s.s,s.e].forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y});
+  const A=[],B=[];
+  for(let y=y0;y<=y1;y++){ let a='',b='';
+    for(let x=x0;x<=x1;x++){ const m=(x===s.s[0]&&y===s.s[1])?'@':(x===s.e[0]&&y===s.e[1])?'E':g[y][x];
+      a+=m; b=m+b }
+    A.push(a); B.push(b) }
+  const u=A.join('/'), v=B.join('/');
+  return (u<v?u:v)+'|'+Object.entries(s.give).sort().map(([k,n])=>k+n).join('');
+}
+const SEEN=new Set();   // 이미 나온 판 모양은 다시 쓰지 않는다
+let dup=0;
 function build(seq){
+  let first=null;
   for(let deep=0;deep<6;deep++)
   for(let sx=1;sx<=3;sx++) for(let sy=1;sy<=10;sy++)
   for(const fl of [false,true]) for(const bw of [false,true]){
-    const r=chain6(seq.map(i=>REG[i]),sx,sy,fl,bw,deep); if(r)return r;
-  } return null}
+    const r=chain6(seq.map(i=>REG[i]),sx,sy,fl,bw,deep); if(!r)continue;
+    if(!first)first=r;
+    const sh=shape(r); if(SEEN.has(sh)){dup++;continue}
+    SEEN.add(sh); return r;
+  }
+  if(first)SEEN.add(shape(first));
+  return first}
 // 한 스테이지가 제대로 된 문제인지 따로 본다
 function verify(s){
   const G=()=>s.g.map(r=>typeof r==='string'?r.split(''):r.slice());
@@ -37,6 +60,7 @@ for(const nm of NAMES){ const [a,b]=nm.split('+').map(Number);
   const bad=verify(r); if(bad.length){console.log('✗ 짝 '+nm+': '+bad.join(', ')); fail++}
   out.pairs.push(Object.assign({name:nm},r)); }
 const cs=out.pairs.map(r=>r.cells);
+console.log('판이 같아 다시 찾은 횟수 '+dup);
 console.log('조각 '+out.solo.length+'/'+CORES.length+'  짝 '+out.pairs.length+'/'+NAMES.length
   +'  검증 실패 '+fail+'  지형 평균 '+(cs.reduce((a,b)=>a+b,0)/cs.length).toFixed(1)+'칸'
   +'  ('+((Date.now()-t0)/1000).toFixed(1)+'초)');
