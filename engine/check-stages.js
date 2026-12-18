@@ -1,0 +1,21 @@
+// index.html 에 실린 스테이지를 전부 검사한다.
+//   node engine/make.js engine/check-stages.js
+const html=fs.readFileSync(ENG+'/../index.html','utf8');
+const body=html.match(/<script>([\s\S]*)<\/script>/)[1];
+const src=body.slice(body.indexOf('const BASE_STAGES=['));
+const STG=eval(src.slice(0,src.indexOf('\n]\n')+3).replace('const BASE_STAGES=','')); 
+let ok=0; const bad=[];
+STG.forEach((s,i)=>{
+  const C1R={c:'CH',v:'CV'};
+  const G=()=>s.g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o});
+  const p=[];
+  if(trace6(G(),s.s,s.e).res==='win')p.push('맨몸으로 닿음');
+  BLOCKED=new Set(); setBlocked(s.s);
+  const sol=solveInv2(G(),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
+  if(!sol)p.push('못 풂');
+  else if(sol.length!==s.min)p.push('최소해 '+sol.length+' (적힌 min '+s.min+')');
+  if(p.length)bad.push('#'+(i+1)+' ch'+s.ch+' '+s.name+' — '+p.join(', ')); else ok++;
+});
+console.log('스테이지 '+STG.length+'개 중 통과 '+ok);
+bad.slice(0,12).forEach(b=>console.log('  ✗ '+b));
+if(bad.length>12)console.log('  ... 외 '+(bad.length-12)+'개');
