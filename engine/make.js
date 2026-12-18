@@ -18,4 +18,4 @@ const out=['const fs=require("fs");', core, rel, E('inv2.js'),
 const tmp=path.join(os.tmpdir(),'ENGINE_'+process.pid+'.js');
 fs.writeFileSync(tmp,out);
 if(!user){console.log('조립만 함: '+tmp); process.exit(0)}
-process.exit(cp.spawnSync(process.execPath,[tmp],{stdio:'inherit'}).status||0);
+process.exit(cp.spawnSync(process.execPath,[tmp,...process.argv.slice(3)],{stdio:"inherit"}).status||0);
