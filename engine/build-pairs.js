@@ -20,7 +20,14 @@ function shape(s){
 }
 const SEEN=new Set();   // 이미 나온 판 모양은 다시 쓰지 않는다
 let dup=0;
+let AIMTURN=0;
 function build(seq){
+  AIMTURN++;
+  for(const aim of (AIMTURN%2 ? [1,-1,0] : [-1,1,0])){
+    AIM6=aim; const r=build1(seq); if(r)return r;
+  }
+  AIM6=0; return null }
+function build1(seq){
   let first=null;
   for(let deep=0;deep<6;deep++)
   for(let sx=1;sx<=3;sx++) for(let sy=1;sy<=10;sy++)

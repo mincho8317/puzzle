@@ -4,6 +4,7 @@
 const inb6=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
 function blank6(){const a=[];for(let y=0;y<H;y++)a.push('.'.repeat(W).split(''));return a}
 var ROUNDS6=6;
+var AIM6=0;   // 1이면 출발보다 위로, -1이면 아래로 가는 출구를 먼저 본다
 const FIX6={};
 const WHY6={}; const note6=k=>{WHY6[k]=(WHY6[k]||0)+1}; var DBG6=null;
 function trace6(g,st,ex){
@@ -199,13 +200,20 @@ function chain6(seq,sx,sy,floorRow,backWall,deep){
     if(pieces.some(q=>q.c.some(c=>(c[0]===x&&c[1]===y)||(q.p==='K'&&Math.abs(c[0]-x)+Math.abs(c[1]-y)===1))))lastFire=i;
   }
   const rows0=g.map(r=>r.join(''));
-  const cand=[], seen=new Set();
-  const push=i=>{const [x,y]=tr.pts[i]; if(!inb6(x,y))return;
+  const seen=new Set(), after=[], before=[];
+  const push=(i,bin)=>{const [x,y]=tr.pts[i]; if(!inb6(x,y))return;
     if(x===st[0]&&y===st[1])return;
     if(pieces.some(q=>q.c.some(c=>c[0]===x&&c[1]===y)))return;
-    if(seen.has(x+','+y))return; seen.add(x+','+y); cand.push([x,y])};
-  for(let i=lastFire;i<tr.pts.length;i++)push(i);
-  for(let i=1;i<lastFire;i++)push(i);
+    if(seen.has(x+','+y))return; seen.add(x+','+y); bin.push([x,y])};
+  for(let i=lastFire;i<tr.pts.length;i++)push(i,after);
+  for(let i=1;i<lastFire;i++)push(i,before);
+  // 출발점에서 먼 쪽부터 본다 — 가까우면 깔아둔 지형이 의미가 없어진다.
+  // AIM6 가 있으면 위로 가는 판과 아래로 가는 판을 갈라 섞는다.
+  const far=([x,y])=>Math.abs(x-st[0])+Math.abs(y-st[1]);
+  const side=([x,y])=>AIM6===0?0:(AIM6>0?(y<st[1]?0:1):(y>st[1]?0:1));
+  const cmp=(a,b)=>(side(a)-side(b))||(far(b)-far(a));
+  after.sort(cmp); before.sort(cmp);
+  const cand=after.concat(before);
   if(DBG6)DBG6.push({fin:true,g:rows0,st,pieces:JSON.parse(JSON.stringify(pieces)),cand:cand.slice(),verdict:[]});
   if(!cand.length){note6('끝: 출구 후보가 없음');return null}
   const onP=new Set(); pieces.forEach(q=>q.c.forEach(c=>onP.add(c[0]+','+c[1])));

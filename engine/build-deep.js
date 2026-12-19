@@ -49,7 +49,14 @@ function verify(s){
     if((trace6(h,s.s,s.e).pts||[]).map(p=>p.join(',')).join(' ')===full){bad.push('장식 '+q.p);break} }
   return bad;
 }
+let AIMTURN=0;
 function build(seq,budget){
+  AIMTURN++;
+  for(const aim of (AIMTURN%2 ? [1,-1] : [-1,1])){
+    AIM6=aim; const r=build1(seq,budget); if(r)return r;
+  }
+  AIM6=0; return null }
+function build1(seq,budget){
   let n=0;
   for(let deep=0;deep<6;deep++)
   for(let sx=1;sx<=3;sx++) for(let sy=1;sy<=10;sy++)
