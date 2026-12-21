@@ -204,15 +204,16 @@ function spare(s,k,allow){
 const course=DATA('course.json');
 let deep=[]; try{ deep=DATA('deep.json') }catch(e){}
 deep.sort((a,b)=>a.n-b.n);
-const list=course.concat(deep.map(d=>({ch:1,name:d.name,g:d.g,s:d.s,e:d.e,give:d.give,min:d.min})));
+const list=course.map(c=>({...c})).concat(deep.map(d=>({ch:1,name:d.name,g:d.g,s:d.s,e:d.e,give:d.give,min:d.min})));
 const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0;
 const learned=new Set(); const SHAPES=new Set();      // 그 시점까지 배운 설비만 남는 설비로 준다
 const out=list.map((s0,i)=>{
   Object.keys(s0.give).forEach(p=>learned.add(p));
-  let s={...s0,g:s0.g.map(r=>typeof r==='string'?r:r.join(''))};
+  let s={...s0,g:s0.g.map(r=>typeof r==='string'?r:r.join(''))}; delete s.kind;
   if(!okay(s)){fail++; return s}
+  const LEARN=(s0.kind==='학습');            // 학습 스테이지만 — 딱 필요한 것만 보이게
+  if(LEARN){ s=pushExit(s); }               // 먼저 오른쪽으로 밀어야 내릴 자리가 생긴다
   const a=sink(s); if(a!==s)sunk++; s=a;
-  const LEARN=(i<31);                       // 앞 31개는 전이 학습 — 딱 필요한 것만 보이게
   if(LEARN){ s=pushExit(s); const g0=s.g.join('').split('#').length-1;
     let best=null;
     for(const passes of [4,3,2,1,0]){                 // 모양이 겹치면 덜 늘린다

@@ -12,13 +12,13 @@ const out=[];
 for(let k=1;k<=10;k++){
   const t=[3*k-2,3*k-1,3*k];
   t.forEach(i=>{ const s=solo[i]; if(!s)throw new Error('조각 '+i+' 없음');
-    out.push({ch:1,name:s.name,g:s.g,s:s.s,e:s.e,give:s.give,min:s.min}); });
+    out.push({ch:1,kind:'학습',name:s.name,g:s.g,s:s.s,e:s.e,give:s.give,min:s.min}); });
   [[t[0],t[1]],[t[0],t[2]],[t[1],t[2]]].forEach(([a,b])=>{
     const s=pair[a+'+'+b]||pair[b+'+'+a]; if(!s)throw new Error('짝 '+a+'+'+b+' 없음');
-    out.push({ch:1,name:'섞기 · '+kit(s).join(' + '),g:s.g,s:s.s,e:s.e,give:s.give,min:s.min}); });
+    out.push({ch:1,kind:'섞기',name:'섞기 · '+kit(s).join(' + '),g:s.g,s:s.s,e:s.e,give:s.give,min:s.min}); });
 }
 const last=solo[31];
-out.push({ch:1,name:last.name,g:last.g,s:last.s,e:last.e,give:last.give,min:last.min});
+out.push({ch:1,kind:'학습',name:last.name,g:last.g,s:last.s,e:last.e,give:last.give,min:last.min});
 // 이름이 겹치면 번호를 붙인다
 const seen={};
 out.forEach(s=>{ seen[s.name]=(seen[s.name]||0)+1; if(seen[s.name]>1)s.name+=' '+seen[s.name] });

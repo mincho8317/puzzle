@@ -24,13 +24,15 @@ let AIMTURN=0;
 function build(seq,sideways){
   AIMTURN++;
   for(const aim of (sideways ? [2,-1,1,0] : (AIMTURN%2 ? [1,-1,0] : [-1,1,0]))){
-    AIM6=aim; const r=build1(seq); if(r)return r;
+    AIM6=aim; const r=build1(seq,sideways); if(r)return r;
   }
   AIM6=0; return null }
-function build1(seq){
+function build1(seq,lowFirst){
   let first=null;
+  const SY=[]; for(let y=1;y<=10;y++)SY.push(y);
+  if(lowFirst)SY.reverse();                       // 학습은 아래 줄부터 — 왼쪽 아래에서 시작하게
   for(let deep=0;deep<6;deep++)
-  for(let sx=1;sx<=3;sx++) for(let sy=1;sy<=10;sy++)
+  for(let sx=1;sx<=3;sx++) for(const sy of SY)
   for(const fl of [false,true]) for(const bw of [false,true]){
     const r=chain6(seq.map(i=>REG[i]),sx,sy,fl,bw,deep); if(!r)continue;
     if(!first)first=r;
