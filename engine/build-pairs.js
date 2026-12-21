@@ -21,9 +21,9 @@ function shape(s){
 const SEEN=new Set();   // 이미 나온 판 모양은 다시 쓰지 않는다
 let dup=0;
 let AIMTURN=0;
-function build(seq){
+function build(seq,sideways){
   AIMTURN++;
-  for(const aim of (AIMTURN%2 ? [1,-1,0] : [-1,1,0])){
+  for(const aim of (sideways ? [2,-1,1,0] : (AIMTURN%2 ? [1,-1,0] : [-1,1,0]))){
     AIM6=aim; const r=build1(seq); if(r)return r;
   }
   AIM6=0; return null }
@@ -57,7 +57,7 @@ function verify(s){
   return bad;
 }
 const t0=Date.now(), out={solo:[],pairs:[]}; let fail=0;
-for(const c of CORES){ const r=build([c.idx]);
+for(const c of CORES){ const r=build([c.idx],true);   // 학습은 옆으로 가는 판
   if(!r){console.log('✗ 조각 '+c.idx+' '+c.name); fail++; continue}
   const bad=verify(r); if(bad.length){console.log('✗ 조각 '+c.idx+': '+bad.join(', ')); fail++}
   out.solo.push(Object.assign({idx:c.idx,name:c.name},r)); }

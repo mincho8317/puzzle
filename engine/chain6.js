@@ -4,7 +4,7 @@
 const inb6=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
 function blank6(){const a=[];for(let y=0;y<H;y++)a.push('.'.repeat(W).split(''));return a}
 var ROUNDS6=6;
-var AIM6=0;   // 1이면 출발보다 위로, -1이면 아래로 가는 출구를 먼저 본다
+var AIM6=0;   // 1이면 위로, -1이면 아래로, 2면 옆으로(오른쪽·같은 높이) 가는 출구를 먼저 본다
 const FIX6={};
 const WHY6={}; const note6=k=>{WHY6[k]=(WHY6[k]||0)+1}; var DBG6=null;
 function trace6(g,st,ex){
@@ -210,8 +210,11 @@ function chain6(seq,sx,sy,floorRow,backWall,deep){
   // 출발점에서 먼 쪽부터 본다 — 가까우면 깔아둔 지형이 의미가 없어진다.
   // AIM6 가 있으면 위로 가는 판과 아래로 가는 판을 갈라 섞는다.
   const far=([x,y])=>Math.abs(x-st[0])+Math.abs(y-st[1]);
-  const side=([x,y])=>AIM6===0?0:(AIM6>0?(y<st[1]?0:1):(y>st[1]?0:1));
-  const cmp=(a,b)=>(side(a)-side(b))||(far(b)-far(a));
+  const rank = AIM6===2
+    ? ([x,y])=> (x>st[0]?0:8) + Math.min(4,Math.abs(y-st[1]))     // 오른쪽으로, 높이는 비슷하게
+    : AIM6===0 ? ()=>0
+    : ([x,y])=> (AIM6>0 ? (y<st[1]?0:1) : (y>st[1]?0:1));
+  const cmp=(a,b)=>(rank(a)-rank(b))||(far(b)-far(a));
   after.sort(cmp); before.sort(cmp);
   const cand=after.concat(before);
   if(DBG6)DBG6.push({fin:true,g:rows0,st,pieces:JSON.parse(JSON.stringify(pieces)),cand:cand.slice(),verdict:[]});

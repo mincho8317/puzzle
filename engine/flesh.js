@@ -32,6 +32,36 @@ function shape(st){
   const u=A.join('/'), v=B.join('/');
   return (u<v?u:v)+'|'+Object.entries(st.give).sort().map(([k,n])=>k+n).join('');
 }
+// 도착점을 오른쪽으로 민다. 공중의 한 점이면 밑에 바닥을 깔아 착지시킨 뒤 걷게 한다.
+function pushExit(s){
+  const put1=(g,x,y)=>{const n=g.slice(); n[y]=n[y].substring(0,x)+'#'+n[y].substring(x+1); return n};
+  let cur=s;
+  for(let round=0;round<2;round++){
+    const [ex,ey]=cur.e;
+    const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+    if(ey+1<H && g[ey+1][ex]!=='#'){
+      const t={...cur,g:put1(g,ex,ey+1)};
+      if(okay(t))cur=t;
+    }
+    let moved=0;
+    while(true){
+      const nx=cur.e[0]+1, ny=cur.e[1]; if(nx>=W)break;
+      let ok=false;
+      for(const f of [true,false]){
+        let gg=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+        if(gg[ny][nx]==='#')break;
+        if(f){ if(ny+1>=H||gg[ny+1][nx]==='#')continue; gg=put1(gg,nx,ny+1) }
+        const t={...cur,g:gg,e:[nx,ny]};
+        if(trace6(G(t),t.s,t.e).res==='win')continue;
+        if(!okay(t))continue;
+        cur=t; ok=true; moved++; break;
+      }
+      if(!ok)break;
+    }
+    if(!moved)break;
+  }
+  return cur;
+}
 // 1) 아래로 내리기
 function sink(s){
   let hi=-1; s.g.forEach((r,y)=>{ if((typeof r==='string'?r:r.join('')).indexOf('#')>=0)hi=y });
@@ -183,7 +213,7 @@ const out=list.map((s0,i)=>{
   if(!okay(s)){fail++; return s}
   const a=sink(s); if(a!==s)sunk++; s=a;
   const LEARN=(i<31);                       // 앞 31개는 전이 학습 — 딱 필요한 것만 보이게
-  if(LEARN){ const g0=s.g.join('').split('#').length-1;
+  if(LEARN){ s=pushExit(s); const g0=s.g.join('').split('#').length-1;
     let best=null;
     for(const passes of [4,3,2,1,0]){                 // 모양이 겹치면 덜 늘린다
       const cand=ground(widen(s,passes));
