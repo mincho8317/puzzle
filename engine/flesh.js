@@ -18,6 +18,20 @@ function okay(s){
   for(const q of w) if(pathOf(s,w.filter(x=>x!==q))===full)return null;   // 장식 설비 금지
   return w;
 }
+// 판 모양 — 테두리까지 자르고 좌우 뒤집은 것과 견주어 작은 쪽
+function shape(st){
+  const g=st.g.map(r=>typeof r==='string'?r:r.join(''));
+  let x0=99,x1=-1,y0=99,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+    if(g[y][x]==='#'){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  [st.s,st.e].forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y});
+  const A=[],B=[];
+  for(let y=y0;y<=y1;y++){ let a='',b='';
+    for(let x=x0;x<=x1;x++){ const m=(x===st.s[0]&&y===st.s[1])?'@':(x===st.e[0]&&y===st.e[1])?'E':g[y][x]; a+=m; b=m+b }
+    A.push(a); B.push(b) }
+  const u=A.join('/'), v=B.join('/');
+  return (u<v?u:v)+'|'+Object.entries(st.give).sort().map(([k,n])=>k+n).join('');
+}
 // 1) 아래로 내리기
 function sink(s){
   let hi=-1; s.g.forEach((r,y)=>{ if((typeof r==='string'?r:r.join('')).indexOf('#')>=0)hi=y });
@@ -58,9 +72,9 @@ function baits(t,R){
   return false;
 }
 // 바닥을 옆으로 늘린다 — 전이가 일어나는 자리만 비워둔 채 땅이 이어지게
-function widen(s){
+function widen(s,passes){
   let cur=s;
-  for(let pass=0;pass<4;pass++){
+  for(let pass=0;pass<(passes===undefined?4:passes);pass++){
     const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
     const todo=[];
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -162,17 +176,26 @@ let deep=[]; try{ deep=DATA('deep.json') }catch(e){}
 deep.sort((a,b)=>a.n-b.n);
 const list=course.concat(deep.map(d=>({ch:1,name:d.name,g:d.g,s:d.s,e:d.e,give:d.give,min:d.min})));
 const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0;
-const learned=new Set();      // 그 시점까지 배운 설비만 남는 설비로 준다
+const learned=new Set(); const SHAPES=new Set();      // 그 시점까지 배운 설비만 남는 설비로 준다
 const out=list.map((s0,i)=>{
   Object.keys(s0.give).forEach(p=>learned.add(p));
   let s={...s0,g:s0.g.map(r=>typeof r==='string'?r:r.join(''))};
   if(!okay(s)){fail++; return s}
   const a=sink(s); if(a!==s)sunk++; s=a;
   const LEARN=(i<31);                       // 앞 31개는 전이 학습 — 딱 필요한 것만 보이게
-  if(LEARN){ const g0=s.g.join('').split('#').length-1; s=ground(widen(s)); groundTot+=s.g.join('').split('#').length-1-g0; }
+  if(LEARN){ const g0=s.g.join('').split('#').length-1;
+    let best=null;
+    for(const passes of [4,3,2,1,0]){                 // 모양이 겹치면 덜 늘린다
+      const cand=ground(widen(s,passes));
+      if(!best)best=cand;
+      if(!SHAPES.has(shape(cand))){ best=cand; break }
+    }
+    s=best; SHAPES.add(shape(s));
+    groundTot+=s.g.join('').split('#').length-1-g0; }
   else {
     const c=spare(s,s.min<=2?1:2,[...learned]); s=c.s; spTot+=c.spare;   // 남는 설비를 먼저 줘야 그걸로도 함정이 생긴다
     const b=flesh(s,Math.round(BUDGET*(s.min>=3?1.6:1))); s=b.s; addTot+=b.added;
+    SHAPES.add(shape(s));
   }
   return s;
 });
