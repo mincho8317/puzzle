@@ -289,6 +289,7 @@ function deepen(s,budget,target,tries){
 // 탐욕으로 풀어본다 — 도착점에 가장 가까워지는 자리에 놓고, 막히면 되돌린다.
 // 되돌림 횟수가 곧 '플레이어가 실제로 밟는 함정'의 양이다.
 function greedyUndo(s,capTried){
+  BLOCKED=new Set(); setBlocked(s.s);   // 출발 칸 제한 — 게임과 같은 조건으로
   const g0=G(s);
   let tried=0, undo=0, done=false;
   const seenState=new Set();
@@ -328,36 +329,79 @@ function greedyUndo(s,capTried){
   return done?undo:-1;      // -1 = 이 예산 안에 못 풂
 }
 // 탐욕으로 풀 때 되돌림이 늘어나는 발판을 깐다
-function harden(s,budget,target,tries){
-  let cur=s, added=0, tried=0;
-  let sc=greedyUndo(cur,400); if(sc<0)return {s:cur,added:0};
-  const runs=[];
-  for(let y=1;y<H;y++)for(let x=0;x<W;x++)for(const len of [2,3,4]){
-    if(x+len>W)continue; runs.push({x,y,len,r:rnd()}); }
-  runs.sort((p,q)=>p.r-q.r);
-  for(const R of runs){
-    if(added>=budget||sc>=(target||8)||tried>=(tries||90))break;
-    const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
-    let fit=true;
-    for(let k=0;k<R.len;k++){ const x=R.x+k,y=R.y;
-      if(g[y][x]==='#'){fit=false;break}
-      if(x===cur.s[0]&&y===cur.s[1]){fit=false;break}
-      if(x===cur.e[0]&&y===cur.e[1]){fit=false;break}
-      if(y>0&&g[y-1][x]==='#'){fit=false;break}
-      if(ceilBan(x,y)){fit=false;break} }
-    if(!fit)continue;
-    const ng=g.slice();
-    for(let k=0;k<R.len;k++){const x=R.x+k; ng[R.y]=ng[R.y].substring(0,x)+'#'+ng[R.y].substring(x+1)}
-    const t={...cur,g:ng};
-    if(!okay(t))continue;
-    tried++;
-    const s2=greedyUndo(t,400);
-    if(s2<0||s2<=sc)continue;              // 탐욕으로 더 많이 헤매야 통과
-    cur=t; sc=s2; added+=R.len;
-  }
-  return {s:cur,added,undo:sc};
+// 탐욕이 최소해보다 설비를 더 쓰게 만드는 발판을 깐다.
+// 목표는 헤매게 하는 게 아니라, 클리어는 했는데 별이 깎여 있게 하는 것.
+// 되는 자리는 '정답이 지나는 길 바로 옆, 비슷한 높이'에 몰려 있다 (6판 85곳을 재서 얻은 규칙).
+// 그래서 전수로 뒤지지 않고 그 순서대로 훑다가 처음 걸리는 것을 쓴다.
+function greedyUsed(s,gIn,capTried){
+  BLOCKED=new Set(); setBlocked(s.s);
+  const g0=gIn||G(s);
+  let tried=0, win=-1; const seen=new Set();
+  const step=(g,left,depth)=>{
+    if(win>=0||tried>=capTried||depth>s.min+2)return;
+    const t=trace6(g.map(z=>z.slice()),s.s,s.e);
+    const base=(t.pts||[]).map(p=>p.join(',')).join(' ');
+    const pts=t.pts||[]; const ms=[];
+    for(const p in left){ if(left[p]<=0)continue;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(!pts.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<=1))continue;
+        const h=g.map(z=>z.slice()); const L=legal(h,x,y,p); if(!L)continue;
+        L.forEach(([a,b])=>h[b][a]=p);
+        const t2=trace6(h.map(z=>z.slice()),s.s,s.e); const q=t2.pts||[];
+        if(q.map(z=>z.join(',')).join(' ')===base)continue;
+        ms.push({p,g:h,win:t2.res==='win',
+          near:Math.min(...q.map(z=>Math.abs(z[0]-s.e[0])+Math.abs(z[1]-s.e[1]))),len:q.length});
+      } }
+    ms.sort((a,b)=>(a.near-b.near)||(b.len-a.len));
+    for(const m of ms){ if(win>=0||tried>=capTried)return;
+      tried++; if(m.win){win=depth;return}
+      const k=m.g.map(r=>r.join('')).join('|'); if(seen.has(k))continue; seen.add(k);
+      const nf=Object.assign({},left); nf[m.p]--;
+      step(m.g,nf,depth+1); if(win>=0)return; }
+  };
+  step(g0,Object.assign({},s.give),1);
+  return win;
 }
-// 3) 남는 설비 주기
+function harden(s,budget,target,tries){
+  const base=greedyUsed(s,null,500);
+  if(base<0)return {s,added:0,used:base};
+  if(base>s.min)return {s,added:0,used:base};      // 이미 별이 깎인다
+  const w=want(s); if(!w)return {s,added:0,used:base};
+  const sol=(trace6(put(s,w),s.s,s.e).pts||[]).map(p=>[p[0],p[1]]);
+  if(!sol.length)return {s,added:0,used:base};
+  const g0=G(s);
+  const cands=[];
+  for(let y=1;y<H;y++)for(let x=0;x<W;x++)for(const len of [2,3,4]){
+    if(x+len>W)continue;
+    let fit=true;
+    for(let k=0;k<len;k++){ const cx=x+k;
+      if(g0[y][cx]!=='.'){fit=false;break}
+      if(cx===s.s[0]&&y===s.s[1]){fit=false;break}
+      if(cx===s.e[0]&&y===s.e[1]){fit=false;break}
+      if(y>0&&g0[y-1][cx]==='#'){fit=false;break}
+      if(ceilBan(cx,y)){fit=false;break} }
+    if(!fit)continue;
+    const mx=x+(len>>1);
+    const d=Math.min(...sol.map(([a,b])=>Math.abs(mx-a)+Math.abs(y-b)));
+    const near=sol.reduce((p,q)=>(Math.abs(mx-q[0])+Math.abs(y-q[1])<Math.abs(mx-p[0])+Math.abs(y-p[1])?q:p),sol[0]);
+    const dy=Math.abs(y-near[1]);
+    if(d>3||dy>1)continue;                          // 길에서 멀거나 높이가 뜨면 아무 일도 안 난다
+    cands.push({x,y,len,rank:dy*10+d});
+  }
+  cands.sort((a,b)=>(a.rank-b.rank)||(a.len-b.len));
+  let n=0;
+  for(const c of cands){
+    if(++n>(tries||70))break;
+    const rows=s.g.map(r=>typeof r==='string'?r:r.join(''));
+    const ng=rows.slice();
+    for(let k=0;k<c.len;k++){const cx=c.x+k; ng[c.y]=ng[c.y].substring(0,cx)+'#'+ng[c.y].substring(cx+1)}
+    const t={...s,g:ng};
+    if(!okay(t))continue;
+    const u=greedyUsed(t,null,500);
+    if(u>s.min)return {s:t,added:c.len,used:u};     // 첫 번째로 걸리는 것을 쓴다
+  }
+  return {s,added:0,used:base};
+}
 function spare(s,k,allow){
   const ALL=(allow&&allow.length?allow:['J','D','S','K','CH','CV']);
   let cur=s, got=0;
@@ -377,7 +421,7 @@ const course=DATA('course.json');
 let deep=[]; try{ deep=DATA('deep.json') }catch(e){}
 deep.sort((a,b)=>a.n-b.n);
 const list=course.map(c=>({...c})).concat(deep.map(d=>({ch:1,name:d.name,g:d.g,s:d.s,e:d.e,give:d.give,min:d.min})));
-const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0,deepTot=0,hardTot=0;
+const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0,deepTot=0,hardTot=0,starCut=0;
 const learned=new Set(); const SHAPES=new Set();      // 그 시점까지 배운 설비만 남는 설비로 준다
 const out=list.map((s0,i)=>{
   Object.keys(s0.give).forEach(p=>learned.add(p));
@@ -403,12 +447,13 @@ const out=list.map((s0,i)=>{
     const c=spare(s,s.min<=2?1:2,[...learned]); s=c.s; spTot+=c.spare;   // 남는 설비를 먼저 줘야 그걸로도 함정이 생긴다
     const b=flesh(s,Math.round(BUDGET*(s.min>=3?1.6:1))); s=b.s; addTot+=b.added;
     const dp=deepen(s,30,6,120); s=dp.s; deepTot+=dp.added;      // 깊은 함정 만들기
-    const hd=harden(s,24,8,90); s=hd.s; hardTot+=hd.added;        // 탐욕으로 헤매게 만들기
+    const hd=harden(s,24,8,70); s=hd.s; hardTot+=hd.added;        // 별이 깎이게 만들기
+    if(hd.used>s.min)starCut++;
     SHAPES.add(shape(s));
   }
   return s;
 });
-console.log('학습 바닥 채운 칸 '+groundTot+'  깊은 함정용 지형 '+deepTot+'  헤매게 만든 지형 '+hardTot);
+console.log('학습 바닥 채운 칸 '+groundTot+'  깊은 함정용 지형 '+deepTot+'  별 깎는 지형 '+hardTot+'  별이 깎이게 된 판 '+starCut);
 console.log('아래로 내린 것 '+sunk+'/'+out.length+'  더 깐 지형 합계 '+addTot
   +' (평균 '+(addTot/out.length).toFixed(1)+'칸)  남는 설비 합계 '+spTot+'  처음부터 탈 난 것 '+fail);
 console.log(((Date.now()-t0)/1000).toFixed(0)+'초');

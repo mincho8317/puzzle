@@ -5,7 +5,40 @@ const inb6=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
 function blank6(){const a=[];for(let y=0;y<H;y++)a.push('.'.repeat(W).split(''));return a}
 var ROUNDS6=6;
 var SHOW6=false;   // 참이면 조각의 '보여줄 지형'까지 깐다 (학습 스테이지용)
-var AIM6=0;   // 1이면 위로, -1이면 아래로, 2면 옆으로(오른쪽·같은 높이) 가는 출구를 먼저 본다
+var AIM6=0;
+var ALLEX6=false;   // 참이면 통과한 출구를 전부 모아 돌려준다 (함정 지을 자리 고르기용)
+var BAIT6=false;    // 참이면 통과한 출구 중 '함정이 되는' 쪽을 고른다
+
+// 탐욕 플레이어 — 도착점에 가장 가까워지는 자리에 놓고, 막히면 되돌린다.
+// 이 사람이 최소해보다 설비를 더 쓰면, 클리어는 하는데 별이 깎인다. 그게 목표다.
+function greedyUsed6(g0,st,ex,give,min,capTried){
+  BLOCKED=new Set(); setBlocked(st);
+  let tried=0, win=-1; const seen=new Set();
+  const step=(g,left,depth)=>{
+    if(win>=0||tried>=capTried||depth>min+2)return;
+    const t=trace6(g.map(z=>z.slice()),st,ex);
+    const base=(t.pts||[]).map(p=>p.join(',')).join(' ');
+    const pts=t.pts||[]; const ms=[];
+    for(const p in left){ if(left[p]<=0)continue;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(!pts.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<=1))continue;
+        const h=g.map(z=>z.slice()); const L=legal(h,x,y,p); if(!L)continue;
+        L.forEach(([a,b])=>h[b][a]=p);
+        const t2=trace6(h.map(z=>z.slice()),st,ex); const q=t2.pts||[];
+        if(q.map(z=>z.join(',')).join(' ')===base)continue;
+        ms.push({p,g:h,win:t2.res==='win',
+          near:Math.min(...q.map(z=>Math.abs(z[0]-ex[0])+Math.abs(z[1]-ex[1]))),len:q.length});
+      } }
+    ms.sort((a,b)=>(a.near-b.near)||(b.len-a.len));
+    for(const m of ms){ if(win>=0||tried>=capTried)return;
+      tried++; if(m.win){win=depth;return}
+      const k=m.g.map(r=>r.join('')).join('|'); if(seen.has(k))continue; seen.add(k);
+      const nf=Object.assign({},left); nf[m.p]--;
+      step(m.g,nf,depth+1); if(win>=0)return; }
+  };
+  step(g0,Object.assign({},give),1);
+  return win;
+}   // 1이면 위로, -1이면 아래로, 2면 옆으로(오른쪽·같은 높이) 가는 출구를 먼저 본다
 const FIX6={};
 const WHY6={}; const note6=k=>{WHY6[k]=(WHY6[k]||0)+1}; var DBG6=null;
 function trace6(g,st,ex){
@@ -225,6 +258,7 @@ function chain6(seq,sx,sy,floorRow,backWall,deep){
   if(DBG6)DBG6.push({fin:true,g:rows0,st,pieces:JSON.parse(JSON.stringify(pieces)),cand:cand.slice(),verdict:[]});
   if(!cand.length){note6('끝: 출구 후보가 없음');return null}
   const onP=new Set(); pieces.forEach(q=>q.c.forEach(c=>onP.add(c[0]+','+c[1])));
+  const hits=[]; let first0=null, nTried=0;
   for(const ex of cand){
     let rows=rows0.slice();
     const h0=rows.map(r=>r.split('')); pieces.forEach(q=>q.c.forEach(([x,y])=>h0[y][x]=q.p));
@@ -283,8 +317,24 @@ function chain6(seq,sx,sy,floorRow,backWall,deep){
       if(!fixed){note6('출구후보: 짧은 해를 못 막음');
         if(DBG6&&DBG6.length)DBG6[DBG6.length-1].verdict.push([ex,'설비 '+sol.length+'개로 풀리는데 막을 칸 없음']);break}
     }
-    if(okEx)return {g:rows,s:st,e:ex,give,min:pieces.length,
-                    cells:rows.join('').split('#').length-1,want:pieces,marks};
+    if(okEx){
+      const got={g:rows,s:st,e:ex,give,min:pieces.length,
+                 cells:rows.join('').split('#').length-1,want:pieces,marks};
+      if(BAIT6){
+        // 이 출구에서 탐욕이 최소해보다 설비를 더 쓰나
+        const gg=rows.map(r=>r.split(''));
+        const u=greedyUsed6(gg,st,ex,give,pieces.length,220);
+        if(u>pieces.length){ got.bait=u-pieces.length; return got }   // 찾았으면 바로
+        if(!first0)first0=got;
+        if(++nTried>=8){ note6('출구: 함정 되는 곳 없음'); return first0 }
+        continue;
+      }
+      if(!ALLEX6)return got;
+      hits.push(got);
+      if(hits.length>=12)break;      // 열두 개면 고르기에 충분하다
+    }
   }
+  if(ALLEX6&&hits.length)return hits;
+  if(BAIT6&&first0)return first0;
   note6('끝: 쓸 만한 출구가 없음'); return null;
 }
