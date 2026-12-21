@@ -31,6 +31,81 @@ function sink(s){
   }
   return s;
 }
+
+// 지형 밑을 채워 땅처럼 보이게 한다. 유닛은 지형 위로 다니니 대개 영향이 없지만,
+// 구덩이에 떨어지는 판은 달라지므로 한 칸씩 넣어보고 확인한다.
+
+// 이 발판이 함정이 되는가 — 발판 위에 설비를 놓았을 때 도착점 가까이 갔다가 실패하면 함정
+function baits(t,R){
+  const b0=(trace6(G(t),t.s,t.e).pts||[]);
+  const bareNear=b0.length?Math.min(...b0.map(q=>Math.abs(q[0]-t.e[0])+Math.abs(q[1]-t.e[1]))):99;
+  for(let k=0;k<R.len;k++){
+   for(const dx of [0,-1,1]){
+    const x=R.x+k+dx, y=R.y-1; if(y<0||x<0||x>=W)continue;
+    for(const p in t.give){
+      const h=G(t);
+      const L=legal(h,x,y,p); if(!L)continue;
+      if(Array.isArray(L))L.forEach(([a,b])=>h[b][a]=p); else h[y][x]=p;
+      const tr=trace6(h,t.s,t.e);
+      if(tr.res==='win')return false;                 // 더 싼 해가 생기면 안 된다
+      const pts=tr.pts||[]; if(!pts.length)continue;
+      const near=Math.min(...pts.map(q=>Math.abs(q[0]-t.e[0])+Math.abs(q[1]-t.e[1])));
+      // 맨몸보다 확실히 가까이 갔다가 실패하면 함정이다
+      if(near<bareNear && (bareNear-near)>=Math.max(2,bareNear*0.3))return true;
+    }
+   }
+  }
+  return false;
+}
+// 바닥을 옆으로 늘린다 — 전이가 일어나는 자리만 비워둔 채 땅이 이어지게
+function widen(s){
+  let cur=s;
+  for(let pass=0;pass<4;pass++){
+    const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+    const todo=[];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      if(g[y][x]!=='#')continue;
+      for(const dx of [-1,1]){ const nx=x+dx;
+        if(nx<0||nx>=W||g[y][nx]==='#')continue;
+        if(nx===cur.s[0]&&y===cur.s[1])continue;
+        if(nx===cur.e[0]&&y===cur.e[1])continue;
+        todo.push([nx,y]); }
+    }
+    let grew=false;
+    for(const [x,y] of todo){
+      const gg=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+      if(gg[y][x]==='#')continue;
+      const ng=gg.slice(); ng[y]=ng[y].substring(0,x)+'#'+ng[y].substring(x+1);
+      const t={...cur,g:ng};
+      if(trace6(G(t),t.s,t.e).res==='win')continue;
+      if(!okay(t))continue;
+      cur=t; grew=true;
+    }
+    if(!grew)break;
+  }
+  return cur;
+}
+function ground(s){
+  let cur=s;
+  for(let x=0;x<W;x++){
+    let top=-1;
+    const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+    for(let y=0;y<H;y++) if(g[y][x]==='#'){ top=y; break }
+    if(top<0)continue;
+    for(let y=top+1;y<H;y++){
+      const gg=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+      if(gg[y][x]==='#')continue;
+      if(x===cur.s[0]&&y===cur.s[1])continue;
+      if(x===cur.e[0]&&y===cur.e[1])continue;
+      const ng=gg.slice(); ng[y]=ng[y].substring(0,x)+'#'+ng[y].substring(x+1);
+      const t={...cur,g:ng};
+      if(trace6(G(t),t.s,t.e).res==='win')continue;
+      if(!okay(t))continue;
+      cur=t;
+    }
+  }
+  return cur;
+}
 // 2) 답이 아닌 지형을 더 깔기
 function flesh(s,budget){
   let cur=s, added=0;
@@ -60,6 +135,7 @@ function flesh(s,budget){
     for(let k=0;k<R.len;k++){ const x=R.x+k; ng[R.y]=ng[R.y].substring(0,x)+'#'+ng[R.y].substring(x+1) }
     const t={...cur,g:ng};
     if(trace6(G(t),t.s,t.e).res==='win')continue;
+    if(!baits(t,R))continue;              // 함정이 되는 발판만 깐다
     if(!okay(t))continue;
     cur=t; added+=R.len;
   }
@@ -85,18 +161,22 @@ const course=DATA('course.json');
 let deep=[]; try{ deep=DATA('deep.json') }catch(e){}
 deep.sort((a,b)=>a.n-b.n);
 const list=course.concat(deep.map(d=>({ch:1,name:d.name,g:d.g,s:d.s,e:d.e,give:d.give,min:d.min})));
-const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0;
+const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0;
 const learned=new Set();      // 그 시점까지 배운 설비만 남는 설비로 준다
 const out=list.map((s0,i)=>{
   Object.keys(s0.give).forEach(p=>learned.add(p));
   let s={...s0,g:s0.g.map(r=>typeof r==='string'?r:r.join(''))};
   if(!okay(s)){fail++; return s}
   const a=sink(s); if(a!==s)sunk++; s=a;
-  const extraCells=Math.round(BUDGET*(s.min>=3?1.6:1));
-  const b=flesh(s,extraCells); s=b.s; addTot+=b.added;
-  const c=spare(s,s.min<=2?1:2,[...learned]); s=c.s; spTot+=c.spare;
+  const LEARN=(i<31);                       // 앞 31개는 전이 학습 — 딱 필요한 것만 보이게
+  if(LEARN){ const g0=s.g.join('').split('#').length-1; s=ground(widen(s)); groundTot+=s.g.join('').split('#').length-1-g0; }
+  else {
+    const c=spare(s,s.min<=2?1:2,[...learned]); s=c.s; spTot+=c.spare;   // 남는 설비를 먼저 줘야 그걸로도 함정이 생긴다
+    const b=flesh(s,Math.round(BUDGET*(s.min>=3?1.6:1))); s=b.s; addTot+=b.added;
+  }
   return s;
 });
+console.log('학습 바닥 채운 칸 '+groundTot);
 console.log('아래로 내린 것 '+sunk+'/'+out.length+'  더 깐 지형 합계 '+addTot
   +' (평균 '+(addTot/out.length).toFixed(1)+'칸)  남는 설비 합계 '+spTot+'  처음부터 탈 난 것 '+fail);
 console.log(((Date.now()-t0)/1000).toFixed(0)+'초');
