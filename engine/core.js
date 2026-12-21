@@ -1,6 +1,6 @@
 const fs=require('fs');
 const inb2=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
-const ORD=JSON.parse(fs.readFileSync('/tmp/order1.json','utf8'));
+const ORD=JSON.parse(fs.readFileSync(ENG+'/data/order1.json','utf8'));
 function trace(rows,st,parts){
   const h=rows.map(r=>r.split('')); (parts||[]).forEach(q=>q.c.forEach(([x,y])=>h[y][x]=q.p));
   const u={x:st[0],y:st[1],d:1,fall:0,glide:0,jumped:false,jy:0,seen:new Set(),air:0,kind:'walk',via:null,glideLeft:0};
@@ -75,8 +75,15 @@ function core(o){
     const s2=t2.pts.slice(0,seg.length);
     if(JSON.stringify(s2)!==JSON.stringify(seg))empt.push([x,y]);
   }
+  // 보여줄 지형 — 기계적으로 꼭 필요하진 않아도 이 전이가 무엇인지 보여주는 지형.
+  // 2칸 벽 넘기의 벽처럼, 없어도 자취는 같지만 없으면 뭘 배우는지 알 수 없다.
+  const shown=[];
+  for(let y=Math.max(0,by0-3);y<=Math.min(H-1,by1+2);y++)
+  for(let x=Math.max(0,bx0-2);x<=Math.min(W-1,bx1+2);x++)
+    if(o.g[y][x]==='#')shown.push([x,y]);
   const ax=t.pts[a][0], ay=t.pts[a][1];
   return {name:o.name, give:o.give,
+    show:shown.map(c=>[c[0]-ax,c[1]-ay]),
     empty:empt.map(c=>[c[0]-ax,c[1]-ay]),
     solid:keep.map(c=>[c[0]-ax,c[1]-ay]),
     want:o.want.map(q=>({p:q.p,c:q.c.map(c=>[c[0]-ax,c[1]-ay])})),
@@ -93,4 +100,4 @@ ORD.forEach((e,i)=>{const c=core(e.o);
 const w=C.map(c=>c.span);
 console.log('조각 '+C.length+'개 · 폭 '+Math.min(...w)+'~'+Math.max(...w)+'칸 평균 '+(w.reduce((a,b)=>a+b,0)/w.length).toFixed(1));
 C.slice().sort((a,b)=>b.span-a.span).slice(0,6).forEach(c=>console.log('  폭 '+c.span+'  지형 '+c.solid.length+'  '+c.idx+' '+c.name));
-fs.writeFileSync('/tmp/cores.json',JSON.stringify(C));
+fs.writeFileSync(ENG+'/data/cores.json',JSON.stringify(C));

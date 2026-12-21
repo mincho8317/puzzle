@@ -4,6 +4,7 @@
 const inb6=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
 function blank6(){const a=[];for(let y=0;y<H;y++)a.push('.'.repeat(W).split(''));return a}
 var ROUNDS6=6;
+var SHOW6=false;   // 참이면 조각의 '보여줄 지형'까지 깐다 (학습 스테이지용)
 var AIM6=0;   // 1이면 위로, -1이면 아래로, 2면 옆으로(오른쪽·같은 높이) 가는 출구를 먼저 본다
 const FIX6={};
 const WHY6={}; const note6=k=>{WHY6[k]=(WHY6[k]||0)+1}; var DBG6=null;
@@ -31,6 +32,7 @@ function facingAt(g,pieces,st,cur){
 // ── 점프대 전이: 기록된 모양을 찍는다
 function stampMaker(core){
   const mir=c=>({solid:c.solid.map(p=>[-p[0],p[1]]), empty:(c.empty||[]).map(p=>[-p[0],p[1]]),
+                 show:(c.show||[]).map(p=>[-p[0],p[1]]),
                  path:c.path.map(p=>[-p[0],p[1]]), land:[-c.land[0],c.land[1]],
                  want:c.want.map(q=>({p:q.p,c:q.c.map(p=>[-p[0],p[1]])}))});
   return function(g,pos,dir,opt){
@@ -43,6 +45,9 @@ function stampMaker(core){
       if(h[y][x]==='#'){note6('찍기: 자취가 지형에 막힘');return null}}
     for(const [dx,dy] of b.solid){const x=ax+dx,y=ay+dy;
       if(!inb6(x,y)){note6('찍기: 지형이 틀 밖');return null} h[y][x]='#'}
+    // 학습 스테이지에서는 '보여줄 지형'까지 깐다 — 뭘 배우는지 판에 드러나야 한다
+    if(SHOW6) for(const [dx,dy] of (b.show||[])){const x=ax+dx,y=ay+dy;
+      if(!inb6(x,y)){note6('찍기: 보여줄 지형이 틀 밖');return null} h[y][x]='#'}
     const pieces=[];
     for(const q of b.want){const cc=q.c.map(p=>[p[0]+ax,p[1]+ay]);
       if(cc.some(p=>!inb6(p[0],p[1])||h[p[1]][p[0]]==='#')){note6('찍기: 설비가 지형에 묻힘');return null}

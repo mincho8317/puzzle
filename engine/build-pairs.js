@@ -59,10 +59,12 @@ function verify(s){
   return bad;
 }
 const t0=Date.now(), out={solo:[],pairs:[]}; let fail=0;
+SHOW6=true;                                        // 학습은 보여줄 지형까지 깐다
 for(const c of CORES){ const r=build([c.idx],true);   // 학습은 옆으로 가는 판
   if(!r){console.log('✗ 조각 '+c.idx+' '+c.name); fail++; continue}
   const bad=verify(r); if(bad.length){console.log('✗ 조각 '+c.idx+': '+bad.join(', ')); fail++}
   out.solo.push(Object.assign({idx:c.idx,name:c.name},r)); }
+SHOW6=false;
 for(const nm of NAMES){ const [a,b]=nm.split('+').map(Number);
   const r=build([a,b])||build([b,a]);
   if(!r){console.log('✗ 짝 '+nm); fail++; continue}

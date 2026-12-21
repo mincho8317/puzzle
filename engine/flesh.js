@@ -10,12 +10,21 @@ const pathOf=(s,pcs)=>(trace6(put(s,pcs),s.s,s.e).pts||[]).map(p=>p.join(',')).j
 function want(s){ BLOCKED=new Set(); setBlocked(s.s);
   return solveInv2(G(s),s.s,s.e,Object.assign({},s.give),s.min) }
 // 제대로 된 문제인가
+// 유닛이 그리는 모양 — 첫 칸을 기준으로 한 상대 자취
+function sig(s,w){
+  const p=(trace6(put(s,w),s.s,s.e).pts||[]);
+  if(!p.length)return '';
+  const r=p.map(q=>(q[0]-p[0][0])+','+(q[1]-p[0][1]));
+  return r.filter((v,i)=>v!==r[i-1]).join(' ');   // 같은 칸이 이어지면 하나로 — 끝에 붙는 중복 때문에 비교가 어긋난다
+}
+var KEEP=null;    // 학습 스테이지는 이 모양이 유지돼야 한다
 function okay(s){
   if(trace6(G(s),s.s,s.e).res==='win')return null;          // 맨몸으로 닿으면 안 된다
   const w=want(s); if(!w||w.length!==s.min)return null;      // 최소해가 그대로여야 한다
   if(trace6(put(s,w),s.s,s.e).res!=='win')return null;
   const full=pathOf(s,w);
   for(const q of w) if(pathOf(s,w.filter(x=>x!==q))===full)return null;   // 장식 설비 금지
+  if(KEEP!==null && !sig(s,w).startsWith(KEEP))return null;              // 전이 모양이 바뀌면 안 된다 (뒤로 더 걸어가는 건 괜찮다)
   return w;
 }
 // 판 모양 — 테두리까지 자르고 좌우 뒤집은 것과 견주어 작은 쪽
@@ -210,9 +219,10 @@ const learned=new Set(); const SHAPES=new Set();      // 그 시점까지 배운
 const out=list.map((s0,i)=>{
   Object.keys(s0.give).forEach(p=>learned.add(p));
   let s={...s0,g:s0.g.map(r=>typeof r==='string'?r:r.join(''))}; delete s.kind;
+  KEEP=null;
   if(!okay(s)){fail++; return s}
   const LEARN=(s0.kind==='학습');            // 학습 스테이지만 — 딱 필요한 것만 보이게
-  if(LEARN){ s=pushExit(s); }               // 먼저 오른쪽으로 밀어야 내릴 자리가 생긴다
+  if(LEARN){ const w0=want(s); KEEP=w0?sig(s,w0):null; s=pushExit(s); }               // 먼저 오른쪽으로 밀어야 내릴 자리가 생긴다
   const a=sink(s); if(a!==s)sunk++; s=a;
   if(LEARN){ s=pushExit(s); const g0=s.g.join('').split('#').length-1;
     let best=null;
