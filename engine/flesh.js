@@ -110,6 +110,8 @@ function baits(t,R){
   }
   return false;
 }
+var NOCEIL=null;   // 학습 스테이지 — 이 칸들 위로는 지형을 깔지 않는다 (천장이 생기면 판이 덮인다)
+const ceilBan=(x,y)=>NOCEIL!==null&&NOCEIL.some(p=>p[0]===x&&y<p[1]);
 // 바닥을 옆으로 늘린다 — 전이가 일어나는 자리만 비워둔 채 땅이 이어지게
 function widen(s,passes){
   let cur=s;
@@ -122,6 +124,7 @@ function widen(s,passes){
         if(nx<0||nx>=W||g[y][nx]==='#')continue;
         if(nx===cur.s[0]&&y===cur.s[1])continue;
         if(nx===cur.e[0]&&y===cur.e[1])continue;
+        if(ceilBan(nx,y))continue;
         todo.push([nx,y]); }
     }
     let grew=false;
@@ -150,6 +153,7 @@ function ground(s){
       if(gg[y][x]==='#')continue;
       if(x===cur.s[0]&&y===cur.s[1])continue;
       if(x===cur.e[0]&&y===cur.e[1])continue;
+      if(ceilBan(x,y))continue;
       const ng=gg.slice(); ng[y]=ng[y].substring(0,x)+'#'+ng[y].substring(x+1);
       const t={...cur,g:ng};
       if(trace6(G(t),t.s,t.e).res==='win')continue;
@@ -222,7 +226,10 @@ const out=list.map((s0,i)=>{
   KEEP=null;
   if(!okay(s)){fail++; return s}
   const LEARN=(s0.kind==='학습');            // 학습 스테이지만 — 딱 필요한 것만 보이게
-  if(LEARN){ const w0=want(s); KEEP=w0?sig(s,w0):null; s=pushExit(s); }               // 먼저 오른쪽으로 밀어야 내릴 자리가 생긴다
+  NOCEIL=null;
+  if(LEARN){ const w0=want(s); KEEP=w0?sig(s,w0):null;
+    NOCEIL=w0?(trace6(put(s,w0),s.s,s.e).pts||[]).map(p=>[p[0],p[1]]):null;
+    s=pushExit(s); }               // 먼저 오른쪽으로 밀어야 내릴 자리가 생긴다
   const a=sink(s); if(a!==s)sunk++; s=a;
   if(LEARN){ s=pushExit(s); const g0=s.g.join('').split('#').length-1;
     let best=null;
