@@ -129,6 +129,16 @@ button[disabled]{opacity:.35}
   z-index:3;pointer-events:none;will-change:transform;transform-origin:50% 100%;
   filter:drop-shadow(0 2px 2px rgba(50,40,10,.3))}
 .unit.gone{opacity:0;transition:opacity .22s ease}
+#trail{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+/* 선 굵기는 칸이 아니라 화면 점 단위로 — viewBox가 칸 기준이라 그냥 두면 판을 덮는다 */
+#trail polyline,#trail circle{vector-effect:non-scaling-stroke;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+#trail .nowbg{stroke:#fff;stroke-width:7;stroke-dasharray:2 6;opacity:.75}
+#trail .now{stroke:#ff8a00;stroke-width:4;stroke-dasharray:2 6;opacity:1}
+#trail .wasbg{stroke:#fff;stroke-width:5.5;stroke-dasharray:2 7;opacity:.45}
+#trail .was{stroke:#5f7290;stroke-width:3;stroke-dasharray:2 7;opacity:.6}
+#trail .endm{stroke:#ff3b63;stroke-width:3;opacity:.9}
+.c.endmark{box-shadow:inset 0 0 0 3px rgba(255,95,126,.85);border-radius:6px}
 .c.no{box-shadow:inset 0 0 0 3px rgba(255,95,126,.8);border-radius:6px;background:rgba(255,95,126,.16)}
 .c.spawn{background:rgba(255,183,3,.10)}
 .c.spawn::before{content:"";position:absolute;left:-6%;right:-6%;top:-14%;height:80%;
@@ -219,6 +229,12 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div class="hud"><span>설비 <b id="pRescue">0 / 0</b></span><span>사망 <b id="pDead">0</b></span><span>설비 <b id="pUsed">0</b></span><span class="sp"></span><span id="pStars"></span></div>
     <div class="tray" id="tray"></div>
     <div id="msg"></div>
+    <div class="row" id="spdRow" style="margin-top:8px;flex:none;gap:6px">
+      <button class="ghost mini" id="spdPause" style="flex:1">&#10073;&#10073; 멈춤</button>
+      <button class="ghost mini spd-b" data-s="0.5" style="flex:1">0.5&times;</button>
+      <button class="ghost mini spd-b on" data-s="1" style="flex:1">1&times;</button>
+      <button class="ghost mini spd-b" data-s="2" style="flex:1">2&times;</button>
+    </div>
     <div class="row" style="margin-top:10px;flex:none">
       <button class="pri" id="btnGo" style="flex:2;padding:14px 0">시작</button>
       <button id="btnRetry" style="flex:1;padding:14px 0">다시</button>
@@ -232,7 +248,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <div class="stars" id="cStars"></div>
       <div class="line"><span>사용한 설비</span><b id="cUsed"></b></div>
       <div class="line"><span>최소 개수</span><b id="cMin"></b></div>
-      <div class="line"><span>판정</span><b id="cTurn"></b></div>
+      <div class="line" id="cTurnRow"><span id="cTurnL">판정</span><b id="cTurn"></b></div>
       <div class="acts">
         <button id="cList">목록</button>
         <button id="cRetry">다시</button>
@@ -694,6 +710,37 @@ function drawSelect(){
 const NEED=1, SPAWN_MS=620, MAX_SPAWN=1;
 let CUR=null, PG=null, inv={}, used=[], units=[], rescued=0, deadN=0, spawned=0;
 let playing=false, raf=0, lastT=0, spawnAcc=0, ended=false;
+// 관찰 수단 — 자취, 속도, 끝난 지점
+let SPEED=1, paused=false, TRAIL=[], PREV=[], ENDWHY='', ENDAT=null;
+function trailEl(){
+  let t=document.getElementById('trail');
+  if(!t){ t=document.createElementNS('http://www.w3.org/2000/svg','svg'); t.id='trail';
+    t.setAttribute('viewBox','0 0 '+W+' '+H); t.setAttribute('preserveAspectRatio','none');
+    $('board').appendChild(t); }
+  return t;
+}
+// 발자국은 몸 가운데를 지나간다
+const tpt=p=>(p[0]+0.5).toFixed(2)+','+(p[1]+0.63).toFixed(2);
+let drawnN=-1;
+function drawTrail(force){
+  if(!force&&drawnN===TRAIL.length)return;   // 자취가 늘었을 때만 다시 그린다
+  drawnN=TRAIL.length;
+  const t=trailEl(); let h='';
+  if(PREV.length>1){ const q=PREV.map(tpt).join(' ');
+    h+='<polyline class="wasbg" points="'+q+'"/><polyline class="was" points="'+q+'"/>' }
+  if(TRAIL.length>1){ const q=TRAIL.map(tpt).join(' ');
+    h+='<polyline class="nowbg" points="'+q+'"/><polyline class="now" points="'+q+'"/>' }
+  if(ENDAT)h+='<circle class="endm" cx="'+(ENDAT[0]+0.5)+'" cy="'+(ENDAT[1]+0.63)+'" r="0.3"/>';
+  t.innerHTML=h;
+}
+function clearTrail(){ TRAIL=[]; PREV=[]; ENDWHY=''; ENDAT=null; drawnN=-1;
+  const t=document.getElementById('trail'); if(t)t.innerHTML=''; }
+function setSpeed(v){
+  SPEED=v; paused=false;
+  [...document.querySelectorAll('.spd-b')].forEach(b=>
+    b.className='ghost mini spd-b'+(+b.dataset.s===v?' on':''));
+  $('spdPause').className='ghost mini';
+}
 const DURK={walk:205,turn:160,rise:340,step:200,fly:62,shoot:58,glide:135,fall:135,start:0};
 function stepDur(u){
   if(u.kind==='glide'||u.kind==='fall')return Math.max(62,150-18*Math.min(5,u.air));
@@ -709,6 +756,7 @@ function addUnit(){
   u.fx=sp[0]; u.fy=sp[1]; u.poly=[[sp[0],sp[1]]]; u.t=0; u.dur=1; u.kind='start';
   u.el=document.createElement('div'); u.el.className='unit';
   $('board').appendChild(u.el);
+  TRAIL.push([sp[0],sp[1]]);
   units.push(u); spawned++;
 }
 function killUnit(u,why){
@@ -732,7 +780,11 @@ function tickUnit(u){
     if(u.via&&u.via.length){ u.poly=u.via.map(c=>[c[0],c[1]]); u.t=0; u.dur=stepDur(u); u.winning=true; return }
     killUnit(u,'win'); return;
   }
-  if(st==='out'||st==='stuck'){ killUnit(u,'dead'); return }
+  if(st==='out'||st==='stuck'){
+    ENDWHY = st==='out' ? '판 밖으로 떨어졌습니다' : '막혀서 더 나아가지 못했습니다';
+    const last=TRAIL[TRAIL.length-1];
+    ENDAT = last ? [Math.max(0,Math.min(W-1,last[0])),Math.max(0,Math.min(H-1,last[1]))] : null;
+    killUnit(u,'dead'); return }
   u.poly = u.via && u.via.length ? u.via.map(c=>[c[0],c[1]]) : [[u.x,u.y]];
   // 계단은 판정상 제자리 수직 상승이지만, 바로 앞으로 걸어갈 때만 반 칸 기울여 대각선으로 보이게 한다
   if(u.kind==='step' && peekKind(PG,u)==='walk') u.poly=[[u.x+0.5*u.d,u.y]];
@@ -746,10 +798,13 @@ function drawHud(){
   $('pStars').innerHTML='<span style="color:var(--gold)">'+'★'.repeat(st)+'</span><span style="color:#2b3245">'+'★'.repeat(3-st)+'</span>';
 }
 function openStage(i){
+  const same=CUR&&CUR.idx===i;   // 같은 판을 다시 열면 지난 자취를 남겨 견줘 보게 한다
   CUR=STAGES[i]; PG=CUR.g.map(r=>r.slice()); setBlocked(CUR.s);
   inv={...CUR.give}; used=[]; units.forEach(u=>u.el.remove()); units=[];
   rescued=0; deadN=0; spawned=0; playing=false; ended=false; spawnAcc=0;
   if(raf){cancelAnimationFrame(raf);raf=0}
+  const last=TRAIL.slice(); clearTrail(); if(same&&last.length>1){PREV=last; drawnN=-1}
+  setSpeed(1);
   $('pName').textContent=(STAGES.filter(q=>q.ch===CUR.ch).indexOf(CUR)+1)+'.  '+CUR.name;
   $('pGoal').textContent='설비 '+CUR.min+'개로 도착시키기';
   $('btnGo').disabled=false; $('btnGo').textContent='시작';
@@ -869,18 +924,22 @@ function tapPlay(x,y){
 function startRun(){
   if(playing)return;
   playing=true; $('btnGo').disabled=true; $('btnGo').textContent='진행 중';
+  if(TRAIL.length>1)PREV=TRAIL;                      // 지난 시도와 견줘 볼 수 있게
+  TRAIL=[]; ENDWHY=''; ENDAT=null; drawTrail(true);
   say('진행 중에는 설비를 바꿀 수 없습니다.');
   lastT=performance.now(); spawnAcc=SPAWN_MS; raf=requestAnimationFrame(loop);
 }
 function loop(now){
-  const dt=Math.min(60,now-lastT); lastT=now;
+  const dt=Math.min(60,now-lastT)*(paused?0:SPEED); lastT=now;
   if(spawned<MAX_SPAWN){ spawnAcc+=dt; while(spawnAcc>=SPAWN_MS&&spawned<MAX_SPAWN){ spawnAcc-=SPAWN_MS; addUnit() } }
   const [cw,ch]=cellPx($('board'));
   for(const u of units.slice()){
     u.t+=dt;
     while(u.t>=u.dur){
+      u.poly.forEach(q=>TRAIL.push([q[0],q[1]]));   // 방금 끝낸 걸음을 자취에 남긴다
       u.fx=u.poly[u.poly.length-1][0]; u.fy=u.poly[u.poly.length-1][1];
-      u.t-=u.dur; tickUnit(u);
+      const d0=u.d; u.t-=u.dur; tickUnit(u);
+      if(u.kind==='turn')u.faceFrom=d0;             // 돌기 전 방향을 기억해 절반까지 보여준다
       if(!units.includes(u))break;
     }
     if(!units.includes(u))continue;
@@ -900,9 +959,11 @@ function loop(now){
     else if(u.kind==='glide'||u.kind==='fall'){ sy=1+0.16*e; sx=1-0.1*e; }
     else if(u.kind==='fly'){ sx=1.3; sy=0.8; }
     else if(u.kind==='turn'){ const b=Math.sin(e*Math.PI); sx=1-0.16*b; sy=1+0.09*b; }
+    const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
     u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
-    u.el.style.transform='translate('+x+'px,'+y+'px) scale('+sx+','+sy+')';
+    u.el.style.transform='translate('+x+'px,'+y+'px) scale('+(sx*(face<0?-1:1))+','+sy+')';
   }
+  drawTrail();
   if(rescued>=NEED){ finish(true); return }
   if(spawned>=MAX_SPAWN&&units.length===0){ finish(false); return }
   raf=requestAnimationFrame(loop);
@@ -913,6 +974,7 @@ function finish(ok){
   const st=ok?(extra<=0?3:(extra===1?2:1)):0;
   if(ok){
     PROG[CUR.idx]=Math.max(PROG[CUR.idx]||0,st); save();
+    $('cTurnL').textContent='판정';
     $('cTitle').textContent='클리어!';
     $('cStars').innerHTML='<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st);
     $('cUsed').textContent=used.length+'개';
@@ -922,11 +984,14 @@ function finish(ok){
     $('cNext').disabled=!nxt; $('cNext').textContent=nxt?'다음':'끝';
     setTimeout(()=>go('scClear'),320);
   } else {
-    $('cTitle').textContent='실패';
-    $('cStars').innerHTML='<span style="color:#2b3245">★★★</span>';
+    $('cTitle').textContent='도착하지 못했어요';
+    $('cStars').innerHTML='';        // 실패엔 별을 띄우지 않는다 — 받은 것처럼 보인다
     $('cUsed').textContent=used.length+'개';
     $('cMin').textContent=CUR.min+'개';
-    $('cTurn').textContent=(used.length<=CUR.min?'최소 해법':'설비 '+(used.length-CUR.min)+'개 더 씀');
+    $('cTurnL').textContent='끝난 이유';
+    $('cTurn').textContent=ENDWHY||'도착하지 못했습니다';
+    if(ENDAT){ const c=$('board').children[ENDAT[1]*W+ENDAT[0]]; if(c)c.classList.add('endmark') }
+    drawTrail(true);
     $('cNext').disabled=true; $('cNext').textContent='다음';
     setTimeout(()=>go('scClear'),320);
   }
@@ -1163,6 +1228,10 @@ $('btnUndoAll').onclick=()=>{ if(ended)return;
 function toList(){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false; ended=false;
   units.forEach(u=>u.el.remove()); units=[]; drawSelect(); go('scSelect'); }
 $('btnGo').onclick=startRun; $('btnRetry').onclick=()=>openStage(CUR.idx);
+[...document.querySelectorAll('.spd-b')].forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
+$('spdPause').onclick=()=>{ paused=!paused;
+  $('spdPause').className='ghost mini'+(paused?' on':'');
+  $('spdPause').innerHTML=paused?'▶ 이어서':'❙❙ 멈춤'; };
 $('btnList').onclick=toList;
 $('cList').onclick=()=>{ drawSelect(); go('scSelect') };
 $('cRetry').onclick=()=>openStage(CUR.idx);
