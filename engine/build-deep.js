@@ -58,8 +58,9 @@ function build(seq,budget){
   AIM6=0; return null }
 function build1(seq,budget){
   let n=0;
+  const SY=[]; for(let y=10;y>=1;y--)SY.push(y);   // 아래 줄부터 — 왼쪽 아래에서 시작하게
   for(let deep=0;deep<6;deep++)
-  for(let sx=1;sx<=3;sx++) for(let sy=1;sy<=10;sy++)
+  for(let sx=1;sx<=3;sx++) for(const sy of SY)
   for(const fl of [false,true]) for(const bw of [false,true]){
     if(++n>budget)return null;
     const r=chain6(seq.map(i=>REG[i]),sx,sy,fl,bw,deep); if(r)return r;

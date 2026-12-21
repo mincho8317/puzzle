@@ -23,9 +23,9 @@ function shape(s){
 const SEEN=new Set();   // 이미 나온 판 모양은 다시 쓰지 않는다
 let dup=0;
 let AIMTURN=0;
-function build(seq,sideways){
+function build(seq,sideways){   // sideways===true 면 옆으로 가는 출구 우선, 아무 값이나 있으면 아래 줄부터
   AIMTURN++;
-  for(const aim of (sideways ? [2,-1,1,0] : (AIMTURN%2 ? [1,-1,0] : [-1,1,0]))){
+  for(const aim of (sideways===true ? [2,-1,1,0] : (AIMTURN%2 ? [1,-1,0] : [-1,1,0]))){
     AIM6=aim; const r=build1(seq,sideways); if(r)return r;
   }
   AIM6=0; return null }
@@ -68,7 +68,7 @@ for(const c of CORES.filter(c=>KEEP.includes(c.idx))){ const r=build([c.idx],tru
   out.solo.push(Object.assign({idx:c.idx,name:c.name},r)); }
 SHOW6=false;
 for(const nm of NAMES){ const [a,b]=nm.split('+').map(Number);
-  const r=build([a,b])||build([b,a]);
+  const r=build([a,b],true)||build([b,a],true);   // 짝도 아래 줄부터
   if(!r){console.log('✗ 짝 '+nm); fail++; continue}
   const bad=verify(r); if(bad.length){console.log('✗ 짝 '+nm+': '+bad.join(', ')); fail++}
   out.pairs.push(Object.assign({name:nm},r)); }

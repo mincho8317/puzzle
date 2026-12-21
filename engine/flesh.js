@@ -198,6 +198,165 @@ function flesh(s,budget){
   }
   return {s:cur,added};
 }
+
+// 함정에 빠진 뒤 몇 수를 더 둘 수 있나 — 0이면 놓자마자 들통, 2 이상이면 한참 뒤에 들통
+function depthAfter(g0,st,ex,left,cap){
+  let best=0;
+  const go=(g,lf,d)=>{
+    if(d>=cap){best=Math.max(best,d);return}
+    const t=trace6(g.map(z=>z.slice()),st,ex);
+    const base=(t.pts||[]).map(p=>p.join(',')).join(' ');
+    const seen=t.pts||[];
+    const nr=(x,y)=>seen.some(p=>Math.abs(p[0]-x)+Math.abs(p[1]-y)<=1);
+    let any=false;
+    for(const p in lf){ if(lf[p]<=0||any)continue;
+      for(let y=0;y<H&&!any;y++)for(let x=0;x<W&&!any;x++){
+        if(!nr(x,y))continue;
+        const h=g.map(z=>z.slice());
+        const L=legal(h,x,y,p); if(!L)continue;
+        if(Array.isArray(L))L.forEach(([a,b])=>h[b][a]=p); else h[y][x]=p;
+        const t2=trace6(h.map(z=>z.slice()),st,ex);
+        if((t2.pts||[]).map(q=>q.join(',')).join(' ')===base)continue;
+        any=true; const nf=Object.assign({},lf); nf[p]--; go(h,nf,d+1);
+      } }
+    if(!any)best=Math.max(best,d);
+  };
+  go(g0,left,0); return best;
+}
+// 깊은 함정의 개수 — 놓으면 남은 설비로 못 풀고, 빠진 뒤에도 두 수는 더 둘 수 있는 자리
+function deepTraps(s,capStep){
+  BLOCKED=new Set(); setBlocked(s.s);
+  const sol=solveInv2(G(s),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
+  if(!sol)return null;
+  const placed=[], left=Object.assign({},s.give);
+  let deep=0;
+  for(let r=0;r<Math.min(sol.length,capStep||99);r++){
+    const g=G(s); placed.forEach(q=>q.c.forEach(([x,y])=>{g[y][x]=q.p}));
+    const t=trace6(g.map(z=>z.slice()),s.s,s.e);
+    if(t.res==='win')break;
+    const seen=t.pts||[]; const base=seen.map(p=>p.join(',')).join(' ');
+    const nr=(x,y)=>seen.some(p=>Math.abs(p[0]-x)+Math.abs(p[1]-y)<=1);
+    for(const p in left){ if(left[p]<=0)continue;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(!nr(x,y))continue;
+        const h=g.map(z=>z.slice());
+        const L=legal(h,x,y,p); if(!L)continue;
+        if(Array.isArray(L))L.forEach(([a,b])=>h[b][a]=p); else h[y][x]=p;
+        const t2=trace6(h.map(z=>z.slice()),s.s,s.e);
+        if(t2.res==='win')continue;
+        if((t2.pts||[]).map(q=>q.join(',')).join(' ')===base)continue;
+        const lf=Object.assign({},left); lf[p]--;
+        BLOCKED=new Set(); setBlocked(s.s);
+        if(solveInv2(h.map(z=>z.slice()),s.s,s.e,lf,Math.max(s.min,6)))continue;
+        if(depthAfter(h.map(z=>z.slice()),s.s,s.e,lf,2)>=2)deep++;
+      } }
+    const nx=sol.find(q=>!placed.includes(q)&&q.c.some(c=>nr(c[0],c[1])))||sol.find(q=>!placed.includes(q));
+    if(!nx)break; placed.push(nx); left[nx.p]--;
+  }
+  return deep;
+}
+// 깊은 함정이 늘어나는 발판을 깐다
+function deepen(s,budget,target,tries){
+  let cur=s, added=0, tried=0;
+  let sc=deepTraps(cur,2); if(sc===null)return {s:cur,added:0};
+  const runs=[];
+  for(let y=1;y<H;y++)for(let x=0;x<W;x++)for(const len of [2,3,4]){
+    if(x+len>W)continue; runs.push({x,y,len,r:rnd()}); }
+  runs.sort((p,q)=>p.r-q.r);
+  for(const R of runs){
+    if(added>=budget||sc>=(target||6)||tried>=(tries||120))break;
+    const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+    let fit=true;
+    for(let k=0;k<R.len;k++){ const x=R.x+k,y=R.y;
+      if(g[y][x]==='#'){fit=false;break}
+      if(x===cur.s[0]&&y===cur.s[1]){fit=false;break}
+      if(x===cur.e[0]&&y===cur.e[1]){fit=false;break}
+      if(y>0&&g[y-1][x]==='#'){fit=false;break}
+      if(ceilBan(x,y)){fit=false;break} }
+    if(!fit)continue;
+    const ng=g.slice();
+    for(let k=0;k<R.len;k++){const x=R.x+k; ng[R.y]=ng[R.y].substring(0,x)+'#'+ng[R.y].substring(x+1)}
+    const t={...cur,g:ng};
+    if(!okay(t))continue;
+    tried++;
+    const s2=deepTraps(t,2); if(s2===null)continue;
+    if(s2<=sc)continue;
+    cur=t; sc=s2; added+=R.len;
+  }
+  return {s:cur,added};
+}
+
+// 탐욕으로 풀어본다 — 도착점에 가장 가까워지는 자리에 놓고, 막히면 되돌린다.
+// 되돌림 횟수가 곧 '플레이어가 실제로 밟는 함정'의 양이다.
+function greedyUndo(s,capTried){
+  const g0=G(s);
+  let tried=0, undo=0, done=false;
+  const seenState=new Set();
+  const step=(g,left,depth)=>{
+    if(done||tried>=capTried||depth>s.min+2)return;
+    const t=trace6(g.map(z=>z.slice()),s.s,s.e);
+    const base=(t.pts||[]).map(p=>p.join(',')).join(' ');
+    const seen=t.pts||[];
+    const nr=(x,y)=>seen.some(p=>Math.abs(p[0]-x)+Math.abs(p[1]-y)<=1);
+    const ms=[];
+    for(const p in left){ if(left[p]<=0)continue;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(!nr(x,y))continue;
+        const h=g.map(z=>z.slice());
+        const L=legal(h,x,y,p); if(!L)continue;
+        if(Array.isArray(L))L.forEach(([a,b])=>h[b][a]=p); else h[y][x]=p;
+        const t2=trace6(h.map(z=>z.slice()),s.s,s.e);
+        const pts=t2.pts||[];
+        if(pts.map(q=>q.join(',')).join(' ')===base)continue;
+        ms.push({p,g:h,win:t2.res==='win',
+          near:Math.min(...pts.map(q=>Math.abs(q[0]-s.e[0])+Math.abs(q[1]-s.e[1]))),len:pts.length});
+      } }
+    ms.sort((a,b)=>(a.near-b.near)||(b.len-a.len));
+    for(const m of ms){
+      if(done||tried>=capTried)return;
+      tried++;
+      if(m.win){done=true;return}
+      const key=m.g.map(r=>r.join('')).join('|');
+      if(seenState.has(key))continue; seenState.add(key);
+      const nf=Object.assign({},left); nf[m.p]--;
+      step(m.g,nf,depth+1);
+      if(done)return;
+      undo++;
+    }
+  };
+  step(g0,Object.assign({},s.give),1);
+  return done?undo:-1;      // -1 = 이 예산 안에 못 풂
+}
+// 탐욕으로 풀 때 되돌림이 늘어나는 발판을 깐다
+function harden(s,budget,target,tries){
+  let cur=s, added=0, tried=0;
+  let sc=greedyUndo(cur,400); if(sc<0)return {s:cur,added:0};
+  const runs=[];
+  for(let y=1;y<H;y++)for(let x=0;x<W;x++)for(const len of [2,3,4]){
+    if(x+len>W)continue; runs.push({x,y,len,r:rnd()}); }
+  runs.sort((p,q)=>p.r-q.r);
+  for(const R of runs){
+    if(added>=budget||sc>=(target||8)||tried>=(tries||90))break;
+    const g=cur.g.map(r=>typeof r==='string'?r:r.join(''));
+    let fit=true;
+    for(let k=0;k<R.len;k++){ const x=R.x+k,y=R.y;
+      if(g[y][x]==='#'){fit=false;break}
+      if(x===cur.s[0]&&y===cur.s[1]){fit=false;break}
+      if(x===cur.e[0]&&y===cur.e[1]){fit=false;break}
+      if(y>0&&g[y-1][x]==='#'){fit=false;break}
+      if(ceilBan(x,y)){fit=false;break} }
+    if(!fit)continue;
+    const ng=g.slice();
+    for(let k=0;k<R.len;k++){const x=R.x+k; ng[R.y]=ng[R.y].substring(0,x)+'#'+ng[R.y].substring(x+1)}
+    const t={...cur,g:ng};
+    if(!okay(t))continue;
+    tried++;
+    const s2=greedyUndo(t,400);
+    if(s2<0||s2<=sc)continue;              // 탐욕으로 더 많이 헤매야 통과
+    cur=t; sc=s2; added+=R.len;
+  }
+  return {s:cur,added,undo:sc};
+}
 // 3) 남는 설비 주기
 function spare(s,k,allow){
   const ALL=(allow&&allow.length?allow:['J','D','S','K','CH','CV']);
@@ -218,7 +377,7 @@ const course=DATA('course.json');
 let deep=[]; try{ deep=DATA('deep.json') }catch(e){}
 deep.sort((a,b)=>a.n-b.n);
 const list=course.map(c=>({...c})).concat(deep.map(d=>({ch:1,name:d.name,g:d.g,s:d.s,e:d.e,give:d.give,min:d.min})));
-const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0;
+const t0=Date.now(); let sunk=0,addTot=0,spTot=0,fail=0,groundTot=0,deepTot=0,hardTot=0;
 const learned=new Set(); const SHAPES=new Set();      // 그 시점까지 배운 설비만 남는 설비로 준다
 const out=list.map((s0,i)=>{
   Object.keys(s0.give).forEach(p=>learned.add(p));
@@ -243,11 +402,13 @@ const out=list.map((s0,i)=>{
   else {
     const c=spare(s,s.min<=2?1:2,[...learned]); s=c.s; spTot+=c.spare;   // 남는 설비를 먼저 줘야 그걸로도 함정이 생긴다
     const b=flesh(s,Math.round(BUDGET*(s.min>=3?1.6:1))); s=b.s; addTot+=b.added;
+    const dp=deepen(s,30,6,120); s=dp.s; deepTot+=dp.added;      // 깊은 함정 만들기
+    const hd=harden(s,24,8,90); s=hd.s; hardTot+=hd.added;        // 탐욕으로 헤매게 만들기
     SHAPES.add(shape(s));
   }
   return s;
 });
-console.log('학습 바닥 채운 칸 '+groundTot);
+console.log('학습 바닥 채운 칸 '+groundTot+'  깊은 함정용 지형 '+deepTot+'  헤매게 만든 지형 '+hardTot);
 console.log('아래로 내린 것 '+sunk+'/'+out.length+'  더 깐 지형 합계 '+addTot
   +' (평균 '+(addTot/out.length).toFixed(1)+'칸)  남는 설비 합계 '+spTot+'  처음부터 탈 난 것 '+fail);
 console.log(((Date.now()-t0)/1000).toFixed(0)+'초');
