@@ -40,26 +40,31 @@ function greedyPlay(s,g0,capTried){
   step(g0,Object.assign({},s.give),1);
   return {used:win,undo};
 }
-const band=i=> i<16?'학습':i<30?'섞기':i<50?'설비3':i<70?'설비4':i<85?'설비5':'설비6';
-const acc={}; const three=[];
+// 판의 이름으로 구간을 가른다 — 순서를 바꿔도 분류가 안 틀어진다
+const band=(i,s)=>{ const n=(s&&s.name)||'';
+  const m=n.match(/^설비 (\d+)/); if(m)return '설비'+m[1];
+  if(n.startsWith('섞기'))return '섞기';
+  return '학습' };
+const acc={}; const three=[]; const hard=[];
 STG.forEach((s0,i)=>{
   const s={...s0}, g=GG(s);
   const r=greedyPlay(s,g,600);
   const extra = r.used<0 ? null : r.used-s.min;
   const st = extra===null ? null : Math.max(0,3-Math.max(0,extra));
-  const b=band(i); acc[b]=acc[b]||{n:0,별3:0,별2:0,별1:0,못품:0};
+  const b=band(i,s0); acc[b]=acc[b]||{n:0,별3:0,별2:0,별1:0,못품:0};
   acc[b].n++;
-  if(st===null)acc[b].못품++;
+  if(st===null){acc[b].못품++; hard.push((i+1)+' '+(s0.name||''))}
   else if(st>=3){acc[b].별3++; three.push(i+1)}
   else if(st===2)acc[b].별2++; else acc[b].별1++;
 });
 console.log('\n= 탐욕으로(생각 없이) 풀면 별이 몇 개 나오나 =');
 console.log('구간     판수   별3(생각없이만점)  별2   별1  못품');
 let T3=0,T=0;
-for(const b of ['학습','섞기','설비3','설비4','설비5','설비6']){
+for(const b of Object.keys(acc).sort()){
   const A=acc[b]; if(!A)continue; T3+=A.별3; T+=A.n;
   console.log(b.padEnd(8)+String(A.n).padStart(4)+String(A.별3).padStart(14)+
     String(A.별2).padStart(7)+String(A.별1).padStart(6)+String(A.못품).padStart(6));
 }
 console.log('\n전체 '+T+'판 중 탐욕이 별 3개를 그냥 가져가는 판 '+T3+'개 ('+Math.round(T3/T*100)+'%)');
 console.log('그 판 번호: '+three.join(' '));
+if(hard.length)console.log('\n탐욕이 못 푸는 판: '+hard.join(' / '));
