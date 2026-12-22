@@ -52,14 +52,16 @@ function decoS(S,rows,list){
 }
 let fixed=0;
 const out=[];
-let already=0;
+let already=0, slow=0;
+const BUDGET=(+(process.env.BUDGET||3))*1000;   // 판 하나가 몇 초를 넘기면 포기한다
 B.forEach((S,i)=>{
+  const _t=Date.now(); let cut=false; const _el=()=>((Date.now()-_t)/1000).toFixed(1)+'초';
   TOUCH=new Set();
   const base=greedyS(S,S.g,6000);
   const baseDeco=base.win>0?decoS(S,S.g,base.moves):0;
   const star=b=>b<0?-1:Math.max(0,3-Math.max(0,b-S.min));
   if(base.win>S.min&&baseDeco===0){   // 이미 쓸 만한 판 — 엔진이 통과시킨 것이라 손대면 중복이 된다
-    console.log('판'+(i+1)+' 최소해'+S.min+' 탐욕'+base.win+'(장식0) 별'+star(base.win)+'  이미 통과 — 건드리지 않음');
+    console.log('판'+(i+1)+' 최소해'+S.min+' 탐욕'+base.win+'(장식0) 별'+star(base.win)+'  이미 통과 — 건드리지 않음  ['+_el()+']');
     out.push(S); already++; return;
   }
   const cands=[];
@@ -85,16 +87,18 @@ B.forEach((S,i)=>{
     BLOCKED=new Set(); setBlocked(S.s);
     const w=solveInv2(GR(rows),S.s,S.e,{...S.give},S.min+2);
     if(!w||w.length!==S.min)continue;
+    if(Date.now()-_t>BUDGET){ cut=true; break }   // 판 하나에 쓰는 시간 상한
     const g=greedyS(S,rows,6000);
     if(g.win<=S.min)continue;
     const d=decoS(S,rows,g.moves);
     if(d)continue;
     best={...c,used:g.win,rows}; break;
   }
+  if(cut)slow++;
   const tag=best?'★ 고침 '+best.kind+best.len+'칸@'+best.x+','+best.y+' → 별 '+star(best.used):'못 고침';
   console.log('판'+(i+1)+' 최소해'+S.min+' 탐욕'+base.win+'(장식'+baseDeco+') 별'+star(base.win)+
-    '  후보'+live.length+'/'+cands.length+'  '+tag);
+    '  후보'+live.length+'/'+cands.length+'  '+tag+(cut?' (시간 넘겨 중단)':'')+'  ['+_el()+']');
   if(best){fixed++; out.push({...S,g:best.rows,used:best.used})}
 });
-console.log('\n겹친 판 '+B.length+'개 — 이미 통과 '+already+'개, 고쳐서 살린 것 '+fixed+'개, 합쳐서 쓸 수 있는 판 '+out.length+'개');
+console.log('\n겹친 판 '+B.length+'개 — 이미 통과 '+already+'개, 고쳐서 살린 것 '+fixed+'개, 합쳐서 쓸 수 있는 판 '+out.length+'개'+', 시간 넘겨 중단 '+slow+'개');
 if(out.length)fs.writeFileSync(ENG+'/data/zonefixed.json',JSON.stringify(out));
