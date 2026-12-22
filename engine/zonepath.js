@@ -57,7 +57,7 @@ const over=[]; const SAMP={};
 const keep=(k,v)=>{ if(!SAMP[k])SAMP[k]=v };
 const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
 let nTrap=0,nAns=0,nCommon=0,ok=0; const got=[];
-const SY=[]; for(let y=10;y>=3;y--)SY.push(y);
+const SY=[]; for(let y=10;y>=5;y--)SY.push(y);   // 위쪽 구역을 목표로 삼을 여지가 남게
 
 for(let t=0;t<TRY;t++){
   const sx=1+Math.floor(rnd()*3), sy=SY[Math.floor(rnd()*SY.length)];
@@ -65,10 +65,15 @@ for(let t=0;t<TRY;t++){
   // 설비가 많을수록 먼 구역 — 조각 수로 가늠한다
   const nCore=4+Math.floor(rnd()*3);              // 조각 4~6개 — 설비가 많아야 함정이 산다
   const wantGap=nCore>=4?3:(nCore===3?2:1);
+  // 목표 구역은 출발보다 '위'이면서 '옆'이어야 한다.
+  //   아래로 가는 건 떨어지기만 하면 되니 설비가 안 들고,
+  //   옆으로만 가면 거리가 판 너비에서 막힌다. 둘 다 벌어져야 길이 길어진다.
   const zs=[];
   for(let zx=0;zx<NZ;zx++)for(let zy=0;zy<NZ;zy++){
-    const g=zoneGap([zx,zy],sz);
-    if(nCore>=4? g>=wantGap : g>=wantGap)zs.push([zx,zy]);
+    const dy=sz[1]-zy, dx=Math.abs(zx-sz[0]);
+    if(dy<1||dx<1)continue;
+    if(dx+dy<wantGap)continue;
+    zs.push([zx,zy]);
   }
   if(!zs.length){bump('쓸 구역이 없음');continue}
   const z=zs[Math.floor(rnd()*zs.length)];
@@ -77,11 +82,13 @@ for(let t=0;t<TRY;t++){
   let TR=null;
   for(let k=0;k<24&&!TR;k++){
     const seq=[]; for(let i=0;i<nCore;i++)seq.push(one());
-    ZONE6={...box,want:1}; ALLEX6=true; DBG6=null;
+    ZONE6={...box,want:0};            // 거리를 재는 기준으로만 쓴다
+    GAIN6={want:1,big:+(process.env.BIG||2)};             // 함정 — 앞에서 크게 벌고 뒤에서 못 번다
+    SLOPE6=null; ALLEX6=true; DBG6=null;
     const q=chain6(seq.map(i=>REG[i]),sx,sy,k%2===0,false,k%3);
     if(q&&q.length)TR=q;
   }
-  ZONE6=null;
+  ZONE6=null; SLOPE6=null; GAIN6=null;
   if(!TR){bump('함정 길을 못 지음');keep('함정 길을 못 지음',{zone:box,s:[sx,sy],nCore});continue}
   nTrap++;
   const tr=TR[0];
@@ -92,19 +99,21 @@ for(let t=0;t<TRY;t++){
   for(let k=0;k<240&&!AN;k++){
     const nA=Math.max(1,nCore-1-Math.floor(rnd()*2));
     const seq=[]; for(let i=0;i<nA;i++)seq.push(one());
-    ZONE6={...box,want:-1,only:1};   // 첫 조각만 멀어지면 된다
+    ZONE6={...box,want:0};
+    GAIN6={want:-1,big:+(process.env.BIG||2)};            // 정답 — 처음엔 헛걸음 같다가 뒤에서 한 번에
+    SLOPE6=null;
     AIMEND6={cells:exT,slack:2+ (k%3)};   // 마지막 조각은 함정의 출구 근처에 착지
     ALLEX6=true; DBG6=null;
     const q=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,{g:tr.g,pieces:[],cur:[sx,sy]});
     if(!q||!q.length)continue;
     const exA=new Set(q.map(h=>h.e.join(',')));
-    lastExA=[...exA]; lastAnG=q[0].g;
+    lastExA=[...exA]; lastAnG=q[0];
     const c=[...exT].filter(e=>exA.has(e));
     if(c.length){AN=q; common=c}
   }
-  ZONE6=null; AIMEND6=null;
+  ZONE6=null; SLOPE6=null; GAIN6=null; AIMEND6=null;
   if(!AN){bump('정답 길을 못 지음/겹치는 끝이 없음');
-    if(lastExA.length)keep('겹치는 끝이 없음',{g:tr.g,ga:lastAnG,s:[sx,sy],zone:box,exT:[...exT],exA:lastExA});
+    if(lastExA.length)keep('겹치는 끝이 없음',{trap:tr,ans:lastAnG,s:[sx,sy],zone:box,exT:[...exT],exA:lastExA});
     continue}
   nAns++; nCommon++;
   const an=AN[0];

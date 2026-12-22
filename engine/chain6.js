@@ -8,6 +8,16 @@ var SHOW6=false;   // 참이면 조각의 '보여줄 지형'까지 깐다 (학�
 var AIM6=0;
 // 구역을 목표로 삼아 조각을 붙인다 — 가까워지는 길이 함정, 멀어지는 길이 정답
 var ZONE6=null;   // {x0,y0,x1,y1,want:1 가까워져야 / -1 멀어져야}
+// 길의 '모양'을 정한다. 점프대는 한 개로 세로 3칸을 버는데 가로는 한 칸마다 발판이 든다.
+//   가파른 길(세로 우선) = 싼 길, 완만한 길(가로 우선) = 비싼 길.
+//   want:1 가파르게 / -1 완만하게, only:n 앞 몇 조각만 본다.
+var SLOPE6=null;
+// 비용이 앞에 몰린 길인지 뒤에 몰린 길인지를 가른다.
+//   조각 하나하나가 목표 구역까지의 거리를 얼마나 줄였는지(gain)를 재서,
+//   함정(want:1)은 앞 조각이 크게 벌고 뒤 조각이 거의 못 벌게,
+//   정답(want:-1)은 그 반대로 — 처음엔 헛걸음 같다가 뒤에서 한 번에 간다.
+//   탐욕은 눈앞의 이득만 보므로 앞에서 크게 버는 쪽(함정)을 따라온다.
+var GAIN6=null;
 function zdist6(x,y){ if(!ZONE6)return 0;
   const dx=x<ZONE6.x0?ZONE6.x0-x:(x>ZONE6.x1?x-ZONE6.x1:0);
   const dy=y<ZONE6.y0?ZONE6.y0-y:(y>ZONE6.y1?y-ZONE6.y1:0);
@@ -202,6 +212,23 @@ function chain6(seq,sx,sy,floorRow,backWall,deep,base){
           for(const c of AIMEND6.cells){ const [cx,cy]=c.split(',').map(Number);
             d=Math.min(d,Math.abs(r.land[0]-cx)+Math.abs(r.land[1]-cy)); }
           if(d>AIMEND6.slack){note6('끝이 목표에서 멂');continue}
+        }
+        if(SLOPE6&&(SLOPE6.only===undefined||i<SLOPE6.only)){   // 길의 기울기
+          const dx=Math.abs(r.land[0]-st[0]), dy=st[1]-r.land[1];
+          if(SLOPE6.want>0&&dy<dx){note6('덜 가파름');continue}
+          if(SLOPE6.want<0&&dx<dy){note6('덜 완만함');continue}
+        }
+        if(GAIN6&&ZONE6){                        // 비용이 앞/뒤 어디에 몰렸나
+          const zg=Math.min(...t.pts.map(p=>zdist6(p[0],p[1])));
+          const gain=zPrev-zg, big=GAIN6.big===undefined?2:GAIN6.big;
+          const late=i>=Math.floor(seq.length/2);
+          if(GAIN6.want>0){
+            if(!late&&gain<big){note6('앞 조각이 덜 벌었다');continue}
+            if(late&&gain>=big){note6('뒤 조각이 너무 벌었다');continue}
+          }else{
+            if(!late&&gain>=big){note6('앞 조각이 너무 벌었다');continue}
+            if(late&&gain<big){note6('뒤 조각이 덜 벌었다');continue}
+          }
         }
         if(ZONE6&&(ZONE6.only===undefined||i<ZONE6.only)){   // 구역 조건 (only를 주면 앞 몇 조각만)
           const zNow=Math.min(...t.pts.map(p=>zdist6(p[0],p[1])));

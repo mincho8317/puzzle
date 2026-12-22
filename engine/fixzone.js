@@ -52,11 +52,16 @@ function decoS(S,rows,list){
 }
 let fixed=0;
 const out=[];
+let already=0;
 B.forEach((S,i)=>{
   TOUCH=new Set();
   const base=greedyS(S,S.g,6000);
   const baseDeco=base.win>0?decoS(S,S.g,base.moves):0;
   const star=b=>b<0?-1:Math.max(0,3-Math.max(0,b-S.min));
+  if(base.win>S.min&&baseDeco===0){   // 이미 쓸 만한 판 — 엔진이 통과시킨 것이라 손대면 중복이 된다
+    console.log('판'+(i+1)+' 최소해'+S.min+' 탐욕'+base.win+'(장식0) 별'+star(base.win)+'  이미 통과 — 건드리지 않음');
+    out.push(S); already++; return;
+  }
   const cands=[];
   for(let y=1;y<H;y++)for(let x=0;x<W;x++){
     for(const len of [1,2,3,4]){
@@ -91,5 +96,5 @@ B.forEach((S,i)=>{
     '  후보'+live.length+'/'+cands.length+'  '+tag);
   if(best){fixed++; out.push({...S,g:best.rows,used:best.used})}
 });
-console.log('\n겹친 판 '+B.length+'개 중 '+fixed+'개를 쓸 수 있게 고쳤습니다.');
+console.log('\n겹친 판 '+B.length+'개 — 이미 통과 '+already+'개, 고쳐서 살린 것 '+fixed+'개, 합쳐서 쓸 수 있는 판 '+out.length+'개');
 if(out.length)fs.writeFileSync(ENG+'/data/zonefixed.json',JSON.stringify(out));
