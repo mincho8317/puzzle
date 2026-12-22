@@ -56,6 +56,7 @@ function decoOf(S,list){
 const over=[]; const SAMP={};
 const keep=(k,v)=>{ if(!SAMP[k])SAMP[k]=v };
 const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
+const nA2={}; const bumpA=k=>nA2[k]=(nA2[k]||0)+1;
 let nTrap=0,nAns=0,nCommon=0,ok=0; const got=[];
 const SY=[]; for(let y=10;y>=5;y--)SY.push(y);   // 위쪽 구역을 목표로 삼을 여지가 남게
 
@@ -96,20 +97,35 @@ for(let t=0;t<TRY;t++){
   keep('함정 길 성공보기',{g:tr.g,s:[sx,sy],zone:box,exT:[...exT],nCore});
   // ── 정답 길: 같은 판 위에, 구역에서 멀어지며, 조각을 적게
   let AN=null, common=null, lastExA=[], lastAnG=null;
-  for(let k=0;k<240&&!AN;k++){
+  // 앞부분을 한 번 짓고, 마지막 조각만 31가지를 전부 갈아끼워 본다.
+  //   통째로 다시 짓는 것보다 훨씬 싸게 많은 끝자리를 시험할 수 있다.
+  const BIGV=+(process.env.BIG||2);
+  const PRE=+(process.env.PRE||60);
+  for(let k=0;k<PRE&&!AN;k++){
     const nA=Math.max(1,nCore-1-Math.floor(rnd()*2));
-    const seq=[]; for(let i=0;i<nA;i++)seq.push(one());
-    ZONE6={...box,want:0};
-    GAIN6={want:-1,big:+(process.env.BIG||2)};            // 정답 — 처음엔 헛걸음 같다가 뒤에서 한 번에
-    SLOPE6=null;
-    AIMEND6={cells:exT,slack:2+ (k%3)};   // 마지막 조각은 함정의 출구 근처에 착지
-    ALLEX6=true; DBG6=null;
-    const q=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,{g:tr.g,pieces:[],cur:[sx,sy]});
-    if(!q||!q.length)continue;
-    const exA=new Set(q.map(h=>h.e.join(',')));
-    lastExA=[...exA]; lastAnG=q[0];
-    const c=[...exT].filter(e=>exA.has(e));
-    if(c.length){AN=q; common=c}
+    ZONE6={...box,want:0}; SLOPE6=null; AIMEND6=null; ALLEX6=false; DBG6=null;
+    let head={g:tr.g,pieces:[],cur:[sx,sy]};
+    if(nA>1){                                   // 앞부분 — 처음엔 헛걸음 같게
+      GAIN6={want:-1,big:BIGV};
+      const seq=[]; for(let i=0;i<nA-1;i++)seq.push(one());
+      const pre=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,head);
+      if(!pre){bumpA('앞부분을 못 지음');continue}
+      // 앞부분의 설비와 현재 위치를 그대로 넘긴다.
+      //   지형만 넘기면 엔진이 '이 길은 설비 한 개짜리'로 알고 짧은 해를 안 막는다.
+      head={g:pre.g, pieces:JSON.parse(JSON.stringify(pre.want)),
+            cur:pre.marks[pre.marks.length-1].land.slice()};
+    }
+    GAIN6=null;                                  // 마지막 조각은 끝만 맞추면 된다
+    AIMEND6={cells:exT,slack:2+(k%3)}; ALLEX6=true;
+    for(const idx of IDX){                       // 조각 31가지를 차례로
+      const q=chain6([REG[idx]],sx,sy,false,false,k%3,head);
+      if(!q||!q.length)continue;
+      const exA=new Set(q.map(h=>h.e.join(',')));
+      lastExA=[...exA]; lastAnG=q[0];
+      const c=[...exT].filter(e=>exA.has(e));
+      if(c.length){AN=q; common=c; break}
+    }
+    if(!AN)bumpA('마지막 조각 31가지 다 빗나감');
   }
   ZONE6=null; SLOPE6=null; GAIN6=null; AIMEND6=null;
   if(!AN){bump('정답 길을 못 지음/겹치는 끝이 없음');
@@ -151,6 +167,7 @@ console.log('시도 '+TRY+'번');
 console.log('  함정 길을 지음          '+nTrap);
 console.log('  정답 길도 짓고 끝이 겹침 '+nCommon);
 console.log('  탐욕이 더 쓰고 장식 없음 '+ok+'   ← 쓸 수 있는 판');
+console.log('\n정답 길 안쪽:'); Object.entries(nA2).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+k+': '+v+'번'));
 console.log('\n막힌 이유:');
 Object.entries(notes).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+k+': '+v+'번'));
 fs.writeFileSync(ENG+'/data/zonepath.json',JSON.stringify(got));
