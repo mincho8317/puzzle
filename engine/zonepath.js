@@ -6,7 +6,7 @@
 //   node engine/make.js engine/zonepath.js [시도수]
 const CORES=DATA('cores.json'); const REG=buildRegistry(CORES);
 const IDX=CORES.map(c=>c.idx);
-let seed=20261222; const rnd=()=>((seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff);
+let seed=+(process.env.SEED||20261222); const rnd=()=>((seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff);
 const one=()=>IDX[Math.floor(rnd()*IDX.length)];
 const TRY=+(process.argv[2]||40);
 const NZ=3;                                   // 3×3 구역
@@ -86,6 +86,18 @@ const over=[]; const SAMP={};
 const keep=(k,v)=>{ if(!SAMP[k])SAMP[k]=v };
 const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
 const nA2={}; const bumpA=k=>nA2[k]=(nA2[k]||0)+1;
+// 함정 길에 성공한 조각 조합을 길이별로 기억해 두고 다음 시도에서 먼저 써본다.
+//   시간의 6할을 먹는 자리라, 통하는 조합을 다시 쓰는 것만으로도 효과가 있을 수 있다.
+const GOOD={}; let reuseWin=0, reuseTry=0;
+const pickSeq=(n,k)=>{
+  const pool=GOOD[n]||[];
+  if(pool.length&&k<Math.min(+(process.env.REUSE||8),pool.length)){
+    reuseTry++; return {seq:pool[pool.length-1-k].slice(),reused:true} }
+  const seq=[]; for(let i=0;i<n;i++)seq.push(one()); return {seq,reused:false};
+};
+const keepSeq=(n,seq)=>{ const a=GOOD[n]=GOOD[n]||[];
+  const k=seq.join(','); if(a.some(x=>x.join(',')===k))return;
+  a.push(seq); if(a.length>40)a.shift() };
 let nTrap=0,nAns=0,nCommon=0,ok=0; const got=[];
 const SY=[]; for(let y=10;y>=5;y--)SY.push(y);   // 위쪽 구역을 목표로 삼을 여지가 남게
 
@@ -111,12 +123,12 @@ for(let t=0;t<TRY;t++){
   // ── 함정 길: 구역에 가까워지며
   let TR=null;
   for(let k=0;k<24&&!TR;k++){
-    const seq=[]; for(let i=0;i<nCore;i++)seq.push(one());
+    const pk=pickSeq(nCore,k); const seq=pk.seq;
     ZONE6={...box,want:0};            // 거리를 재는 기준으로만 쓴다
     GAIN6={want:1,big:+(process.env.BIG||1)};             // 함정 — 앞에서 크게 벌고 뒤에서 못 번다
     SLOPE6=null; ALLEX6=true; DBG6=null;
     const q=chain6(seq.map(i=>REG[i]),sx,sy,k%2===0,false,k%3);
-    if(q&&q.length)TR=q;
+    if(q&&q.length){TR=q; keepSeq(nCore,seq); if(pk.reused)reuseWin++}
   }
   ZONE6=null; SLOPE6=null; GAIN6=null;
   if(!TR){bump('함정 길을 못 지음');keep('함정 길을 못 지음',{zone:box,s:[sx,sy],nCore});continue}
