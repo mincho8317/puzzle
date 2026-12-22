@@ -38,7 +38,7 @@ function turns(pts){
 const rows=[];
 STG.forEach((s,i)=>{
   const g0=s.g.map(PR);
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const real=solveInv2(g0.map(r=>r.slice()),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   const gR=g0.map(r=>r.slice()); (real||[]).forEach(q=>q.c.forEach(([x,y])=>{gR[y][x]=q.p}));
   const realLen=(trace6(gR,s.s,s.e).pts||[]).length;

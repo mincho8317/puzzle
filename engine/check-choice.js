@@ -9,7 +9,7 @@ const PR=r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);retur
 const rows=[];
 STG.forEach((s,i)=>{
   const g=s.g.map(PR);
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const bare=(trace6(g.map(r=>r.slice()),s.s,s.e).pts||[]).map(q=>q.join(',')).join(' ');
   let spots=0, legalN=0; const per={};
   for(const p in s.give){ let n=0;

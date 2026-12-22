@@ -9,7 +9,7 @@ const PR=r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);retur
 const GG=s=>s.g.map(r=>typeof r==='string'?PR(r):r.slice());
 const NUMS=process.argv.slice(2).map(Number).filter(Boolean);
 function gUsed(s,g0,cap){
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   let tried=0,win=-1; const seen=new Set();
   const step=(g,left,depth)=>{
     if(win>=0||tried>=cap||depth>s.min+2)return;
@@ -53,7 +53,7 @@ for(const num of NUMS){
     if(!ok)continue;
     const h=g0.map(z=>z.slice()); for(let k=0;k<len;k++)h[y][x+k]='#';
     if(trace6(h.map(z=>z.slice()),s.s,s.e).res==='win')continue;
-    BLOCKED=new Set(); setBlocked(s.s);
+    BLOCKED=new Set(); setBlocked(s.s,s.e);
     const w=solveInv2(h.map(z=>z.slice()),s.s,s.e,{...s.give},s.min+2);
     if(!w||w.length!==s.min)continue;
     const u=gUsed(s,h,600);

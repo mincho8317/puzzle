@@ -10,7 +10,7 @@ STG.forEach((s,i)=>{
   const G=()=>s.g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o});
   const p=[];
   if(trace6(G(),s.s,s.e).res==='win')p.push('맨몸으로 닿음');
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(G(),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   if(!sol)p.push('못 풂');
   else if(sol.length!==s.min)p.push('최소해 '+sol.length+' (적힌 min '+s.min+')');

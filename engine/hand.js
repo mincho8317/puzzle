@@ -4,7 +4,7 @@ const C1R={c:'CH',v:'CV'};
 const PR=r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o};
 const GG=()=>S.g.map(r=>PR(r));
 function gUsed(cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,first=null; const seen=new Set();
   const step=(g,left,depth,hist)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -34,9 +34,9 @@ function gUsed(cap){
 }
 const bare=trace6(GG(),S.s,S.e);
 console.log('맨몸으로 걸으면: '+bare.res);
-BLOCKED=new Set(); setBlocked(S.s);
+BLOCKED=new Set(); setBlocked(S.s,S.e);
 for(const cap of [1,2,3,4]){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   const w=solveInv2(GG(),S.s,S.e,{...S.give},cap);
   if(w){ console.log('풀이기 최소해: 설비 '+w.length+'개 — '+w.map(q=>q.p+'@'+q.c[0]).join(' ')); S.min=w.length; break }
   if(cap===4)console.log('풀이기: 못 품');

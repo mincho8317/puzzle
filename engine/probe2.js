@@ -10,12 +10,12 @@ const GG=s=>s.g.map(r=>typeof r==='string'?PR(r):r.slice());
 const FROM=+(process.argv[2]||30), N=+(process.argv[3]||3);
 function okay2(s,g){
   if(trace6(g.map(z=>z.slice()),s.s,s.e).res==='win')return false;
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const w=solveInv2(g,s.s,s.e,{...s.give},s.min+2);
   return !!(w && w.length===s.min);
 }
 function gUndo(s,g0,capTried){
-  BLOCKED=new Set(); setBlocked(s.s);   // 출발 칸 제한 — 게임과 같은 조건으로
+  BLOCKED=new Set(); setBlocked(s.s,s.e);   // 출발 칸 제한 — 게임과 같은 조건으로
   let tried=0,undo=0,done=false; const seen=new Set();
   const step=(g,left,depth)=>{
     if(done||tried>=capTried||depth>s.min+2)return;

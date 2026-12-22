@@ -13,7 +13,7 @@ const FROM=+(process.argv[2]||30), N=+(process.argv[3]||5);
 
 function okay(s,g){
   if(trace6(g.map(z=>z.slice()),s.s,s.e).res==='win')return false;
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const w=solveInv2(g,s.s,s.e,{...s.give},s.min+2);
   return !!(w && w.length===s.min);
 }

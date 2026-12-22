@@ -1,7 +1,7 @@
 const S=JSON.parse(fs.readFileSync('/tmp/stage.json','utf8'));
 const PUT=JSON.parse(process.argv[2]);
 const GG=()=>S.g.map(r=>r.split(''));
-const putAll=(list)=>{const g=GG(); BLOCKED=new Set(); setBlocked(S.s);
+const putAll=(list)=>{const g=GG(); BLOCKED=new Set(); setBlocked(S.s,S.e);
   for(const [p,x,y] of list){const L=legal(g,x,y,p); if(!L)return null; L.forEach(([a,b])=>g[b][a]=p)} return g};
 const gAll=putAll(PUT);
 if(!gAll){console.log('못 놓는 배치');} else {

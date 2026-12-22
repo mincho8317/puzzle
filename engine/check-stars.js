@@ -12,7 +12,7 @@ const GG=s=>s.g.map(r=>typeof r==='string'?PR(r):r.slice());
 // 탐욕 플레이어: 도착점에 가장 가까워지는 자리에 놓는다. 막히면 되돌린다.
 // 이기면 그때까지 쓴 설비 개수를 돌려준다.
 function greedyPlay(s,g0,capTried){
-  BLOCKED=new Set(); setBlocked(s.s);   // 출발 칸 제한 — 게임과 같은 조건으로
+  BLOCKED=new Set(); setBlocked(s.s,s.e);   // 출발 칸 제한 — 게임과 같은 조건으로
   let tried=0, undo=0, win=-1; const seen=new Set();
   const step=(g,left,depth)=>{
     if(win>=0||tried>=capTried||depth>s.min+2)return;

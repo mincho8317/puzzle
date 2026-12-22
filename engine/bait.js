@@ -13,7 +13,7 @@ const FROM=+(process.argv[2]||30), N=+(process.argv[3]||4);
 
 for(let i=FROM;i<Math.min(STG.length,FROM+N);i++){
   const s=STG[i], g0=GG(s);
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const t0=trace6(g0.map(z=>z.slice()),s.s,s.e);
   const base=(t0.pts||[]).map(p=>p.join(',')).join(' ');
   const pts=t0.pts||[];
@@ -30,7 +30,7 @@ for(let i=FROM;i<Math.min(STG.length,FROM+N);i++){
       let total;
       if(t2.res==='win')total=1;
       else{ const inv={...s.give}; inv[p]--;
-        BLOCKED=new Set(); setBlocked(s.s);
+        BLOCKED=new Set(); setBlocked(s.s,s.e);
         const w=solveInv2(h,s.s,s.e,inv,s.min+1);
         total = w ? 1+w.length : null; }
       moves.push({p,x,y,near,total});

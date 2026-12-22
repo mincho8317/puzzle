@@ -39,7 +39,7 @@ function depthAfter(g0,st,ex,left,cap){
 const rows=[];
 STG.forEach((s,i)=>{
   const GG=()=>s.g.map(PR);
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(GG(),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   if(!sol)return;
   const placed=[], left=Object.assign({},s.give);
@@ -61,7 +61,7 @@ STG.forEach((s,i)=>{
         if(t2.res==='win')continue;
         if((t2.pts||[]).map(q=>q.join(',')).join(' ')===base)continue;
         const lf=Object.assign({},left); lf[p]--;
-        BLOCKED=new Set(); setBlocked(s.s);
+        BLOCKED=new Set(); setBlocked(s.s,s.e);
         if(solveInv2(h.map(z=>z.slice()),s.s,s.e,lf,Math.max(s.min,6)))continue;
         const d=depthAfter(h.map(z=>z.slice()),s.s,s.e,lf,3);
         all.push({step:r+1,rest,depth:d,power:d*rest});

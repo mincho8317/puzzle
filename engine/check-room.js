@@ -10,7 +10,7 @@ const C1R={c:'CH',v:'CV'};
 const PR=r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o};
 const G=s=>s.g.map(r=>typeof r==='string'?PR(r):r.slice());
 
-function solves(s,g,cap){ BLOCKED=new Set(); setBlocked(s.s);
+function solves(s,g,cap){ BLOCKED=new Set(); setBlocked(s.s,s.e);
   return solveInv2(g,s.s,s.e,{...s.give},cap); }
 // 판이 성립하나: 맨몸으론 못 가고, 최소해가 그대로여야 한다
 function okay(s,g){
@@ -19,7 +19,7 @@ function okay(s,g){
   return !!(w && w.length===s.min);
 }
 function greedyUndo(s,g0,capTried){
-  BLOCKED=new Set(); setBlocked(s.s);   // 출발 칸 제한 — 게임과 같은 조건으로
+  BLOCKED=new Set(); setBlocked(s.s,s.e);   // 출발 칸 제한 — 게임과 같은 조건으로
   let tried=0,undo=0,done=false; const seen=new Set();
   const step=(g,left,depth)=>{
     if(done||tried>=capTried||depth>s.min+2)return;

@@ -330,7 +330,7 @@ function chain6(seq,sx,sy,floorRow,backWall,deep,base){
     for(let round=0;round<ROUNDS6;round++){
       if(trace6(rows.map(r=>r.split('')),st,ex).res==='win'){note6('출구후보: 걸어도 닿음');
         if(DBG6&&DBG6.length)DBG6[DBG6.length-1].verdict.push([ex,'걸어도 닿음']);break}
-      BLOCKED=new Set(); setBlocked(st);
+      BLOCKED=new Set(); setBlocked(st,ex);   // 도착 칸에도 못 놓는다 — 게임과 같은 조건
       const sol=solveInv2(rows.map(r=>r.split('')),st,ex,Object.assign({},give),pieces.length);
       if(!sol){note6('출구후보: 솔버가 못 풂');break}
       if(sol.length===pieces.length){okEx=true;break}
@@ -369,7 +369,7 @@ function chain6(seq,sx,sy,floorRow,backWall,deep,base){
         const h3=t3.map(r=>r.split('')); pieces.forEach(q=>q.c.forEach(([xx,yy])=>h3[yy][xx]=q.p));
         if(trace6(h3,st,ex).res!=='win'){rej['의도한 길이 깨짐']=(rej['의도한 길이 깨짐']||0)+1;continue}
         if(trace6(t3.map(r=>r.split('')),st,ex).res==='win'){rej['맨몸으로 닿게 됨']=(rej['맨몸으로 닿게 됨']||0)+1;continue}
-        BLOCKED=new Set(); setBlocked(st);
+        BLOCKED=new Set(); setBlocked(st,ex);
         if(pieces.some(q=>!legal(t3.map(r=>r.split('')),q.c[0][0],q.c[0][1],q.p))){rej['우리 설비가 못 놓이게 됨']=(rej['우리 설비가 못 놓이게 됨']||0)+1;continue}
         rows=t3; fixed=true; FIX6[ch==='#'?'메우기':'파내기']=(FIX6[ch==='#'?'메우기':'파내기']||0)+1; break;
       }

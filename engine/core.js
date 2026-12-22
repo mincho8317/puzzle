@@ -12,7 +12,7 @@ function trace(rows,st,parts){
 }
 ORD.forEach(e=>{const o=e.o;
   if(!o.want||!o.want.length){
-    BLOCKED=new Set(); setBlocked(o.s);
+    BLOCKED=new Set(); setBlocked(o.s,o.e);
     const sol=solveInv2(o.g.map(r=>r.split('')),o.s,o.e,Object.assign({},o.give),o.min);
     o.want=sol?sol.map(q=>({p:q.p,c:q.c})):[];
   }
@@ -52,7 +52,7 @@ function core(o){
   }
   // 설비를 놓을 수 있게 해주는 지형도 남긴다 (계단 옆 벽, 점프대 밑 발판, 다리 양끝 벽)
   const kept=new Set(keep.map(c=>c[0]+','+c[1]));
-  BLOCKED=new Set(); setBlocked(o.s);
+  BLOCKED=new Set(); setBlocked(o.s,o.e);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     if(o.g[y][x]!=='#'||kept.has(x+','+y))continue;
     const q=o.g.map(r=>r.split('')); q[y][x]='.';

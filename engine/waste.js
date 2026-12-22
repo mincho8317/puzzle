@@ -2,7 +2,7 @@
 const S=JSON.parse(fs.readFileSync('/tmp/stage.json','utf8'));
 const C1={c:'CH',v:'CV'};
 const GG=rows=>rows.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1[r[i]]||r[i]);return o});
-BLOCKED=new Set(); setBlocked(S.s);
+BLOCKED=new Set(); setBlocked(S.s,S.e);
 const sig=rows=>{const t=trace6(GG(rows),S.s,S.e);return t.res+'|'+(t.pts||[]).map(p=>p.join(',')).join(' ')};
 const base=sig(S.g);
 // 최소해 경로 둘레 칸 모으기

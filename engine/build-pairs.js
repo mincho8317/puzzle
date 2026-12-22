@@ -50,7 +50,7 @@ function verify(s){
   if(trace6(G(),s.s,s.e).res==='win')bad.push('맨몸으로 닿음');
   const g=G(); s.want.forEach(q=>q.c.forEach(([x,y])=>{g[y][x]=q.p}));
   if(trace6(g,s.s,s.e).res!=='win')bad.push('설비 다 놓아도 못 닿음');
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(G(),s.s,s.e,Object.assign({},s.give),s.want.length);
   if(!sol)bad.push('풀이기가 못 풂');
   else if(sol.length!==s.want.length)bad.push('최소해 '+sol.length+'개 (설비 '+s.want.length+'개)');

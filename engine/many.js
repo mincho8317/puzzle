@@ -3,7 +3,7 @@ const V=JSON.parse(fs.readFileSync('/tmp/variants.json','utf8'));
 const C1R={c:'CH',v:'CV'};
 const GG=S=>S.g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o});
 function gUsed(S,cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,first=null;const seen=new Set();
   const step=(g,left,depth)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -35,7 +35,7 @@ for(const S of V){
   const bare=trace6(GG(S),S.s,S.e).res;
   let min=null;
   for(const cap of [1,2,3,4]){
-    BLOCKED=new Set(); setBlocked(S.s);
+    BLOCKED=new Set(); setBlocked(S.s,S.e);
     const w=solveInv2(GG(S),S.s,S.e,{...S.give},cap);
     if(w){min=w.length;S.min=min;break}
   }

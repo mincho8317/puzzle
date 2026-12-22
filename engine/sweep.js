@@ -6,7 +6,7 @@ const C1={c:'CH',v:'CV'};
 const GG=()=>B.g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1[r[i]]||r[i]);return o});
 function tryGive(give){
   const S={g:B.g,s:B.s,e:B.e,give,min:B.min};
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   const w=solveInv2(GG(),S.s,S.e,{...give},S.min+2);
   if(!w||w.length!==S.min)return null;               // 최소해가 달라지면 탈락
   let tried=0,win=-1,moves=null; const seen=new Set();
@@ -36,7 +36,7 @@ function tryGive(give){
   if(win<0)return {give,used:-1,deco:0};
   let deco=0;
   for(let i=0;i<moves.length;i++){
-    const g=GG(); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    const g=GG(); BLOCKED=new Set(); setBlocked(S.s,S.e); let ok=true;
     for(const [p,x,y] of moves.filter((_,j)=>j!==i)){const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p)}
     if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')deco++;
   }

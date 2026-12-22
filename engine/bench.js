@@ -7,13 +7,13 @@ for(let i=0;i<N;i++) trace6(GG(),S.s,S.e);
 const perTrace=(Date.now()-t0)/N;
 console.log('trace6 한 번: '+perTrace.toFixed(3)+'ms   (판 복사 포함)');
 // legal 한 번
-t0=Date.now(); const g=GG(); BLOCKED=new Set(); setBlocked(S.s);
+t0=Date.now(); const g=GG(); BLOCKED=new Set(); setBlocked(S.s,S.e);
 for(let i=0;i<200000;i++) legal(g,5,11,'J');
 console.log('legal 한 번: '+((Date.now()-t0)/200000).toFixed(5)+'ms');
 // 탐욕 한 번 (후보 수와 trace 호출 수도 센다)
 let traces=0, cands=0;
 function gUsed(cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1; const seen=new Set();
   const step=(gg,left,depth)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;

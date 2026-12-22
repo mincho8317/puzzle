@@ -5,7 +5,7 @@ const GG=g=>g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1[r[i]]||r[i
 function okay(rows){
   const g=GG(rows);
   if(trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')return null;
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   const w=solveInv2(GG(rows),S.s,S.e,{...S.give},S.min+2);
   return (w&&w.length===S.min)?w:null;
 }
@@ -22,7 +22,7 @@ const markTouch=pts=>{ if(!TOUCH||!pts)return;
         for(let b=Math.min(py,y);b<=Math.max(py,y);b++) addCell(a,b); }
   } };
 function greedy(rows,cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,moves=null; const seen=new Set();
   const step=(g,left,depth,hist)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -53,7 +53,7 @@ function greedy(rows,cap){
 function decoCount(rows,list){
   let n=0;
   for(let i=0;i<list.length;i++){
-    const g=GG(rows); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    const g=GG(rows); BLOCKED=new Set(); setBlocked(S.s,S.e); let ok=true;
     for(const [p,x,y] of list.filter((_,j)=>j!==i)){const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p)}
     if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')n++;
   }

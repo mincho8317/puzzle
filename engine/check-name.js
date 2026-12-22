@@ -6,7 +6,7 @@ course.forEach((c,i)=>{
   if(c.kind!=='학습')return;
   const s=F[i];
   const g=s.g.map(r=>typeof r==='string'?r.split(''):r.slice());
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(g.map(r=>r.slice()),s.s,s.e,Object.assign({},s.give),Math.max(s.min,4));
   if(!sol){rows.push({no:i+1,name:c.name,bad:'못 풂'});return}
   const h=g.map(r=>r.slice()); sol.forEach(q=>q.c.forEach(([x,y])=>{h[y][x]=q.p}));

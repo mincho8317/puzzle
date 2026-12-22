@@ -16,7 +16,7 @@ const zoneBox=(zx,zy)=>({x0:zx*ZW,y0:zy*ZH,x1:Math.min(W-1,zx*ZW+ZW-1),y1:Math.m
 const zoneGap=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
 
 function greedyOf(S,cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,moves=null; const seen=new Set();
   const step=(g,left,depth,hist)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -46,7 +46,7 @@ function greedyOf(S,cap){
 function decoOf(S,list){
   if(!list)return 0; let n=0;
   for(let i=0;i<list.length;i++){
-    const g=S.g.map(r=>r.split('')); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    const g=S.g.map(r=>r.split('')); BLOCKED=new Set(); setBlocked(S.s,S.e); let ok=true;
     for(const [p,x,y] of list.filter((_,j)=>j!==i)){
       const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p) }
     if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')n++;
@@ -157,7 +157,7 @@ for(let t=0;t<TRY;t++){
             cur:pre.marks[pre.marks.length-1].land.slice()};
     }
     GAIN6=null;                                  // 마지막 조각은 끝만 맞추면 된다
-    AIMEND6={cells:exT,slack:2+(k%3)}; ALLEX6=true;
+    AIMEND6={cells:exT,slack:(+(process.env.SLACK||2))+(k%3)}; ALLEX6=true;
     for(const idx of IDX){                       // 조각 31가지를 차례로
       const q=chain6([REG[idx]],sx,sy,false,false,k%3,head);
       if(!q||!q.length)continue;

@@ -7,7 +7,7 @@ function verify(s){
   const G=()=>s.g.map(r=>typeof r==='string'?r.split(''):r.slice());
   const bad=[];
   if(trace6(G(),s.s,s.e).res==='win')bad.push('맨몸');
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(G(),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   if(!sol)bad.push('못 풂'); else if(sol.length!==s.min)bad.push('최소해');
   const g=G(); const w=sol||[]; w.forEach(q=>q.c.forEach(([x,y])=>{g[y][x]=q.p}));

@@ -3,7 +3,7 @@ const S=JSON.parse(fs.readFileSync('/tmp/stage.json','utf8'));
 const PUT=JSON.parse(process.argv[2]||'[]');
 const C1={c:'CH',v:'CV'};
 const GG=()=>S.g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1[r[i]]||r[i]);return o});
-const g=GG(); BLOCKED=new Set(); setBlocked(S.s);
+const g=GG(); BLOCKED=new Set(); setBlocked(S.s,S.e);
 const left={...S.give};
 for(const [p,x,y] of PUT){ const L=legal(g,x,y,p); if(!L){console.log('못 놓음 '+p+x+','+y);return}
   L.forEach(([a,b])=>g[b][a]=p); left[p]--; }

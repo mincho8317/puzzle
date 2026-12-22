@@ -12,7 +12,7 @@ const markTouch=pts=>{ if(!TOUCH||!pts)return;
       for(let a=Math.min(px,x);a<=Math.max(px,x);a++)
         for(let b=Math.min(py,y);b<=Math.max(py,y);b++) addCell(a,b); } } };
 function greedyS(S,rows,cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,moves=null; const seen=new Set();
   const step=(g,left,depth,hist)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -43,7 +43,7 @@ function greedyS(S,rows,cap){
 function decoS(S,rows,list){
   if(!list)return 0; let n=0;
   for(let i=0;i<list.length;i++){
-    const g=GR(rows); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    const g=GR(rows); BLOCKED=new Set(); setBlocked(S.s,S.e); let ok=true;
     for(const [p,x,y] of list.filter((_,j)=>j!==i)){
       const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p) }
     if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')n++;
@@ -84,7 +84,7 @@ B.forEach((S,i)=>{
     if(c.kind==='깔기'){ for(let k=0;k<c.len;k++){const cx=c.x+k; rows[c.y]=rows[c.y].substring(0,cx)+'#'+rows[c.y].substring(cx+1)} }
     else rows[c.y]=rows[c.y].substring(0,c.x)+'.'+rows[c.y].substring(c.x+1);
     if(trace6(GR(rows),S.s,S.e).res==='win')continue;
-    BLOCKED=new Set(); setBlocked(S.s);
+    BLOCKED=new Set(); setBlocked(S.s,S.e);
     const w=solveInv2(GR(rows),S.s,S.e,{...S.give},S.min+2);
     if(!w||w.length!==S.min)continue;
     if(Date.now()-_t>BUDGET){ cut=true; break }   // 판 하나에 쓰는 시간 상한

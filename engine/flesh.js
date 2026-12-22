@@ -7,7 +7,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));
 const G=s=>s.g.map(r=>typeof r==='string'?r.split(''):r.slice());
 const put=(s,pcs)=>{const g=G(s);pcs.forEach(q=>q.c.forEach(([x,y])=>{g[y][x]=q.p}));return g};
 const pathOf=(s,pcs)=>(trace6(put(s,pcs),s.s,s.e).pts||[]).map(p=>p.join(',')).join(' ');
-function want(s){ BLOCKED=new Set(); setBlocked(s.s);
+function want(s){ BLOCKED=new Set(); setBlocked(s.s,s.e);
   return solveInv2(G(s),s.s,s.e,Object.assign({},s.give),s.min) }
 // 제대로 된 문제인가
 // 유닛이 그리는 모양 — 첫 칸을 기준으로 한 상대 자취
@@ -225,7 +225,7 @@ function depthAfter(g0,st,ex,left,cap){
 }
 // 깊은 함정의 개수 — 놓으면 남은 설비로 못 풀고, 빠진 뒤에도 두 수는 더 둘 수 있는 자리
 function deepTraps(s,capStep){
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(G(s),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   if(!sol)return null;
   const placed=[], left=Object.assign({},s.give);
@@ -246,7 +246,7 @@ function deepTraps(s,capStep){
         if(t2.res==='win')continue;
         if((t2.pts||[]).map(q=>q.join(',')).join(' ')===base)continue;
         const lf=Object.assign({},left); lf[p]--;
-        BLOCKED=new Set(); setBlocked(s.s);
+        BLOCKED=new Set(); setBlocked(s.s,s.e);
         if(solveInv2(h.map(z=>z.slice()),s.s,s.e,lf,Math.max(s.min,6)))continue;
         if(depthAfter(h.map(z=>z.slice()),s.s,s.e,lf,2)>=2)deep++;
       } }
@@ -289,7 +289,7 @@ function deepen(s,budget,target,tries){
 // 탐욕으로 풀어본다 — 도착점에 가장 가까워지는 자리에 놓고, 막히면 되돌린다.
 // 되돌림 횟수가 곧 '플레이어가 실제로 밟는 함정'의 양이다.
 function greedyUndo(s,capTried){
-  BLOCKED=new Set(); setBlocked(s.s);   // 출발 칸 제한 — 게임과 같은 조건으로
+  BLOCKED=new Set(); setBlocked(s.s,s.e);   // 출발 칸 제한 — 게임과 같은 조건으로
   const g0=G(s);
   let tried=0, undo=0, done=false;
   const seenState=new Set();
@@ -334,7 +334,7 @@ function greedyUndo(s,capTried){
 // 되는 자리는 '정답이 지나는 길 바로 옆, 비슷한 높이'에 몰려 있다 (6판 85곳을 재서 얻은 규칙).
 // 그래서 전수로 뒤지지 않고 그 순서대로 훑다가 처음 걸리는 것을 쓴다.
 function greedyUsed(s,gIn,capTried){
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const g0=gIn||G(s);
   let tried=0, win=-1; const seen=new Set();
   const step=(g,left,depth)=>{
@@ -409,7 +409,7 @@ function spare(s,k,allow){
     if(got>=k)break;
     const give={...cur.give}; give[p]=(give[p]||0)+1;
     const t={...cur,give};
-    BLOCKED=new Set(); setBlocked(t.s);
+    BLOCKED=new Set(); setBlocked(t.s,t.e);
     const sol=solveInv2(G(t),t.s,t.e,Object.assign({},give),t.min);
     if(!sol||sol.length!==t.min)continue;                    // 더 싸게 풀리면 안 된다
     cur=t; got++;

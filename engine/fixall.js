@@ -21,12 +21,12 @@ const markTouch=pts=>{ if(!TOUCH||!pts)return;
 
 function okayS(S,rows){
   if(trace6(GR(rows),S.s,S.e).res==='win')return null;
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   const w=solveInv2(GR(rows),S.s,S.e,{...S.give},S.min+2);
   return (w&&w.length===S.min)?w:null;
 }
 function greedyS(S,rows,cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,moves=null; const seen=new Set();
   const step=(g,left,depth,hist)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -57,7 +57,7 @@ function greedyS(S,rows,cap){
 function decoS(S,rows,list){
   let n=0;
   for(let i=0;i<list.length;i++){
-    const g=GR(rows); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    const g=GR(rows); BLOCKED=new Set(); setBlocked(S.s,S.e); let ok=true;
     for(const [p,x,y] of list.filter((_,j)=>j!==i)){
       const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p) }
     if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')n++;

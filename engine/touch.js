@@ -6,10 +6,10 @@ const TOUCH=new Set();
 const mark=pts=>{ for(const [x,y] of (pts||[]))
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
     const a=x+dx,b=y+dy; if(a>=0&&a<W&&b>=0&&b<H)TOUCH.add(a+','+b); } };
-BLOCKED=new Set(); setBlocked(S.s);
+BLOCKED=new Set(); setBlocked(S.s,S.e);
 let traces=0;
 function gUsed(cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1; const seen=new Set();
   const step=(g,left,depth)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;

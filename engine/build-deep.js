@@ -40,7 +40,7 @@ function verify(s){
   if(trace6(G(),s.s,s.e).res==='win')bad.push('맨몸');
   const g=G(); s.want.forEach(q=>q.c.forEach(([x,y])=>{g[y][x]=q.p}));
   if(trace6(g,s.s,s.e).res!=='win')bad.push('못 닿음');
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(G(),s.s,s.e,Object.assign({},s.give),s.want.length);
   if(!sol||sol.length!==s.want.length)bad.push('최소해');
   const full=(trace6(g.map(r=>r.slice()),s.s,s.e).pts||[]).map(p=>p.join(',')).join(' ');

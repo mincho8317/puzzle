@@ -21,7 +21,7 @@ function shape(s){
   return (u<v?u:v)+'|'+Object.entries(s.give).sort().map(([k,v2])=>k+v2).join('');
 }
 function feel(s){
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(s.g.map(r=>r.slice()),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   if(!sol)return null;
   const g=s.g.map(r=>r.slice()); sol.forEach(q=>q.c.forEach(([x,y])=>{g[y][x]=q.p}));

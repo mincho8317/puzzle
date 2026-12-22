@@ -11,7 +11,7 @@ const C1R={c:'CH',v:'CV'};
 const PR=r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o};
 function branches(s){
   const base=()=>s.g.map(PR);
-  BLOCKED=new Set(); setBlocked(s.s);
+  BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(base(),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
   if(!sol)return null;
   const placed=[], steps=[];

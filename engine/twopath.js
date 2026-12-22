@@ -24,7 +24,7 @@ function buildA(seq){
 }
 const got=[];
 function greedyOf(S,cap){
-  BLOCKED=new Set(); setBlocked(S.s);
+  BLOCKED=new Set(); setBlocked(S.s,S.e);
   let tried=0,win=-1,moves=null; const seen=new Set();
   const step=(g,left,depth,hist)=>{
     if(win>=0||tried>=cap||depth>S.min+2)return;
@@ -54,7 +54,7 @@ function greedyOf(S,cap){
 function decoOf(S,list){
   if(!list)return 0; let n=0;
   for(let i=0;i<list.length;i++){
-    const g=S.g.map(r=>r.split('')); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    const g=S.g.map(r=>r.split('')); BLOCKED=new Set(); setBlocked(S.s,S.e); let ok=true;
     for(const [p,x,y] of list.filter((_,j)=>j!==i)){
       const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p) }
     if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')n++;
@@ -146,7 +146,7 @@ for(let t=0;t<TRY;t++){
   let best=null;
   for(const ce of common){
     const ex=ce.split(',').map(Number);
-    BLOCKED=new Set(); setBlocked(b.s);
+    BLOCKED=new Set(); setBlocked(b.s,b.e);
     const w=solveInv2(merged.map(r=>r.split('')),b.s,ex,{...b.give},a.min+2);
     if(!w)continue;
     const trueMin=w.length;

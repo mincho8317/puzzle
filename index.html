@@ -314,7 +314,10 @@ const isW=c=>WALL.has(c), isP=c=>PLAT.has(c), isS=c=>SHOT.has(c), isSH=c=>SHOTH.
 
 const MOUNT=new Set(['J','CH','CV']);
 let BLOCKED=new Set();                      // 시작문 자리 — 아무것도 설치 불가
-function setBlocked(st){ BLOCKED = st ? new Set([st[0]+','+st[1]]) : new Set(); }   // 출발 칸만 막는다 — 윗칸은 설비를 놓아도 된다
+// 출발 칸과 도착 칸에는 설비를 못 놓는다 — 도착을 막아버리면 아무 말 없이 실패한다
+function setBlocked(st,ex){ BLOCKED=new Set();
+  if(st)BLOCKED.add(st[0]+','+st[1]);
+  if(ex)BLOCKED.add(ex[0]+','+ex[1]); }
 function legal(g,x,y,p){
   if(g[y][x]!=='.')return null;
   if(BLOCKED.has(x+','+y))return null;
@@ -807,7 +810,7 @@ function drawHud(){
 }
 function openStage(i){
   const same=CUR&&CUR.idx===i;   // 같은 판을 다시 열면 지난 자취를 남겨 견줘 보게 한다
-  CUR=STAGES[i]; PG=CUR.g.map(r=>r.slice()); setBlocked(CUR.s);
+  CUR=STAGES[i]; PG=CUR.g.map(r=>r.slice()); setBlocked(CUR.s,CUR.e);
   inv={...CUR.give}; used=[]; units.forEach(u=>u.el.remove()); units=[];
   rescued=0; deadN=0; spawned=0; playing=false; ended=false; spawnAcc=0;
   if(raf){cancelAnimationFrame(raf);raf=0}
@@ -1133,7 +1136,7 @@ function drawGive(){
     d.append(m,n,pl); el.appendChild(d);
   }
 }
-function drawEd(){ setBlocked(ST); paintBoard($('board2'),G,ST,EX,{}); 
+function drawEd(){ setBlocked(ST,EX); paintBoard($('board2'),G,ST,EX,{}); 
   const b2=$('board2');
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     if(x===ST[0]&&y===ST[1]){ const c=b2.children[y*W+x];
@@ -1163,7 +1166,7 @@ function edTap(x,y,dragging){
 }
 function edVerify(){
   if(SOLVING){ SOLVING.cancel(); SOLVING=null; $('res').innerHTML='검증을 멈췄습니다.'; return }
-  setBlocked(ST);
+  setBlocked(ST,EX);
   const kit=PK.filter(p=>(GIVE[p]||0)>0);
   if(!kit.length){ $('res').innerHTML='지급 설비를 한 종류 이상 정하세요.'; return; }
   const T0=terrainOnly();
@@ -1263,7 +1266,7 @@ $('edDel').onclick=()=>{ const n=loadCustom().length;
   saveCustom([]); rebuildStages(); esay(n+'개를 지웠습니다.','good') };
 function edAddStage(){
   if(SOLVING){ esay('이미 검증 중입니다.','bad'); return }
-  setBlocked(ST);
+  setBlocked(ST,EX);
   const kit=PK.filter(p=>(GIVE[p]||0)>0);
   if(!kit.length){ esay('지급 설비를 한 종류 이상 정하세요.','bad'); return }
   const T0=terrainOnly();
