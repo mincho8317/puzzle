@@ -53,6 +53,35 @@ function decoOf(S,list){
   }
   return n;
 }
+
+// 합친 판에서 생긴 지름길을 막는다.
+//   길을 따로 지을 땐 엔진이 그 길 안에서만 짧은 해를 막는다. 두 길을 겹쳐 놓으면
+//   함정의 발판에서 정답의 발판으로 건너뛰는 제3의 길이 생기는데 아무도 안 본다.
+//   의도한 설비 자리는 그대로 두고, 지름길에만 쓰인 설비 자리를 메우거나 받침을 판다.
+function blockShort(rows,st,ex,give,wantMin,keep){
+  let g=rows.slice();
+  for(let round=0;round<12;round++){
+    BLOCKED=new Set(); setBlocked(st);
+    const sol=solveInv2(g.map(r=>r.split('')),st,ex,Object.assign({},give),8);
+    if(!sol)return null;                       // 막다가 아예 못 풀게 됐다
+    if(sol.length>=wantMin)return {g,min:sol.length};
+    let cut=false;
+    for(const q of sol){
+      const [qx,qy]=q.c[0];
+      if(keep.has(qx+','+qy))continue;         // 의도한 설비 자리는 건드리지 않는다
+      if(qx===ex[0]&&qy===ex[1])continue;
+      if(qx===st[0]&&qy===st[1])continue;
+      const h=g.map(r=>r.split(''));
+      if(h[qy][qx]!=='#'){ h[qy][qx]='#' }                                   // 그 칸을 지형으로 메운다
+      else if(MOUNT.has(q.p)&&qy+1<H&&h[qy+1][qx]==='#'){ h[qy+1][qx]='.' }  // 바닥 부착 설비 — 받침을 파낸다
+      else continue;
+      g=h.map(r=>r.join('')); cut=true; break;
+    }
+    if(!cut)return null;                       // 막을 칸이 없다
+  }
+  return null;
+}
+
 const over=[]; const SAMP={};
 const keep=(k,v)=>{ if(!SAMP[k])SAMP[k]=v };
 const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
@@ -64,7 +93,7 @@ for(let t=0;t<TRY;t++){
   const sx=1+Math.floor(rnd()*3), sy=SY[Math.floor(rnd()*SY.length)];
   const sz=zoneOf(sx,sy);
   // 설비가 많을수록 먼 구역 — 조각 수로 가늠한다
-  const nCore=4+Math.floor(rnd()*3);              // 조각 4~6개 — 설비가 많아야 함정이 산다
+  const nCore=(+(process.env.NC||4))+Math.floor(rnd()*3);              // 조각 4~6개 — 설비가 많아야 함정이 산다
   const wantGap=nCore>=4?3:(nCore===3?2:1);
   // 목표 구역은 출발보다 '위'이면서 '옆'이어야 한다.
   //   아래로 가는 건 떨어지기만 하면 되니 설비가 안 들고,
@@ -84,7 +113,7 @@ for(let t=0;t<TRY;t++){
   for(let k=0;k<24&&!TR;k++){
     const seq=[]; for(let i=0;i<nCore;i++)seq.push(one());
     ZONE6={...box,want:0};            // 거리를 재는 기준으로만 쓴다
-    GAIN6={want:1,big:+(process.env.BIG||2)};             // 함정 — 앞에서 크게 벌고 뒤에서 못 번다
+    GAIN6={want:1,big:+(process.env.BIG||1)};             // 함정 — 앞에서 크게 벌고 뒤에서 못 번다
     SLOPE6=null; ALLEX6=true; DBG6=null;
     const q=chain6(seq.map(i=>REG[i]),sx,sy,k%2===0,false,k%3);
     if(q&&q.length)TR=q;
@@ -99,10 +128,10 @@ for(let t=0;t<TRY;t++){
   let AN=null, common=null, lastExA=[], lastAnG=null;
   // 앞부분을 한 번 짓고, 마지막 조각만 31가지를 전부 갈아끼워 본다.
   //   통째로 다시 짓는 것보다 훨씬 싸게 많은 끝자리를 시험할 수 있다.
-  const BIGV=+(process.env.BIG||2);
+  const BIGV=+(process.env.BIG||1);
   const PRE=+(process.env.PRE||60);
   for(let k=0;k<PRE&&!AN;k++){
-    const nA=Math.max(1,nCore-1-Math.floor(rnd()*2));
+    const nA=Math.max(2,nCore-(+(process.env.NAD||2)));   // 정답은 함정보다 이만큼 짧게 — 1개짜리 정답은 탐욕이 그냥 맞춘다
     ZONE6={...box,want:0}; SLOPE6=null; AIMEND6=null; ALLEX6=false; DBG6=null;
     let head={g:tr.g,pieces:[],cur:[sx,sy]};
     if(nA>1){                                   // 앞부분 — 처음엔 헛걸음 같게
@@ -135,11 +164,18 @@ for(let t=0;t<TRY;t++){
   const an=AN[0];
   // ── 도착점을 겹치는 자리에서 골라 재본다
   let best=null; let anyBoard=null;
+  // 두 길이 의도한 설비 자리 — 지름길을 막을 때 건드리면 안 된다
+  const safeCells=new Set();
+  [].concat(tr.want||[],an.want||[]).forEach(q=>q.c.forEach(([x,y])=>safeCells.add(x+','+y)));
+  const bothGive={}; for(const o of [an.give,tr.give])for(const k in o)bothGive[k]=(bothGive[k]||0)+o[k];
   for(const ce of common){
     const ex=ce.split(',').map(Number);
-    const merged=an.g.slice();
     BLOCKED=new Set(); setBlocked([sx,sy]);
-    const w=solveInv2(merged.map(r=>r.split('')),[sx,sy],ex,{...an.give,...tr.give},8);
+    const want=Math.max(an.min||1,2);
+    const fixed=blockShort(an.g,[sx,sy],ex,bothGive,want,safeCells);
+    if(!fixed){bumpA('합친 판의 짧은 해를 못 막음');continue}
+    const merged=fixed.g;
+    const w=solveInv2(merged.map(r=>r.split('')),[sx,sy],ex,bothGive,8);
     if(!w)continue;
     const trueMin=w.length;
     const give2={}; w.forEach(q=>give2[q.p]=(give2[q.p]||0)+1);
