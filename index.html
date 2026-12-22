@@ -308,6 +308,7 @@ const SHOTH=new Set(['#','K','S']);      // 수평대포를 막는 것 — 점�
 const CATCH=new Set(['CH','CV']);  // 대포가 그 칸에 내려놓고 발동시키는 설비 (점프대는 막는다)
 // 판 위쪽 밖은 트인 하늘로 친다. 솟아오를 땐 안 막으면서 옆으로만 막으면 제자리에 갇힌다.
 const openSide=(g,x,y)=> x>=0 && x<W && (y<0 ? true : (at(g,x,y)!=='X' && !isW(at(g,x,y))));
+const offSide=x=> x<0 || x>=W;   // 판 좌우 밖 — 활공하다 여기로 가면 떨어져 죽는다
 const openBelow=(g,x,y)=> y+1<0 ? true : !isW(at(g,x,y+1));
 const isW=c=>WALL.has(c), isP=c=>PLAT.has(c), isS=c=>SHOT.has(c), isSH=c=>SHOTH.has(c);
 
@@ -349,6 +350,7 @@ function stepUnit(g,u,ex){
   if(!isP(at(g,u.x,u.y+1))){                 // 공중
     if(u.glide){
       if(u.glideLeft>0){
+        if(offSide(u.x+u.d))return 'out';   // 활공 중 판 밖으로 — 걸어 나가는 것과 같다
         if(openSide(g,u.x+u.d,u.y)&&openBelow(g,u.x+u.d,u.y)){ u.x+=u.d; u.glideLeft--; }
         else u.glide=false;
       } else u.glide=false;
@@ -370,6 +372,7 @@ function stepUnit(g,u,ex){
       // 솟아오르는 도중 출구 칸을 지나면 그 자리에서 도착 처리
       for(let yy=u.y-1;yy>=ny;yy--){ if(x0===ex[0]&&yy===ex[1]){ u.y=yy; u.kind='rise'; u.via=[[x0,yy]]; return 'win'; } }
       u.jy=u.y; u.y=ny; u.glide=true; u.jumped=true; u.glideLeft=GLIDE;
+      if(u.glideLeft>0 && offSide(u.x+u.d))return 'out';   // 솟자마자 판 밖
       if(u.glideLeft>0 && openSide(g,u.x+u.d,u.y)){ u.x+=u.d; u.glideLeft--; }
       // 정점을 경유점으로 남겨, 올라간 뒤 넘어가는 모양으로 그려지게 한다
       u.via = (u.x!==x0) ? [[x0,ny],[u.x,u.y]] : null;

@@ -53,7 +53,8 @@ function decoOf(S,list){
   }
   return n;
 }
-const over=[];
+const over=[]; const SAMP={};
+const keep=(k,v)=>{ if(!SAMP[k])SAMP[k]=v };
 const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
 let nTrap=0,nAns=0,nCommon=0,ok=0; const got=[];
 const SY=[]; for(let y=10;y>=3;y--)SY.push(y);
@@ -81,12 +82,13 @@ for(let t=0;t<TRY;t++){
     if(q&&q.length)TR=q;
   }
   ZONE6=null;
-  if(!TR){bump('함정 길을 못 지음');continue}
+  if(!TR){bump('함정 길을 못 지음');keep('함정 길을 못 지음',{zone:box,s:[sx,sy],nCore});continue}
   nTrap++;
   const tr=TR[0];
   const exT=new Set(TR.map(h=>h.e.join(',')));
+  keep('함정 길 성공보기',{g:tr.g,s:[sx,sy],zone:box,exT:[...exT],nCore});
   // ── 정답 길: 같은 판 위에, 구역에서 멀어지며, 조각을 적게
-  let AN=null, common=null;
+  let AN=null, common=null, lastExA=[], lastAnG=null;
   for(let k=0;k<240&&!AN;k++){
     const nA=Math.max(1,nCore-1-Math.floor(rnd()*2));
     const seq=[]; for(let i=0;i<nA;i++)seq.push(one());
@@ -96,11 +98,14 @@ for(let t=0;t<TRY;t++){
     const q=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,{g:tr.g,pieces:[],cur:[sx,sy]});
     if(!q||!q.length)continue;
     const exA=new Set(q.map(h=>h.e.join(',')));
+    lastExA=[...exA]; lastAnG=q[0].g;
     const c=[...exT].filter(e=>exA.has(e));
     if(c.length){AN=q; common=c}
   }
   ZONE6=null; AIMEND6=null;
-  if(!AN){bump('정답 길을 못 지음/겹치는 끝이 없음');continue}
+  if(!AN){bump('정답 길을 못 지음/겹치는 끝이 없음');
+    if(lastExA.length)keep('겹치는 끝이 없음',{g:tr.g,ga:lastAnG,s:[sx,sy],zone:box,exT:[...exT],exA:lastExA});
+    continue}
   nAns++; nCommon++;
   const an=AN[0];
   // ── 도착점을 겹치는 자리에서 골라 재본다
@@ -124,8 +129,12 @@ for(let t=0;t<TRY;t++){
     if(!nd)break;
   }
   if(anyBoard)over.push(anyBoard);
-  if(!best){bump('어느 끝에서도 탐욕을 못 속임');continue}
-  if(best.nd){bump('장식이 섞임');continue}
+  if(!best){bump('어느 끝에서도 탐욕을 못 속임');
+    if(anyBoard){ const gg=greedyOf(anyBoard,6000);
+      keep('탐욕을 못 속임',{...anyBoard,moves:gg.moves,used:gg.win,zone:box}); }
+    continue}
+  if(best.nd){bump('장식이 섞임');
+    keep('장식이 섞임',{...best.SS,moves:best.moves,used:best.used,nd:best.nd,zone:box});continue}
   ok++; got.push({...best.SS,used:best.used});
 }
 console.log('\n= 구역을 목표로 두 길 짓기 (3×3) =');
@@ -137,4 +146,6 @@ console.log('\n막힌 이유:');
 Object.entries(notes).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+k+': '+v+'번'));
 fs.writeFileSync(ENG+'/data/zonepath.json',JSON.stringify(got));
 fs.writeFileSync(ENG+'/data/zoneover.json',JSON.stringify(over));
+fs.writeFileSync(ENG+'/data/zonesamp.json',JSON.stringify(SAMP));
+console.log('막힌 보기 '+Object.keys(SAMP).join(' / ')+' 를 data/zonesamp.json 에 남겼습니다.');
 console.log('\n겹치기까지 온 판 '+over.length+'개를 data/zoneover.json 에 남겼습니다.');
