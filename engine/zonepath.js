@@ -87,10 +87,11 @@ for(let t=0;t<TRY;t++){
   const exT=new Set(TR.map(h=>h.e.join(',')));
   // ── 정답 길: 같은 판 위에, 구역에서 멀어지며, 조각을 적게
   let AN=null, common=null;
-  for(let k=0;k<40&&!AN;k++){
+  for(let k=0;k<240&&!AN;k++){
     const nA=Math.max(1,nCore-1-Math.floor(rnd()*2));
     const seq=[]; for(let i=0;i<nA;i++)seq.push(one());
     ZONE6={...box,want:-1,only:1};   // 첫 조각만 멀어지면 된다
+    AIMEND6={cells:exT,slack:2+ (k%3)};   // 마지막 조각은 함정의 출구 근처에 착지
     ALLEX6=true; DBG6=null;
     const q=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,{g:tr.g,pieces:[],cur:[sx,sy]});
     if(!q||!q.length)continue;
@@ -98,7 +99,7 @@ for(let t=0;t<TRY;t++){
     const c=[...exT].filter(e=>exA.has(e));
     if(c.length){AN=q; common=c}
   }
-  ZONE6=null;
+  ZONE6=null; AIMEND6=null;
   if(!AN){bump('정답 길을 못 지음/겹치는 끝이 없음');continue}
   nAns++; nCommon++;
   const an=AN[0];

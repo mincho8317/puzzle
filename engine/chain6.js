@@ -12,6 +12,8 @@ function zdist6(x,y){ if(!ZONE6)return 0;
   const dx=x<ZONE6.x0?ZONE6.x0-x:(x>ZONE6.x1?x-ZONE6.x1:0);
   const dy=y<ZONE6.y0?ZONE6.y0-y:(y>ZONE6.y1?y-ZONE6.y1:0);
   return dx+dy; }
+// 마지막 조각의 착지를 특정 칸들 근처로 맞춘다 — 두 길의 끝을 겹치게 하려고
+var AIMEND6=null;   // {cells:Set('x,y'), slack:n}
 var ALLEX6=false;   // 참이면 통과한 출구를 전부 모아 돌려준다 (함정 지을 자리 고르기용)
 var BAIT6=false;    // 참이면 통과한 출구 중 '함정이 되는' 쪽을 고른다
 
@@ -195,6 +197,12 @@ function chain6(seq,sx,sy,floorRow,backWall,deep,base){
         }
         if(bad)continue;
         if(!t.pts.some(p=>p[0]===r.land[0]&&p[1]===r.land[1])){note6('착지를 안 밟음');continue}
+        if(AIMEND6&&i===seq.length-1){            // 마지막 조각만 — 끝을 맞춘다
+          let d=99;
+          for(const c of AIMEND6.cells){ const [cx,cy]=c.split(',').map(Number);
+            d=Math.min(d,Math.abs(r.land[0]-cx)+Math.abs(r.land[1]-cy)); }
+          if(d>AIMEND6.slack){note6('끝이 목표에서 멂');continue}
+        }
         if(ZONE6&&(ZONE6.only===undefined||i<ZONE6.only)){   // 구역 조건 (only를 주면 앞 몇 조각만)
           const zNow=Math.min(...t.pts.map(p=>zdist6(p[0],p[1])));
           // 최근접은 한 번 줄면 더 줄기 어렵다(포화). 멀어지지만 않으면 통과로 둔다.
