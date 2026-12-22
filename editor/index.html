@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>판 편집기</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0f1420;color:#dde5f2;font-family:system-ui,-apple-system,sans-serif;padding:12px}
+h1{font-size:16px;margin:0 0 10px}
+.wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+#board{display:grid;grid-template-columns:repeat(12,1fr);width:min(100%,384px);aspect-ratio:12/13;
+  background:#dceaff;border-radius:8px;overflow:hidden;touch-action:none;user-select:none}
+.c{border:.5px solid rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#fff}
+.c.t{background:#9b7653;border-color:#7a5c40}
+.c.st{background:#ffd34d;box-shadow:inset 0 0 0 2px #8a6d00}
+.c.ex{background:#17a34a}
+.c.msol{background:#1f8f4d;box-shadow:inset 0 0 0 2px #0c5c30}
+.c.mgre{background:#2b6cff;box-shadow:inset 0 0 0 2px #1340a8}
+.c.mdeco{background:#8a93a6;box-shadow:inset 0 0 0 2px #ff3b63}
+.side{flex:1;min-width:260px}
+.tb{background:#243049;color:#dde5f2;border:1px solid #33425f;border-radius:7px;padding:7px 11px;
+  font-size:13px;margin:0 5px 5px 0}
+.tb.on{background:#2b6cff;border-color:#2b6cff}
+button{cursor:pointer;font-family:inherit}
+.go{background:#2b6cff;color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600;width:100%}
+.kr{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:13px}
+.kr span{width:62px;color:#9fb3d0} .kr b{width:18px;text-align:center}
+.kr button{background:#243049;color:#dde5f2;border:1px solid #33425f;border-radius:6px;width:28px;height:26px;font-size:15px}
+#out{margin-top:10px;font-size:13px;line-height:1.6}
+.row{background:#182134;padding:8px 10px;border-radius:7px;margin-bottom:6px}
+.small{font-size:12px;color:#9fb3d0}
+.bad{color:#ff8097} .good{color:#5fd68a}
+textarea{width:100%;height:70px;background:#121a2a;color:#9fb3d0;border:1px solid #2a3449;
+  border-radius:7px;font-size:11px;font-family:ui-monospace,monospace;padding:7px;margin-top:6px}
+.hint{font-size:12px;color:#7f8ca3;line-height:1.6;margin:8px 0}
+</style></head><body>
+<h1>판 편집기</h1>
+<div class="wrap">
+  <div><div id="board"></div>
+    <div class="hint">칸을 끌면 지형이 칠해집니다. 출발·도착은 도구를 고르고 한 번 누르세요.</div></div>
+  <div class="side">
+    <div>
+      <button class="tb on" onclick="setTool('#',this)">지형 칠하기</button>
+      <button class="tb" onclick="setTool('s',this)">출발</button>
+      <button class="tb" onclick="setTool('e',this)">도착</button>
+      <button class="tb" onclick="clearAll()">전부 지우기</button>
+    </div>
+    <div id="lib" style="margin:8px 0 2px"></div>
+    <div id="kit" style="margin:10px 0"></div>
+    <button class="go" onclick="measure()">재보기</button>
+    <div id="out"></div>
+    <textarea id="json" spellcheck="false"></textarea>
+    <button class="tb" onclick="load()" style="margin-top:6px">위 내용 불러오기</button>
+  </div>
+</div>
+<script src="engine.js"></script><script src="app.js"></script>
+<script>
+const LIB={"#41": {"g": ["............", "............", "............", "............", "............", "............", "............", "............", "..#....#....", "........###.", "....#.#.....", "........#...", ".#######...."], "s": [1, 11], "e": [4, 9], "give": {"CH": 1, "J": 1, "D": 2, "S": 1}}, "#47": {"g": ["............", "............", "............", "............", "............", "............", "............", "............", "............", "..#.........", "............", "...#........", ".##..#.#...."], "s": [1, 11], "e": [6, 8], "give": {"J": 4, "CH": 1}}, "#53": {"g": ["............", "............", "............", "............", "....#.####..", "............", "...#.#......", "....##.##...", "......##....", "............", ".#.####...#.", ".........#..", ".......##..."], "s": [3, 5], "e": [2, 7], "give": {"J": 4, "CH": 1, "CV": 1}}, "#63": {"g": ["............", "............", "............", "............", "............", "............", "............", "....#.......", "...#...#....", ".........#..", "....#.#.#...", "............", "..####.#...."], "s": [2, 11], "e": [0, 11], "give": {"J": 3, "K": 1, "CV": 1, "S": 1}}, "손5 (내가 만든 함정)": {"g": ["............", "............", "............", "............", "............", "........###.", "............", "............", ".....###...#", "............", "............", "#########.##", "............"], "s": [1, 10], "e": [11, 4], "give": {"J": 3, "D": 1}}, "영현님 판": {"g": ["............", "............", "............", "............", "............", ".......####.", "............", "............", "....###.#.##", "............", "............", "########.###", "............"], "s": [1, 10], "e": [11, 6], "give": {"J": 3, "D": 1}}};
+function pickStage(k){ if(!LIB[k])return; const o=LIB[k]; ST={g:o.g.slice(),s:o.s.slice(),e:o.e.slice(),give:Object.assign({},o.give)}; window.MARK=null; document.getElementById("out").innerHTML=""; kit(); draw(); }
+document.getElementById("lib").innerHTML=Object.keys(LIB).map(k=>`<button class="tb" onclick="pickStage('${k}')">${k}</button>`).join("");
+ST={g:LIB["#63"].g.slice(),s:LIB["#63"].s.slice(),e:LIB["#63"].e.slice(),give:Object.assign({},LIB["#63"].give)};
+kit(); draw();
+</script></body></html>

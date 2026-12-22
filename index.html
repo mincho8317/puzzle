@@ -313,7 +313,7 @@ const isW=c=>WALL.has(c), isP=c=>PLAT.has(c), isS=c=>SHOT.has(c), isSH=c=>SHOTH.
 
 const MOUNT=new Set(['J','CH','CV']);
 let BLOCKED=new Set();                      // 시작문 자리 — 아무것도 설치 불가
-function setBlocked(st){ BLOCKED = st ? new Set([st[0]+','+st[1], st[0]+','+(st[1]-1)]) : new Set(); }   // 바닥에 납작하게 그리는 설비
+function setBlocked(st){ BLOCKED = st ? new Set([st[0]+','+st[1]]) : new Set(); }   // 출발 칸만 막는다 — 윗칸은 설비를 놓아도 된다
 function legal(g,x,y,p){
   if(g[y][x]!=='.')return null;
   if(BLOCKED.has(x+','+y))return null;
