@@ -182,6 +182,8 @@ for(let t=0;t<TRY;t++){
   const bothGive={}; for(const o of [an.give,tr.give])for(const k in o)bothGive[k]=(bothGive[k]||0)+o[k];
   for(const ce of common){
     const ex=ce.split(',').map(Number);
+    // 도착이 출발 바로 윗칸이면 유닛이 거기서 태어나 즉시 클리어된다
+    if(ex[0]===sx&&ex[1]===sy-1){bumpA('도착이 출발 바로 위');continue}
     BLOCKED=new Set(); setBlocked([sx,sy]);
     const want=Math.max(an.min||1,2);
     const fixed=blockShort(an.g,[sx,sy],ex,bothGive,want,safeCells);

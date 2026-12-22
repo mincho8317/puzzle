@@ -759,8 +759,12 @@ function stepDur(u){
   return DURK[u.kind]||180;
 }
 function spawnPos(){
+  // 보기 좋으라고 윗칸에서 떨어뜨린다. 다만 그 칸이 도착점이면 태어나자마자
+  // 클리어가 되어버리므로 출발 칸에서 그대로 내보낸다.
   const up=[CUR.s[0],CUR.s[1]-1];
-  return (up[1]>=0 && PG[up[1]][up[0]]==='.') ? up : CUR.s.slice();
+  if(up[1]<0||PG[up[1]][up[0]]!=='.')return CUR.s.slice();
+  if(up[0]===CUR.e[0]&&up[1]===CUR.e[1])return CUR.s.slice();
+  return up;
 }
 function addUnit(){
   const sp=spawnPos(), u=mkUnit(sp);
