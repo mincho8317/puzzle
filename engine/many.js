@@ -40,7 +40,7 @@ for(const S of V){
     if(w){min=w.length;S.min=min;break}
   }
   if(min===null){console.log(S.name+': 못 푸는 판 (맨몸 '+bare+')');continue}
-  const r=gUsed(S,900);
+  const r=gUsed(S,8000);
   const star=r.win<0?'못 품':'별 '+Math.max(0,3-Math.max(0,r.win-min))+'개';
   console.log(S.name+': 맨몸 '+bare+'  최소해 '+min+'  탐욕 '+(r.win<0?'못품':r.win)+'개 → '+star);
   console.log('   탐욕 첫 수 후보: '+(r.first||[]).join('  '));
