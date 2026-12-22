@@ -1,0 +1,139 @@
+// 구역을 목표로 두 길을 짓는다
+//   구역 = 판을 3×3으로 나눈 칸. 설비가 많을수록 출발에서 먼 구역을 고른다.
+//   함정 길 = 구역에 가까워지며 가는 길 (탐욕이 따라온다)
+//   정답 길 = 구역에서 멀어지며 도는 길 (탐욕이 안 본다)
+//   도착점 = 두 길의 끝이 겹치는 자리
+//   node engine/make.js engine/zonepath.js [시도수]
+const CORES=DATA('cores.json'); const REG=buildRegistry(CORES);
+const IDX=CORES.map(c=>c.idx);
+let seed=20261222; const rnd=()=>((seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff);
+const one=()=>IDX[Math.floor(rnd()*IDX.length)];
+const TRY=+(process.argv[2]||40);
+const NZ=3;                                   // 3×3 구역
+const ZW=Math.ceil(W/NZ), ZH=Math.ceil(H/NZ);
+const zoneOf=(x,y)=>[Math.min(NZ-1,Math.floor(x/ZW)),Math.min(NZ-1,Math.floor(y/ZH))];
+const zoneBox=(zx,zy)=>({x0:zx*ZW,y0:zy*ZH,x1:Math.min(W-1,zx*ZW+ZW-1),y1:Math.min(H-1,zy*ZH+ZH-1)});
+const zoneGap=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+
+function greedyOf(S,cap){
+  BLOCKED=new Set(); setBlocked(S.s);
+  let tried=0,win=-1,moves=null; const seen=new Set();
+  const step=(g,left,depth,hist)=>{
+    if(win>=0||tried>=cap||depth>S.min+2)return;
+    const t=trace6(g.map(z=>z.slice()),S.s,S.e);
+    const base=(t.pts||[]).map(p=>p.join(',')).join(' ');
+    const pts=t.pts||[]; const ms=[];
+    for(const p in left){ if(left[p]<=0)continue;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(!pts.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<=1))continue;
+        const h=g.map(z=>z.slice()); const L=legal(h,x,y,p); if(!L)continue;
+        L.forEach(([a,b])=>h[b][a]=p);
+        const t2=trace6(h.map(z=>z.slice()),S.s,S.e); const q=t2.pts||[];
+        if(q.map(z=>z.join(',')).join(' ')===base)continue;
+        ms.push({p,x,y,g:h,win:t2.res==='win',
+          near:Math.min(...q.map(z=>Math.abs(z[0]-S.e[0])+Math.abs(z[1]-S.e[1]))),len:q.length});
+      } }
+    ms.sort((a,b)=>(a.near-b.near)||(b.len-a.len));
+    for(const m of ms){ if(win>=0||tried>=cap)return;
+      tried++; if(m.win){win=depth;moves=hist.concat([[m.p,m.x,m.y]]);return}
+      const k=m.g.map(r=>r.join('')).join('|'); if(seen.has(k))continue; seen.add(k);
+      const nf=Object.assign({},left); nf[m.p]--;
+      step(m.g,nf,depth+1,hist.concat([[m.p,m.x,m.y]])); if(win>=0)return; }
+  };
+  step(S.g.map(r=>r.split('')),Object.assign({},S.give),1,[]);
+  return {win,moves};
+}
+function decoOf(S,list){
+  if(!list)return 0; let n=0;
+  for(let i=0;i<list.length;i++){
+    const g=S.g.map(r=>r.split('')); BLOCKED=new Set(); setBlocked(S.s); let ok=true;
+    for(const [p,x,y] of list.filter((_,j)=>j!==i)){
+      const L=legal(g,x,y,p); if(!L){ok=false;break} L.forEach(([a,b])=>g[b][a]=p) }
+    if(ok&&trace6(g.map(z=>z.slice()),S.s,S.e).res==='win')n++;
+  }
+  return n;
+}
+const over=[];
+const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
+let nTrap=0,nAns=0,nCommon=0,ok=0; const got=[];
+const SY=[]; for(let y=10;y>=3;y--)SY.push(y);
+
+for(let t=0;t<TRY;t++){
+  const sx=1+Math.floor(rnd()*3), sy=SY[Math.floor(rnd()*SY.length)];
+  const sz=zoneOf(sx,sy);
+  // 설비가 많을수록 먼 구역 — 조각 수로 가늠한다
+  const nCore=4+Math.floor(rnd()*3);              // 조각 4~6개 — 설비가 많아야 함정이 산다
+  const wantGap=nCore>=4?3:(nCore===3?2:1);
+  const zs=[];
+  for(let zx=0;zx<NZ;zx++)for(let zy=0;zy<NZ;zy++){
+    const g=zoneGap([zx,zy],sz);
+    if(nCore>=4? g>=wantGap : g>=wantGap)zs.push([zx,zy]);
+  }
+  if(!zs.length){bump('쓸 구역이 없음');continue}
+  const z=zs[Math.floor(rnd()*zs.length)];
+  const box=zoneBox(z[0],z[1]);
+  // ── 함정 길: 구역에 가까워지며
+  let TR=null;
+  for(let k=0;k<24&&!TR;k++){
+    const seq=[]; for(let i=0;i<nCore;i++)seq.push(one());
+    ZONE6={...box,want:1}; ALLEX6=true; DBG6=null;
+    const q=chain6(seq.map(i=>REG[i]),sx,sy,k%2===0,false,k%3);
+    if(q&&q.length)TR=q;
+  }
+  ZONE6=null;
+  if(!TR){bump('함정 길을 못 지음');continue}
+  nTrap++;
+  const tr=TR[0];
+  const exT=new Set(TR.map(h=>h.e.join(',')));
+  // ── 정답 길: 같은 판 위에, 구역에서 멀어지며, 조각을 적게
+  let AN=null, common=null;
+  for(let k=0;k<40&&!AN;k++){
+    const nA=Math.max(1,nCore-1-Math.floor(rnd()*2));
+    const seq=[]; for(let i=0;i<nA;i++)seq.push(one());
+    ZONE6={...box,want:-1,only:1};   // 첫 조각만 멀어지면 된다
+    ALLEX6=true; DBG6=null;
+    const q=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,{g:tr.g,pieces:[],cur:[sx,sy]});
+    if(!q||!q.length)continue;
+    const exA=new Set(q.map(h=>h.e.join(',')));
+    const c=[...exT].filter(e=>exA.has(e));
+    if(c.length){AN=q; common=c}
+  }
+  ZONE6=null;
+  if(!AN){bump('정답 길을 못 지음/겹치는 끝이 없음');continue}
+  nAns++; nCommon++;
+  const an=AN[0];
+  // ── 도착점을 겹치는 자리에서 골라 재본다
+  let best=null; let anyBoard=null;
+  for(const ce of common){
+    const ex=ce.split(',').map(Number);
+    const merged=an.g.slice();
+    BLOCKED=new Set(); setBlocked([sx,sy]);
+    const w=solveInv2(merged.map(r=>r.split('')),[sx,sy],ex,{...an.give,...tr.give},8);
+    if(!w)continue;
+    const trueMin=w.length;
+    const give2={}; w.forEach(q=>give2[q.p]=(give2[q.p]||0)+1);
+    let tot=trueMin; while(tot<trueMin+2){ give2.J=(give2.J||0)+1; tot++ }
+    const SS={g:merged,s:[sx,sy],e:ex,give:give2,min:trueMin};
+    if(trace6(merged.map(r=>r.split('')),SS.s,ex).res==='win')continue;
+    if(!anyBoard)anyBoard=SS;   // 겹치기까지 온 판은 다 남긴다 — 다듬기는 고치기 단계가 한다
+    const gg=greedyOf(SS,6000);
+    if(gg.win<=trueMin)continue;
+    const nd=decoOf(SS,gg.moves);
+    if(!best||nd<best.nd)best={ex,SS,used:gg.win,nd,moves:gg.moves};
+    if(!nd)break;
+  }
+  if(anyBoard)over.push(anyBoard);
+  if(!best){bump('어느 끝에서도 탐욕을 못 속임');continue}
+  if(best.nd){bump('장식이 섞임');continue}
+  ok++; got.push({...best.SS,used:best.used});
+}
+console.log('\n= 구역을 목표로 두 길 짓기 (3×3) =');
+console.log('시도 '+TRY+'번');
+console.log('  함정 길을 지음          '+nTrap);
+console.log('  정답 길도 짓고 끝이 겹침 '+nCommon);
+console.log('  탐욕이 더 쓰고 장식 없음 '+ok+'   ← 쓸 수 있는 판');
+console.log('\n막힌 이유:');
+Object.entries(notes).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+k+': '+v+'번'));
+fs.writeFileSync(ENG+'/data/zonepath.json',JSON.stringify(got));
+fs.writeFileSync(ENG+'/data/zoneover.json',JSON.stringify(over));
+console.log('\n겹치기까지 온 판 '+over.length+'개를 data/zoneover.json 에 남겼습니다.');

@@ -6,6 +6,12 @@ function blank6(){const a=[];for(let y=0;y<H;y++)a.push('.'.repeat(W).split(''))
 var ROUNDS6=6;
 var SHOW6=false;   // 참이면 조각의 '보여줄 지형'까지 깐다 (학습 스테이지용)
 var AIM6=0;
+// 구역을 목표로 삼아 조각을 붙인다 — 가까워지는 길이 함정, 멀어지는 길이 정답
+var ZONE6=null;   // {x0,y0,x1,y1,want:1 가까워져야 / -1 멀어져야}
+function zdist6(x,y){ if(!ZONE6)return 0;
+  const dx=x<ZONE6.x0?ZONE6.x0-x:(x>ZONE6.x1?x-ZONE6.x1:0);
+  const dy=y<ZONE6.y0?ZONE6.y0-y:(y>ZONE6.y1?y-ZONE6.y1:0);
+  return dx+dy; }
 var ALLEX6=false;   // 참이면 통과한 출구를 전부 모아 돌려준다 (함정 지을 자리 고르기용)
 var BAIT6=false;    // 참이면 통과한 출구 중 '함정이 되는' 쪽을 고른다
 
@@ -135,19 +141,33 @@ function allUseful6(gRaw,pieces,st){
   }
   return true;
 }
-function chain6(seq,sx,sy,floorRow,backWall,deep){
+// base를 주면 이미 지어진 판 위에 이어 짓는다 — 두 번째 길을 낼 때 쓴다
+//   base = {g:[줄 문자열...], pieces:[...], cur:[x,y]}
+function chain6(seq,sx,sy,floorRow,backWall,deep,base){
   for(const k in WHY6)delete WHY6[k];
-  let g=blank6();
   if(!inb6(sx,sy+1))return null;
-  if(floorRow)for(let x=0;x<W;x++)g[sy+1][x]='#';
-  g[sy+1][sx]='#';
-  if(backWall&&inb6(sx+1,sy))g[sy][sx+1]='#';
-  const st=[sx,sy]; let cur=[sx,sy];
-  const pieces=[], marks=[];
+  let g;
+  if(base){ g=base.g.map(r=>typeof r==='string'?r.split(''):r.slice()); }
+  else{
+    g=blank6();
+    if(floorRow)for(let x=0;x<W;x++)g[sy+1][x]='#';
+    g[sy+1][sx]='#';
+    if(backWall&&inb6(sx+1,sy))g[sy][sx+1]='#';
+  }
+  const st=[sx,sy]; let cur=base?base.cur.slice():[sx,sy];
+  const pieces=base?JSON.parse(JSON.stringify(base.pieces)):[], marks=[];
   for(let i=0;i<seq.length;i++){
     const e=seq[i];
     const dir0=facingAt(g,pieces,st,cur);
     let done=false;
+    // 탐욕이 재는 것과 같은 값으로 맞춘다 — 착지점이 아니라 '경로가 구역에 가장 가까웠던 거리'
+    let zPrev=Infinity;
+    if(ZONE6){
+      const hp=g.map(x=>x.slice()); pieces.forEach(q=>q.c.forEach(([x,y])=>hp[y][x]=q.p));
+      const tp=trace6(hp,st,null);
+      const ps=(tp.pts&&tp.pts.length)?tp.pts:[st];
+      zPrev=Math.min(...ps.map(p=>zdist6(p[0],p[1])));
+    }
     if(DBG6)DBG6.push({step:i,cur:cur.slice(),dir:dir0,g:g.map(r=>r.join('')),pieces:JSON.parse(JSON.stringify(pieces))});
     // 조각 하나를 그 자리에 찍어보고, 검사를 통과하면 붙인다
     const tryAt=(g1,pos,dir,how,o,dp)=>{
@@ -175,6 +195,12 @@ function chain6(seq,sx,sy,floorRow,backWall,deep){
         }
         if(bad)continue;
         if(!t.pts.some(p=>p[0]===r.land[0]&&p[1]===r.land[1])){note6('착지를 안 밟음');continue}
+        if(ZONE6&&(ZONE6.only===undefined||i<ZONE6.only)){   // 구역 조건 (only를 주면 앞 몇 조각만)
+          const zNow=Math.min(...t.pts.map(p=>zdist6(p[0],p[1])));
+          // 최근접은 한 번 줄면 더 줄기 어렵다(포화). 멀어지지만 않으면 통과로 둔다.
+          if(ZONE6.want>0&&zNow>zPrev){note6('구역에서 멀어짐');continue}
+          if(ZONE6.want<0&&zNow<zPrev){note6('구역에 가까워짐');continue}
+        }
         g=r.g; pieces.length=0; all.forEach(q=>pieces.push(q));
         marks.push({idx:e.core.idx,land:r.land}); cur=r.land;
         if(DBG6)DBG6[DBG6.length-1].placed={land:r.land.slice(),opt,o,dir,how,dp:dp||0};
