@@ -239,6 +239,48 @@ button[disabled]{opacity:.35}
     rgba(90,100,120,.34) 74%,rgba(90,100,120,0) 100%);
   animation:dustdown .44s ease-out both}
 @keyframes dustdown{0%{transform:scale(.2);opacity:0}22%{opacity:1}100%{transform:scale(1) translateY(16%);opacity:0}}
+/* 설비마다 다르게 반응한다 */
+.c.k-S.rx{animation:stairdip .32s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
+.c.k-S.flip.rx{animation:stairdipF .32s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
+@keyframes stairdip{0%{transform:scaleY(1)}30%{transform:scaleY(.82)}65%{transform:scaleY(1.06)}100%{transform:scaleY(1)}}
+@keyframes stairdipF{0%{transform:scaleX(-1) scaleY(1)}30%{transform:scaleX(-1) scaleY(.82)}
+  65%{transform:scaleX(-1) scaleY(1.06)}100%{transform:scaleX(-1) scaleY(1)}}
+.c.k-D.rx{animation:bridgebob .4s cubic-bezier(.3,1.5,.5,1)}   /* 다리는 밟으면 출렁인다 */
+@keyframes bridgebob{0%{transform:translateY(0)}26%{transform:translateY(16%) scaleY(.84)}
+  58%{transform:translateY(-7%) scaleY(1.06)}100%{transform:translateY(0)}}
+.c.k-K.rx{animation:blockshake .34s cubic-bezier(.3,.6,.4,1)}  /* 블록은 부딪히면 떤다 */
+@keyframes blockshake{0%{transform:translateX(0)}18%{transform:translateX(-22%)}
+  40%{transform:translateX(16%)}62%{transform:translateX(-9%)}82%{transform:translateX(4%)}100%{transform:translateX(0)}}
+.c.flat.k-CH.pop::before{animation:recoilH .34s cubic-bezier(.2,.9,.4,1)}   /* 수평대포는 좌우로 반동한다 */
+@keyframes recoilH{0%{transform:translateX(0) scaleX(1);filter:none}
+  16%{transform:translateX(-26%) scaleX(1.2);filter:brightness(1.9)}
+  52%{transform:translateX(12%) scaleX(.92)}100%{transform:translateX(0) scaleX(1)}}
+.c.flat.k-CV.pop::before{animation:recoilV .34s cubic-bezier(.2,.9,.4,1)}   /* 수직대포는 주저앉았다 솟는다 */
+@keyframes recoilV{0%{transform:scaleY(1);filter:none}
+  16%{transform:scaleY(.54) scaleX(1.18);filter:brightness(1.9)}
+  54%{transform:scaleY(1.22) scaleX(.93)}100%{transform:scaleY(1)}}
+/* 도착하는 순간 — 깃발이 솟고 금빛이 터진다 */
+.c.goal.hit::before{animation:flagpop .62s cubic-bezier(.22,1.5,.4,1)}
+@keyframes flagpop{0%{transform:translateY(0) scale(1)}
+  22%{transform:translateY(-26%) scale(1.3) rotate(-7deg)}
+  48%{transform:translateY(0) scale(.94) rotate(4deg)}
+  72%{transform:translateY(-6%) scale(1.06) rotate(-2deg)}100%{transform:translateY(0) scale(1)}}
+.c.goal.hit::after{content:"";position:absolute;left:-150%;top:-150%;width:400%;height:400%;
+  border-radius:50%;pointer-events:none;z-index:6;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95) 18%,rgba(255,209,102,.9) 42%,
+    rgba(255,183,3,.55) 62%,rgba(255,183,3,0) 100%);
+  animation:goalflash .62s cubic-bezier(.15,.8,.4,1) both}
+@keyframes goalflash{0%{transform:scale(.1);opacity:0}14%{opacity:1}100%{transform:scale(1);opacity:0}}
+/* 실패 — 잿빛으로 바래며 떨어진다 */
+.unit.dead{animation:unitdead .46s cubic-bezier(.4,0,.8,1) forwards}
+@keyframes unitdead{0%{filter:grayscale(0);opacity:1}
+  22%{filter:grayscale(1) brightness(.7);opacity:1}
+  100%{filter:grayscale(1) brightness(.5);opacity:0}}
+.c.endmark{box-shadow:inset 0 0 0 3px rgba(255,95,126,.85);border-radius:6px;
+  animation:endthrob 1.1s ease-out 2}
+@keyframes endthrob{0%{box-shadow:inset 0 0 0 3px rgba(255,95,126,.95),0 0 0 0 rgba(255,95,126,.5)}
+  55%{box-shadow:inset 0 0 0 3px rgba(255,95,126,.5),0 0 0 9px rgba(255,95,126,0)}
+  100%{box-shadow:inset 0 0 0 3px rgba(255,95,126,.85),0 0 0 0 rgba(255,95,126,0)}}
 /* 튀는 조각 — 놓을 땐 위로 솟고, 물릴 땐 떨어진다 */
 .spark{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:2.5px;
   z-index:8;pointer-events:none}
@@ -274,7 +316,6 @@ button[disabled]{opacity:.35}
 #trail .wasbg{stroke:#fff;stroke-width:5.5;stroke-dasharray:2 7;opacity:.45}
 #trail .was{stroke:#5f7290;stroke-width:3;stroke-dasharray:2 7;opacity:.6}
 #trail .endm{stroke:#ff3b63;stroke-width:3;opacity:.9}
-.c.endmark{box-shadow:inset 0 0 0 3px rgba(255,95,126,.85);border-radius:6px}
 .c.no{box-shadow:inset 0 0 0 3px rgba(255,95,126,.8);border-radius:6px;background:rgba(255,95,126,.16)}
 .c.spawn{background:rgba(255,183,3,.10)}
 .c.spawn::before{content:"";position:absolute;left:-6%;right:-6%;top:-14%;height:80%;
@@ -801,7 +842,7 @@ function paintBoard(el,g,st,ex,opt){
     if(v==='#'){ c.classList.add('t'); if(at(g,x,y-1)!=='#')c.classList.add('cap'); }
     else if(v===ONE)c.classList.add('one');
     else if(v!=='.'){ c.classList.add('p'); c.style.setProperty('--img','var(--img-'+v+')');
-      c.classList.add(MOUNT.has(v)?'flat':'full');
+      c.classList.add(MOUNT.has(v)?'flat':'full'); c.classList.add('k-'+v);
       if(v==='S'&&stairUp(g,x,y)<0)c.classList.add('flip'); }
     if(ex&&x===ex[0]&&y===ex[1])c.classList.add('goal');
     if(opt.sel&&v==='.'&&legal(g,x,y,opt.sel))c.classList.add('ok');
@@ -1035,8 +1076,11 @@ function addUnit(){
   units.push(u); spawned++;
 }
 function killUnit(u,why){
-  u.el.classList.add('gone');
-  const el=u.el; setTimeout(()=>el.remove(),260);
+  const el=u.el;
+  if(why==='win'){ goalBurst(); el.classList.add('gone'); setTimeout(()=>el.remove(),260); }
+  else { el.classList.add('dead');
+    if(CUR)fxParts(Math.max(0,Math.min(W-1,u.x)),Math.max(0,Math.min(H-1,u.y)),false);  // 물릴 때와 같은 잿빛
+    setTimeout(()=>el.remove(),480); }
   units=units.filter(q=>q!==u);
   if(why==='win')rescued++; else deadN++;
   drawHud();
@@ -1049,7 +1093,13 @@ function peekKind(g,u){
 }
 function tickUnit(u){
   if(u.winning){ killUnit(u,'win'); return }        // 골인 연출이 끝났다
+  const d0=u.d;                                     // 돌아서기 전 방향 — 어느 벽을 쳤는지 알려면 필요하다
   const st=stepUnit(PG,u,CUR.e);
+  if(st==='go'){
+    if(u.kind==='step'){ rx(u.x,u.y+1,'S'); rx(u.x,u.y,'S'); }   // 계단을 밟았다
+    if(at(PG,u.x,u.y+1)==='D') rx(u.x,u.y+1,'D');                // 다리를 건넌다
+    if(u.kind==='turn') rx(u.x+d0,u.y,'K');                      // 블록에 부딪혀 돌아섰다
+  }
   if(st==='win'){
     // 솟거나 날아서 골인한 경우, 경유 칸을 그려 보여준 뒤 다음 턴에 지운다
     if(u.via&&u.via.length){ u.poly=u.via.map(c=>[c[0],c[1]]); u.t=0; u.dur=stepDur(u); u.winning=true; return }
@@ -1233,6 +1283,21 @@ function fxParts(x,y,up){
       +'animation-delay:'+((up?250:0)+i*14)+'ms';     // 놓을 땐 바닥에 닿는 순간에 맞춘다
     bd.appendChild(q); setTimeout(()=>q.remove(),(up?900:640)+i*14);
   }
+}
+// 유닛이 설비를 건드렸을 때 그 칸을 흔든다
+function rx(x,y,want){
+  const c=$('board').children[y*W+x];
+  if(!c||!c.classList.contains('k-'+want))return;
+  c.classList.remove('rx'); void c.offsetWidth; c.classList.add('rx');
+  setTimeout(()=>c.classList.remove('rx'),460);
+}
+// 도착한 칸에서 금빛을 터뜨린다
+function goalBurst(){
+  if(!CUR)return;
+  const [x,y]=CUR.e, c=$('board').children[y*W+x];
+  if(c){ c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit');
+    setTimeout(()=>c.classList.remove('hit'),760); }
+  fxParts(x,y,true); setTimeout(()=>fxParts(x,y,true),110);
 }
 // 놓인 칸에 '쿵' 하는 반응을 입힌다
 function lay(cells){
