@@ -127,6 +127,10 @@ button[disabled]{opacity:.35}
 #splashHint{margin-top:26px;font-size:12.5px;color:var(--dim)}
 [hidden]{display:none!important}   /* .row 의 display:flex 가 hidden 을 덮지 않게 */
 /* 손가락이 닿는 것은 44px 이상 */
+.edbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:10px}
+#scEdit .row{flex-wrap:wrap}
+#scEdit .row button,#scEdit .stepper{min-height:44px}
+#scEdit .stepper button{min-width:40px;min-height:40px}
 .topbar .icon,.topbar .mini,.topbar .backbtn{min-height:44px;min-width:44px;white-space:nowrap;flex:none}
 .pt{min-height:46px}   /* 아래 .pt 규칙에서 실제 크기를 정한다 */
 .spd-b,#spdPause{min-height:44px}
@@ -296,6 +300,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <button class="icon ghost" id="edBack">&#8249;</button>
       <div><div class="t">스테이지 편집기</div><div class="sub">지형을 칠하고 검증하세요</div></div>
     </div>
+    <div class="edbody">
     <div class="row" id="tools" style="margin-bottom:6px"></div>
     <div class="row" id="ptools" style="margin-bottom:9px"></div>
     <div class="bwrap" style="flex:none"><div id="board2"></div></div>
@@ -318,6 +323,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     </div>
     <textarea id="code" class="hide"></textarea>
     <div class="row hide" id="codeRow" style="margin-top:8px"><button id="edLoad">불러오기</button></div>
+    </div>
   </section>
 
 </div>
@@ -1339,15 +1345,20 @@ mkBoard($('board'),(x,y)=>tapPlay(x,y));
 mkBoard($('board2'),(x,y,d)=>edTap(x,y,d));
 // 스플래시 — 1.4초 뒤 저절로 넘어가고, 아무 데나 누르면 바로
 let splashDone=false;
+// 스플래시에서 넘어간 직후 잠깐 입력을 막는다.
+//   손가락이 이미 내려오던 중이면 그 탭이 목록의 스테이지로 떨어져 엉뚱한 판이 열린다.
+function guardTaps(ms){ const el=$('scSelect'); el.style.pointerEvents='none';
+  setTimeout(()=>{ el.style.pointerEvents='' },ms) }
 function leaveSplash(){ if(splashDone||screen!=='scTitle')return; splashDone=true;
+  guardTaps(450);
   const nx=nextIdx(); if(nx>=0){ const s2=STAGES[nx]; curCh=s2.ch }
   drawSelect(); go('scSelect');
   setTimeout(()=>{ const c=$('grid').querySelector('.card:not(.lock)');
     const all=[...$('grid').children]; const k=STAGES.filter(q=>q.ch===curCh).findIndex(q=>q.idx===(nx>=0?STAGES[nx].idx:-1));
     const t=k>=0?all[k]:c; if(t&&t.scrollIntoView)t.scrollIntoView({block:'center'}); },40);
 }
-$('scTitle').addEventListener('pointerdown',leaveSplash);
-setTimeout(leaveSplash,1400);
+$('scTitle').addEventListener('pointerup',e=>{ e.preventDefault(); leaveSplash() });
+setTimeout(leaveSplash,1800);
 $('btnEditor').onclick=()=>{ $('gearMenu').hidden=true; EDFROM=null; EDRET='scSelect'; drawTools(); drawGive(); drawEd(); go('scEdit') };
 $('btnEdit').onclick=()=>{ if(!CUR)return;
   if(etimer){etimer();etimer=null}
