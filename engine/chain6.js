@@ -59,6 +59,7 @@ function greedyUsed6(g0,st,ex,give,min,capTried){
 }   // 1이면 위로, -1이면 아래로, 2면 옆으로(오른쪽·같은 높이) 가는 출구를 먼저 본다
 const FIX6={};
 const WHY6={}; const note6=k=>{WHY6[k]=(WHY6[k]||0)+1}; var DBG6=null;
+var STALL6={};   // 몇 번째 조각에서 멈췄나 (조각 수별)
 function trace6(g,st,ex){
   const u={x:st[0],y:st[1],d:1,fall:0,glide:0,jumped:false,jy:0,seen:new Set(),air:0,kind:'walk',via:null,glideLeft:0};
   const pts=[[u.x,u.y]], kinds=['walk'];

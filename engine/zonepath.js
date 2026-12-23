@@ -85,6 +85,8 @@ function blockShort(rows,st,ex,give,wantMin,keep){
 const over=[]; const SAMP={};
 const keep=(k,v)=>{ if(!SAMP[k])SAMP[k]=v };
 const notes={}; const bump=k=>notes[k]=(notes[k]||0)+1;
+const W6={}; const soak=()=>{for(const k in WHY6)W6[k]=(W6[k]||0)+WHY6[k]};
+const endAt={}; const mark=i=>endAt[i]=(endAt[i]||0)+1;
 const nA2={}; const bumpA=k=>nA2[k]=(nA2[k]||0)+1;
 // 함정 길에 성공한 조각 조합을 길이별로 기억해 두고 다음 시도에서 먼저 써본다.
 //   시간의 6할을 먹는 자리라, 통하는 조합을 다시 쓰는 것만으로도 효과가 있을 수 있다.
@@ -128,6 +130,8 @@ for(let t=0;t<TRY;t++){
     GAIN6={want:1,big:+(process.env.BIG||1)};             // 함정 — 앞에서 크게 벌고 뒤에서 못 번다
     SLOPE6=null; ALLEX6=true; DBG6=null;
     const q=chain6(seq.map(i=>REG[i]),sx,sy,k%2===0,false,k%3);
+    soak();
+    if(!q||!q.length){ let far=0; for(const k2 in WHY6){const m=k2.match(/^조각 (\d+)을 못 놓음/); if(m)far=Math.max(far,+m[1])} mark(far||'끝에서') }
     if(q&&q.length){TR=q; keepSeq(nCore,seq); if(pk.reused)reuseWin++}
   }
   ZONE6=null; SLOPE6=null; GAIN6=null;
@@ -218,6 +222,10 @@ console.log('  함정 길을 지음          '+nTrap);
 console.log('  정답 길도 짓고 끝이 겹침 '+nCommon);
 console.log('  탐욕이 더 쓰고 장식 없음 '+ok+'   ← 쓸 수 있는 판');
 console.log('\n정답 길 안쪽:'); Object.entries(nA2).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+k+': '+v+'번'));
+console.log('\n함정 길이 멈춘 자리 (조각 번호):');
+Object.entries(endAt).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+(k==='끝에서'?'조각은 다 놓고 출구에서':(k+'번째 조각'))+': '+v+'번'));
+console.log('\n엔진이 버린 이유 (많은 순 10개):');
+Object.entries(W6).sort((a,b)=>b[1]-a[1]).slice(0,10).forEach(([k,v])=>console.log('  '+k+': '+v));
 console.log('\n막힌 이유:');
 Object.entries(notes).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log('  '+k+': '+v+'번'));
 fs.writeFileSync(ENG+'/data/zonepath.json',JSON.stringify(got));
