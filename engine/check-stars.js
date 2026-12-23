@@ -41,10 +41,8 @@ function greedyPlay(s,g0,capTried){
   return {used:win,undo};
 }
 // 판의 이름으로 구간을 가른다 — 순서를 바꿔도 분류가 안 틀어진다
-const band=(i,s)=>{ const n=(s&&s.name)||'';
-  const m=n.match(/^설비 (\d+)/); if(m)return '설비'+m[1];
-  if(n.startsWith('섞기'))return '섞기';
-  return '학습' };
+const BN={1:'첫걸음',2:'오솔길',3:'갈림길',4:'에움길',5:'먼 길',0:'내 판'};
+const band=(i,s)=>BN[(s&&s.ch)||1]||('장'+s.ch);
 const acc={}; const three=[]; const hard=[];
 STG.forEach((s0,i)=>{
   const s={...s0}, g=GG(s);
