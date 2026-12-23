@@ -659,7 +659,13 @@ function paintBoard(el,g,st,ex,opt){
   }
 }
 function unitEl(el){ return el.lastElementChild }
-function cellPx(el){ const r=el.getBoundingClientRect(); return [r.width/W,r.height/H] }
+// 보드에 테두리가 있어 겉 크기로 나누면 칸이 커진다 — 안쪽(테두리 뺀) 크기로 잰다
+function boardBox(el){ const r=el.getBoundingClientRect(), c=getComputedStyle(el);
+  const l=parseFloat(c.borderLeftWidth)||0, t=parseFloat(c.borderTopWidth)||0;
+  return {l:r.left+l, t:r.top+t,
+    w:r.width-l-(parseFloat(c.borderRightWidth)||0),
+    h:r.height-t-(parseFloat(c.borderBottomWidth)||0)} }
+function cellPx(el){ const b=boardBox(el); return [b.w/W,b.h/H] }
 function placeUnit(el,x,y){
   const [cw,ch]=cellPx(el), u=unitEl(el);
   u.style.display=''; u.style.left='0'; u.style.top='0';
@@ -956,10 +962,10 @@ function startDrag(e,p){
   document.addEventListener('pointercancel',endDrag);
 }
 function cellAt(cx,cy){
-  const b=$('board').getBoundingClientRect();
-  if(cx<b.left||cx>b.right||cy<b.top||cy>b.bottom)return null;
+  const b=boardBox($('board'));
+  if(cx<b.l||cx>b.l+b.w||cy<b.t||cy>b.t+b.h)return null;
   const [cw,ch]=cellPx($('board'));
-  const x=Math.floor((cx-b.left)/cw), y=Math.floor((cy-b.top)/ch);
+  const x=Math.floor((cx-b.l)/cw), y=Math.floor((cy-b.t)/ch);
   if(x<0||x>=W||y<0||y>=H)return null;
   return [x,y];
 }
@@ -976,9 +982,9 @@ function moveDrag(e){
   const ty=e.clientY-drag.lift;
   const c=cellAt(e.clientX,ty);
   if(c){
-    const b=$('board').getBoundingClientRect(), [cw,ch]=cellPx($('board'));
-    drag.el.style.left=(b.left+(c[0]+0.5)*cw)+'px';
-    drag.el.style.top=(b.top+(c[1]+0.5)*ch)+'px';
+    const b=boardBox($('board')), [cw,ch]=cellPx($('board'));
+    drag.el.style.left=(b.l+(c[0]+0.5)*cw)+'px';
+    drag.el.style.top=(b.t+(c[1]+0.5)*ch)+'px';
   } else { drag.el.style.left=e.clientX+'px'; drag.el.style.top=ty+'px'; }
   clearSel();
   drag.cell=null;
