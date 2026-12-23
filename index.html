@@ -70,7 +70,9 @@ button[disabled]{opacity:.35}
 #scTitle .wide{width:100%;max-width:280px;padding:15px}
 
 /* 스테이지 선택 */
-.chips{display:flex;gap:7px;margin-bottom:12px}
+.chips{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chips .chip{flex:0 0 auto;white-space:nowrap}
 .chip{flex:1;padding:10px 0;text-align:center;border-radius:13px;background:var(--panel);
   border:0;font-size:13px;font-weight:750;box-shadow:0 3px 0 var(--line)}
 .chip.on{background:#e3edff;color:var(--acc2);box-shadow:0 3px 0 #b9d0ff}
@@ -111,6 +113,15 @@ button[disabled]{opacity:.35}
   filter:drop-shadow(0 2px 2px rgba(0,60,30,.25))}
 .c.ok{box-shadow:inset 0 0 0 3px rgba(59,123,255,.95),0 0 0 2px rgba(59,123,255,.25);
   border-radius:6px;background:rgba(59,123,255,.18)}
+.gearmenu{position:fixed;right:12px;top:58px;z-index:40;background:#fff;border-radius:14px;
+  box-shadow:0 10px 30px rgba(20,30,60,.18);padding:6px;min-width:168px}
+.gearmenu .gm{display:block;width:100%;text-align:left;padding:11px 13px;border:0;background:none;
+  font:inherit;font-size:13.5px;border-radius:9px;color:var(--ink)}
+.gearmenu .gm:hover{background:#eef3ff}
+.gearmenu .gm.on{color:#2b6cff;font-weight:700}
+.gearmenu .gm.danger{color:#e2456a}
+.gearmenu .gm.close{color:var(--dim);border-top:1px solid #edf1f8;border-radius:0 0 9px 9px}
+#splashHint{margin-top:26px;font-size:12.5px;color:var(--dim)}
 .c.p{position:relative}
 .c.full{background:var(--img) no-repeat center/100% 100%}
 .c.full.flip{transform:scaleX(-1)}   /* 계단이 왼쪽 벽에 기댈 때 */
@@ -202,22 +213,26 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div class="bi"><i class="g1"></i><i class="g2"></i><i class="p"></i><i class="d"></i></div>
     <h1>지형 배치 퍼즐</h1>
     <p>길을 만들어 주면, 알아서 걸어갑니다</p>
-    <button class="pri wide" id="btnStart">시작하기</button>
-    <div style="height:10px"></div>
-    <button class="ghost wide" id="btnEditor" style="font-size:12.5px;color:var(--dim)">스테이지 편집기</button>
+    <div class="hint" id="splashHint">탭하면 바로 넘어갑니다</div>
   </section>
 
   <section id="scSelect">
     <div class="topbar">
-      <button class="icon ghost" id="selBack">&#8249;</button>
       <div><div class="t">스테이지</div><div class="sub" id="selSub"></div></div>
       <div class="sp"></div>
-      <button class="ghost mini" id="btnUnlock">전체 해금</button>
-      <button class="ghost mini" id="btnReset">초기화</button>
+      <button class="icon ghost" id="btnGear" title="설정">&#9881;</button>
     </div>
+    <button class="pri wide" id="btnGo2" style="margin:0 0 12px">이어하기</button>
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
   </section>
+
+  <div id="gearMenu" class="gearmenu" hidden>
+    <button class="gm" id="btnEditor">스테이지 편집기</button>
+    <button class="gm" id="btnUnlock">전체 해금</button>
+    <button class="gm danger" id="btnReset">진행 초기화</button>
+    <button class="gm close" id="btnGearClose">닫기</button>
+  </div>
 
   <section id="scPlay">
     <div class="topbar">
@@ -565,27 +580,38 @@ const CUSTOM_KEY='tp_custom_v1';
 function loadCustom(){ try{ const a=JSON.parse(localStorage.getItem(CUSTOM_KEY)||'[]');
   return Array.isArray(a)?a:[] }catch(e){ return [] } }
 function saveCustom(a){ try{ localStorage.setItem(CUSTOM_KEY,JSON.stringify(a)) }catch(e){} }
+// 판 이름으로 구간을 정한다 — 학습은 1장, '설비 N'은 N장
+const chOf=n=>{ const m=/^설비 (\d+)/.exec(n||''); return m?Math.max(2,Math.min(5,+m[1])):1 };
 let STAGES=[];
 function rebuildStages(){
-  STAGES=BASE_STAGES.concat(loadCustom()).map((s,i)=>({...s,idx:i,g:s.g.map(parseRow)}));
+  const mine=loadCustom().map(s=>({...s,ch:0}));          // 예전 저장분(ch 4)도 0으로
+  STAGES=BASE_STAGES.map(s=>({...s,ch:chOf(s.name)})).concat(mine)
+    .map((s,i)=>({...s,idx:i,g:s.g.map(parseRow)}));
 }
 rebuildStages();
 const CHAPTERS=[
-  {n:1,title:'스테이지',desc:''},
-  {n:4,title:'내 스테이지',desc:'직접 만든 것'}
+  {n:1,title:'학습',desc:''},
+  {n:2,title:'설비 2',desc:''},
+  {n:3,title:'설비 3',desc:''},
+  {n:4,title:'설비 4',desc:''},
+  {n:5,title:'설비 5',desc:''},
+  {n:0,title:'내 판',desc:'직접 만든 것'}
 ];
 let PROG={}, ALLOPEN=false;
 try{ PROG=JSON.parse(localStorage.getItem('tp_prog_v2')||'{}') }catch(e){ PROG={} }
 try{ ALLOPEN=localStorage.getItem('tp_allopen')==='1' }catch(e){ ALLOPEN=false }
 const save=()=>{ try{ localStorage.setItem('tp_prog_v2',JSON.stringify(PROG));
   localStorage.setItem('tp_allopen',ALLOPEN?'1':'0') }catch(e){} };
-const unlocked=i=>{                      // 챕터마다 첫 스테이지는 열려 있다
+const unlocked=i=>{                      // 장이 나뉘어도 해금은 전체 차례대로
   if(ALLOPEN)return true;
   const s=STAGES[i]; if(!s)return false;
-  if(s.ch===4)return true;
-  const list=STAGES.filter(q=>q.ch===s.ch), k=list.indexOf(s);
-  return k===0 || !!PROG[list[k-1].idx];
+  if(s.ch===0)return true;               // 내가 만든 판은 늘 열림
+  return i===0 || !!PROG[STAGES[i-1].idx];
 };
+// 아직 못 깬 판 중 가장 앞 — '이어하기'가 가리키는 곳
+const nextIdx=()=>{ for(let i=0;i<STAGES.length;i++){
+    const s=STAGES[i]; if(s.ch===0)continue;
+    if(unlocked(i)&&!PROG[s.idx])return i } return -1 };
 
 // ================= 화면 전환 =================
 const $=id=>document.getElementById(id);
@@ -731,7 +757,15 @@ function drawSelect(){
     b.onclick=()=>{curCh=c.n; drawSelect()};
     ch.appendChild(b);
   }
-  $('btnUnlock').className='ghost mini'+(ALLOPEN?' on':'');
+  $('btnUnlock').className='gm'+(ALLOPEN?' on':'');
+  const nx=nextIdx();
+  const gb=$('btnGo2');
+  if(nx<0){ gb.textContent='모두 깼습니다'; gb.disabled=true }
+  else{ const s2=STAGES[nx], no=STAGES.filter(q=>q.ch===s2.ch).indexOf(s2)+1;
+    const cp=CHAPTERS.find(c=>c.n===s2.ch);
+    gb.disabled=false;
+    gb.textContent=(PROG[STAGES[0].idx]?'이어하기 · ':'시작하기 · ')+(cp?cp.title+' ':'')+no+'판';
+    gb.onclick=()=>openStage(nx); }
   const total=STAGES.filter(s=>PROG[s.idx]).length;
   const st=STAGES.reduce((a,s)=>a+(PROG[s.idx]||0),0);
   $('selSub').textContent=total+' / '+STAGES.length+' 클리어 · 별 '+st;
@@ -1278,8 +1312,18 @@ function decode(t){
 // ================= 배선 =================
 mkBoard($('board'),(x,y)=>tapPlay(x,y));
 mkBoard($('board2'),(x,y,d)=>edTap(x,y,d));
-$('btnStart').onclick=()=>{ drawSelect(); go('scSelect') };
-$('btnEditor').onclick=()=>{ EDFROM=null; EDRET='scTitle'; drawTools(); drawGive(); drawEd(); go('scEdit') };
+// 스플래시 — 1.4초 뒤 저절로 넘어가고, 아무 데나 누르면 바로
+let splashDone=false;
+function leaveSplash(){ if(splashDone||screen!=='scTitle')return; splashDone=true;
+  const nx=nextIdx(); if(nx>=0){ const s2=STAGES[nx]; curCh=s2.ch }
+  drawSelect(); go('scSelect');
+  setTimeout(()=>{ const c=$('grid').querySelector('.card:not(.lock)');
+    const all=[...$('grid').children]; const k=STAGES.filter(q=>q.ch===curCh).findIndex(q=>q.idx===(nx>=0?STAGES[nx].idx:-1));
+    const t=k>=0?all[k]:c; if(t&&t.scrollIntoView)t.scrollIntoView({block:'center'}); },40);
+}
+$('scTitle').addEventListener('pointerdown',leaveSplash);
+setTimeout(leaveSplash,1400);
+$('btnEditor').onclick=()=>{ $('gearMenu').hidden=true; EDFROM=null; EDRET='scSelect'; drawTools(); drawGive(); drawEd(); go('scEdit') };
 $('btnEdit').onclick=()=>{ if(!CUR)return;
   if(etimer){etimer();etimer=null}
   G=CUR.g.map(r=>r.slice()); ST=CUR.s.slice(); EX=CUR.e.slice();
@@ -1288,10 +1332,12 @@ $('btnEdit').onclick=()=>{ if(!CUR)return;
   drawTools(); drawGive(); drawEd(); go('scEdit');
   esay('"'+CUR.name+'"을 불러왔습니다. 고친 뒤 저장하면 새 스테이지가 됩니다.');
 };
-$('selBack').onclick=()=>go('scTitle');
+
+$('btnGear').onclick=()=>{ $('gearMenu').hidden=!$('gearMenu').hidden };
+$('btnGearClose').onclick=()=>{ $('gearMenu').hidden=true };
 $('btnUnlock').onclick=()=>{ ALLOPEN=!ALLOPEN; save(); drawSelect();
   $('selSub').textContent += ALLOPEN?'  ·  전체 해금됨':'' };
-$('btnReset').onclick=()=>{ PROG={}; ALLOPEN=false; save(); drawSelect(); };
+$('btnReset').onclick=()=>{ if(!confirm('진행을 모두 지울까요?'))return; PROG={}; ALLOPEN=false; save(); drawSelect(); $('gearMenu').hidden=true; };
 $('playBack').onclick=toList;
 $('btnUndoAll').onclick=()=>{ if(playing||ended)return; openStage(CUR.idx); };   // 판을 처음 상태로
 function toList(){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false; ended=false;
@@ -1339,7 +1385,7 @@ function edAddStage(){
       const over=PK.filter(p=>(cnt[p]||0)>(GIVE[p]||0));
       if(over.length){ esay('지급이 모자랍니다: '+over.map(p=>PART[p].n+' '+cnt[p]+'개').join(', '),'bad'); return }
       const list=loadCustom();
-      list.push({ch:4,name:(EDFROM?EDFROM+' 수정':'내 '+(list.length+1)),
+      list.push({ch:0,name:(EDFROM?EDFROM+' 수정':'내 '+(list.length+1)),
         g:T0.map(r=>r.map(c=>C1[c]||c).join('')),s:ST.slice(),e:EX.slice(),
         give:Object.fromEntries(Object.entries(GIVE).filter(([,v])=>v>0)),min:s.m});
       saveCustom(list); rebuildStages();
