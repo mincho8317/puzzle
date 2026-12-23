@@ -147,7 +147,7 @@ for(let t=0;t<TRY;t++){
     ZONE6={...box,want:0}; SLOPE6=null; AIMEND6=null; ALLEX6=false; DBG6=null;
     let head={g:tr.g,pieces:[],cur:[sx,sy]};
     if(nA>1){                                   // 앞부분 — 처음엔 헛걸음 같게
-      GAIN6={want:-1,big:BIGV};
+      GAIN6=process.env.NOTRAP?null:{want:-1,big:BIGV};
       const seq=[]; for(let i=0;i<nA-1;i++)seq.push(one());
       const pre=chain6(seq.map(i=>REG[i]),sx,sy,false,false,k%3,head);
       if(!pre){bumpA('앞부분을 못 지음');continue}
