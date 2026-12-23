@@ -6,7 +6,7 @@
 <title>지형 배치 퍼즐</title>
 <style>
 :root{
-  --bg:#eef4ff; --panel:#ffffff; --line:#d7e1f5; --ink:#27314a; --dim:#75829f;
+  --bg:#eef4ff; --panel:#ffffff; --line:#d7e1f5; --ink:#27314a; --dim:#5b6887;
   --acc:#3b7bff; --acc2:#2a5fd8; --gold:#ffb703;
   --sky1:#c3e6ff; --sky2:#edf7ff;
   --earth1:#b5825a; --earth2:#8d6040; --grass1:#86df63; --grass2:#4fb63c;
@@ -122,6 +122,11 @@ button[disabled]{opacity:.35}
 .gearmenu .gm.danger{color:#e2456a}
 .gearmenu .gm.close{color:var(--dim);border-top:1px solid #edf1f8;border-radius:0 0 9px 9px}
 #splashHint{margin-top:26px;font-size:12.5px;color:var(--dim)}
+[hidden]{display:none!important}   /* .row 의 display:flex 가 hidden 을 덮지 않게 */
+/* 손가락이 닿는 것은 44px 이상 */
+.topbar .icon,.topbar .mini,.topbar .backbtn{min-height:44px;min-width:44px}
+.pt{min-height:46px}
+.spd-b,#spdPause{min-height:44px}
 .c.p{position:relative}
 .c.full{background:var(--img) no-repeat center/100% 100%}
 .c.full.flip{transform:scaleX(-1)}   /* 계단이 왼쪽 벽에 기댈 때 */
@@ -163,7 +168,7 @@ button[disabled]{opacity:.35}
 .c.slot{box-shadow:inset 0 0 0 2px rgba(59,123,255,.3);border-radius:6px}
 .c.pv::before{content:"";position:absolute;inset:-5%;opacity:.5;z-index:1;
   background:var(--pvimg) no-repeat center bottom/contain}
-.hud{display:flex;align-items:center;gap:8px;margin:9px 0 7px;flex:none;font-size:12px;color:var(--dim)}
+.hud{display:flex;align-items:center;gap:14px;margin:9px 0 7px;flex:none;font-size:12px;color:var(--dim)}
 .hud b{color:var(--ink)}
 .tray{display:flex;flex-wrap:wrap;gap:7px;flex:none}
 .pt{border:0;background:var(--panel);border-radius:13px;box-shadow:0 3px 0 var(--line);
@@ -243,10 +248,10 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <button class="icon ghost" id="btnUndoAll">&#8635;</button>
     </div>
     <div class="bwrap"><div id="board"></div></div>
-    <div class="hud"><span>설비 <b id="pRescue">0 / 0</b></span><span>사망 <b id="pDead">0</b></span><span>설비 <b id="pUsed">0</b></span><span class="sp"></span><span id="pStars"></span></div>
+    <div class="hud"><span>놓음 <b id="pRescue">0 / 0</b></span><span>망치 <b id="pUsed">2</b></span><span>떨어짐 <b id="pDead">0</b></span><span class="sp"></span><span id="pStars"></span></div>
     <div class="tray" id="tray"></div>
     <div id="msg"></div>
-    <div class="row" id="spdRow" style="margin-top:8px;flex:none;gap:6px">
+    <div class="row" id="spdRow" style="margin-top:8px;flex:none;gap:6px" hidden>
       <button class="ghost mini" id="spdPause" style="flex:1">&#10073;&#10073; 멈춤</button>
       <button class="ghost mini spd-b" data-s="0.5" style="flex:1">0.5&times;</button>
       <button class="ghost mini spd-b on" data-s="1" style="flex:1">1&times;</button>
@@ -873,7 +878,7 @@ function tickUnit(u){
   u.t=0; u.dur=stepDur(u);
 }
 function drawHud(){
-  $('pUsed').textContent=used.length;
+  $('pUsed').textContent=hammer;
   $('pRescue').textContent=used.length+' / '+(CUR?CUR.min:0);
   $('pDead').textContent=deadN;
   const st=CUR?Math.max(0,3-Math.max(0,used.length-CUR.min)):3;
@@ -889,7 +894,7 @@ function openStage(i){
   setSpeed(1);
   $('pName').textContent=(STAGES.filter(q=>q.ch===CUR.ch).indexOf(CUR)+1)+'.  '+CUR.name;
   $('pGoal').textContent='설비 '+CUR.min+'개로 도착시키기';
-  $('btnGo').disabled=false; $('btnGo').textContent='시작';
+  $('btnGo').disabled=false; $('btnGo').textContent='시작'; $('spdRow').hidden=true;
   drawPlay(); drawHud(); say('설비를 끌어다 놓고 시작을 누르세요.');
   go('scPlay');
 }
@@ -1028,7 +1033,7 @@ function tapPlay(x,y){
 // ── 실시간 루프
 function startRun(){
   if(playing)return;
-  playing=true; $('btnGo').disabled=true; $('btnGo').textContent='진행 중';
+  playing=true; $('spdRow').hidden=false; $('btnGo').disabled=true; $('btnGo').textContent='진행 중';
   if(TRAIL.length>1)PREV=TRAIL;                      // 지난 시도와 견줘 볼 수 있게
   TRAIL=[]; ENDWHY=''; ENDAT=null; drawTrail(true);
   say('진행 중에는 설비를 바꿀 수 없습니다.');
