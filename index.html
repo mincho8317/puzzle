@@ -70,9 +70,11 @@ button[disabled]{opacity:.35}
 #scTitle .wide{width:100%;max-width:280px;padding:15px}
 
 /* 스테이지 선택 */
+.stickbar{position:sticky;bottom:0;flex:none;padding:10px 0 2px;
+  background:linear-gradient(to top,var(--bg) 72%,rgba(238,244,255,0))}
 .chips{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
-.chips .chip{flex:0 0 auto;white-space:nowrap}
+.chips .chip{flex:0 0 auto;white-space:nowrap;min-width:92px;padding:11px 16px;font-size:14px}
 .chip{flex:1;padding:10px 0;text-align:center;border-radius:13px;background:var(--panel);
   border:0;font-size:13px;font-weight:750;box-shadow:0 3px 0 var(--line)}
 .chip.on{background:#e3edff;color:var(--acc2);box-shadow:0 3px 0 #b9d0ff}
@@ -170,6 +172,8 @@ button[disabled]{opacity:.35}
   background:var(--pvimg) no-repeat center bottom/contain}
 .hud{display:flex;align-items:center;gap:14px;margin:9px 0 7px;flex:none;font-size:12px;color:var(--dim)}
 .hud b{color:var(--ink)}
+.trayslot{flex:none;min-height:46px;display:flex;align-items:center}
+.trayslot>*{width:100%}
 .tray{display:flex;flex-wrap:wrap;gap:7px;flex:none}
 .pt{border:0;background:var(--panel);border-radius:13px;box-shadow:0 3px 0 var(--line);
   padding:7px 11px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:750;touch-action:none}
@@ -227,9 +231,9 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <div class="sp"></div>
       <button class="icon ghost" id="btnGear" title="설정">&#9881;</button>
     </div>
-    <button class="pri wide" id="btnGo2" style="margin:0 0 12px">이어하기</button>
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
+    <div class="stickbar"><button class="pri wide" id="btnGo2" style="width:100%;padding:15px 0">이어하기</button></div>
   </section>
 
   <div id="gearMenu" class="gearmenu" hidden>
@@ -249,14 +253,16 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     </div>
     <div class="bwrap"><div id="board"></div></div>
     <div class="hud"><span>놓음 <b id="pRescue">0 / 0</b></span><span>망치 <b id="pUsed">2</b></span><span>떨어짐 <b id="pDead">0</b></span><span class="sp"></span><span id="pStars"></span></div>
-    <div class="tray" id="tray"></div>
-    <div id="msg"></div>
-    <div class="row" id="spdRow" style="margin-top:8px;flex:none;gap:6px" hidden>
+    <div class="trayslot">
+      <div class="tray" id="tray"></div>
+      <div class="row" id="spdRow" style="flex:none;gap:6px" hidden>
       <button class="ghost mini" id="spdPause" style="flex:1">&#10073;&#10073; 멈춤</button>
       <button class="ghost mini spd-b" data-s="0.5" style="flex:1">0.5&times;</button>
       <button class="ghost mini spd-b on" data-s="1" style="flex:1">1&times;</button>
       <button class="ghost mini spd-b" data-s="2" style="flex:1">2&times;</button>
+      </div>
     </div>
+    <div id="msg"></div>
     <div class="row" style="margin-top:10px;flex:none">
       <button class="pri" id="btnGo" style="flex:2;padding:14px 0">시작</button>
       <button id="btnRetry" style="flex:1;padding:14px 0">다시</button>
@@ -595,11 +601,11 @@ function rebuildStages(){
 }
 rebuildStages();
 const CHAPTERS=[
-  {n:1,title:'학습',desc:''},
-  {n:2,title:'설비 2',desc:''},
-  {n:3,title:'설비 3',desc:''},
-  {n:4,title:'설비 4',desc:''},
-  {n:5,title:'설비 5',desc:''},
+  {n:1,title:'첫걸음',desc:''},
+  {n:2,title:'오솔길',desc:''},
+  {n:3,title:'갈림길',desc:''},
+  {n:4,title:'에움길',desc:''},
+  {n:5,title:'먼 길',desc:''},
   {n:0,title:'내 판',desc:'직접 만든 것'}
 ];
 let PROG={}, ALLOPEN=false;
@@ -894,7 +900,7 @@ function openStage(i){
   setSpeed(1);
   $('pName').textContent=(STAGES.filter(q=>q.ch===CUR.ch).indexOf(CUR)+1)+'.  '+CUR.name;
   $('pGoal').textContent='설비 '+CUR.min+'개로 도착시키기';
-  $('btnGo').disabled=false; $('btnGo').textContent='시작'; $('spdRow').hidden=true;
+  $('btnGo').disabled=false; $('btnGo').textContent='시작'; $('spdRow').hidden=true; $('tray').hidden=false;
   drawPlay(); drawHud(); say('설비를 끌어다 놓고 시작을 누르세요.');
   go('scPlay');
 }
@@ -1033,7 +1039,7 @@ function tapPlay(x,y){
 // ── 실시간 루프
 function startRun(){
   if(playing)return;
-  playing=true; $('spdRow').hidden=false; $('btnGo').disabled=true; $('btnGo').textContent='진행 중';
+  playing=true; $('spdRow').hidden=false; $('tray').hidden=true; $('btnGo').disabled=true; $('btnGo').textContent='진행 중';
   if(TRAIL.length>1)PREV=TRAIL;                      // 지난 시도와 견줘 볼 수 있게
   TRAIL=[]; ENDWHY=''; ENDAT=null; drawTrail(true);
   say('진행 중에는 설비를 바꿀 수 없습니다.');
