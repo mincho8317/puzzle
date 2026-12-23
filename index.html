@@ -164,8 +164,7 @@ button[disabled]{opacity:.35}
 .bwrap{flex:1;min-height:0;display:grid;place-items:center}
 .bclip{width:100%;line-height:0;border-radius:18px}
 .bclip.zoom{overflow:hidden}   /* 확대할 때만 판 크기로 잘라낸다 */
-#board.zoom{transform:scale(var(--z,1));transform-origin:var(--zx,50%) var(--zy,50%);
-  transition:transform .6s cubic-bezier(.32,.78,.3,1);will-change:transform}
+#board.zoom{transform-origin:0 0;will-change:transform}   /* 자리와 배율은 카메라가 직접 넣는다 */
 #board{width:100%;height:auto;max-width:100%;max-height:100%}
 #scEdit .bwrap{width:100%}
 #board2{width:100%;height:auto}
@@ -1180,7 +1179,7 @@ function drawHud(){
   $('pStars').innerHTML='<span style="color:var(--gold)">'+'★'.repeat(st)+'</span><span style="color:#2b3245">'+'★'.repeat(3-st)+'</span>';
 }
 function openStage(i){
-  endZoom();                      // 판을 옮기면 당겨 둔 화면을 되돌린다
+  camEnd(true);                   // 판을 옮기면 당겨 둔 화면을 곧바로 되돌린다
   const same=CUR&&CUR.idx===i;   // 같은 판을 다시 열면 지난 자취를 남겨 견줘 보게 한다
   CUR=STAGES[i]; PG=CUR.g.map(r=>r.slice()); setBlocked(CUR.s,CUR.e);
   inv={...CUR.give}; used=[]; hammer=HAMMER_MAX; units.forEach(u=>u.el.remove()); units=[];
@@ -1440,35 +1439,52 @@ function startRun(){
   if(TRAIL.length>1)PREV=TRAIL;                      // 지난 시도와 견줘 볼 수 있게
   TRAIL=[]; ENDWHY=''; ENDAT=null; drawTrail(true);
   say('진행 중에는 설비를 바꿀 수 없습니다.');
+  camStart();
   lastT=performance.now(); spawnAcc=SPAWN_MS; raf=requestAnimationFrame(loop);
-  introZoom();
 }
-// 시작하면 태어나는 자리로 한 번 당겼다가 판 전체로 물러난다
-let intro=false, introT=[];
-function introZoom(){
-  introT.forEach(clearTimeout); introT=[];
-  const bd=$('board'), bw=bd.parentElement, sp=spawnPos();
-  bw.classList.add('zoom'); bd.classList.add('zoom');
-  bd.style.transition='none';
-  bd.style.setProperty('--zx',((sp[0]+0.5)/W*100)+'%');
-  bd.style.setProperty('--zy',((sp[1]+0.5)/H*100)+'%');
-  bd.style.setProperty('--z','2.5');
-  intro=true;
-  requestAnimationFrame(()=>{
-    bd.style.transition='';                       // 여기서부터 되돌아가는 길만 부드럽게
-    introT.push(setTimeout(()=>{
-      bd.style.setProperty('--z','1'); intro=false;   // 물러나는 동안 유닛은 이미 걷는다
-      introT.push(setTimeout(()=>{ endZoom() },620));
-    },440));
-  });
+// 카메라 — 시작하면 당겨서 유닛을 복판에 두고 끝까지 따라간다
+const CAMZ=2.2;                   // 따라다닐 때 배율
+let intro=false, cam=false, camT=[];
+function camStart(){
+  camT.forEach(clearTimeout); camT=[];
+  const bd=$('board'); bd.parentElement.classList.add('zoom'); bd.classList.add('zoom');
+  const sp=spawnPos(), [cw,ch]=cellPx(bd);
+  bd.style.transition='transform .42s cubic-bezier(.3,.8,.3,1)';
+  cam=true; intro=true; camHold=false;        // 당기는 동안에는 시간을 멈춰 둔다
+  camAt((sp[0]+0.5)*cw,(sp[1]+0.5)*ch);
+  camT.push(setTimeout(()=>{ bd.style.transition='none'; intro=false },430));
 }
-function endZoom(){
-  introT.forEach(clearTimeout); introT=[]; intro=false;
-  const bd=$('board'); if(!bd)return;
-  bd.parentElement.classList.remove('zoom'); bd.classList.remove('zoom');
-  bd.style.transition='none'; bd.style.removeProperty('--z');
-  bd.style.removeProperty('--zx'); bd.style.removeProperty('--zy');
+// 칸 안쪽 좌표(px)를 화면 복판에 둔다. 판 끝에서는 바깥이 보이지 않게 붙인다
+function camAt(px,py){
+  const bd=$('board'); if(!cam||camHold||!bd.classList.contains('zoom'))return;
+  const c=getComputedStyle(bd);
+  const bl=parseFloat(c.borderLeftWidth)||0, bt=parseFloat(c.borderTopWidth)||0;
+  const Wb=bd.offsetWidth, Hb=bd.offsetHeight, z=CAMZ;
+  let tx=Wb/2-(px+bl)*z, ty=Hb/2-(py+bt)*z;
+  tx=Math.min(0,Math.max(Wb*(1-z),tx)); ty=Math.min(0,Math.max(Hb*(1-z),ty));
+  bd.style.transform='translate('+tx.toFixed(2)+'px,'+ty.toFixed(2)+'px) scale('+z+')';
 }
+// 멈추면 판 전체를 보여준다 — 다섯 칸 남짓만 보여서는 길을 읽을 수 없다
+let camHold=false;
+function camWide(on){
+  if(!cam)return; const bd=$('board');
+  camHold=on; bd.style.transition='transform .42s cubic-bezier(.3,.8,.3,1)';
+  if(on)bd.style.transform='translate(0px,0px) scale(1)';
+  else camT.push(setTimeout(()=>{ bd.style.transition='none' },430));
+}
+// 끝나면 판 전체로 물러난다 (now=true 면 곧바로 되돌린다)
+function camEnd(now){
+  camT.forEach(clearTimeout); camT=[]; cam=false; intro=false; camHold=false;
+  const bd=$('board'); if(!bd||!bd.classList.contains('zoom'))return;
+  const wrap=bd.parentElement;
+  const strip=()=>{ wrap.classList.remove('zoom'); bd.classList.remove('zoom');
+    bd.style.transition='none'; bd.style.transform='' };
+  if(now){ strip(); return }
+  bd.style.transition='transform .5s cubic-bezier(.3,.8,.3,1)';
+  bd.style.transform='translate(0px,0px) scale(1)';
+  camT.push(setTimeout(strip,520));
+}
+
 function loop(now){
   const dt=Math.min(60,now-lastT)*((paused||intro)?0:SPEED); lastT=now;
   if(spawned<MAX_SPAWN){ spawnAcc+=dt; while(spawnAcc>=SPAWN_MS&&spawned<MAX_SPAWN){ spawnAcc-=SPAWN_MS; addUnit() } }
@@ -1506,6 +1522,7 @@ function loop(now){
     const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
     u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
     u.el.style.transform='translate('+x+'px,'+y+'px) scale('+(sx*(face<0?-1:1))+','+sy+')';
+    if(u===units[0])camAt(x+cw*0.29, y+ch*0.37);     // 카메라는 맨 앞 유닛을 복판에 둔다
   }
   drawTrail();
   if(rescued>=NEED){ finish(true); return }
@@ -1514,7 +1531,7 @@ function loop(now){
 }
 function finish(ok){
   ended=true; playing=false; if(raf){cancelAnimationFrame(raf);raf=0}
-  endZoom();
+  camEnd();
   const extra=used.length-CUR.min;
   const st=ok?(extra<=0?3:(extra===1?2:1)):0;
   if(ok){
@@ -1824,7 +1841,8 @@ $('btnGo').onclick=startRun; $('btnRetry').onclick=()=>openStage(CUR.idx);
 [...document.querySelectorAll('.spd-b')].forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
 $('spdPause').onclick=()=>{ paused=!paused;
   $('spdPause').className='ghost mini'+(paused?' on':'');
-  $('spdPause').innerHTML=paused?'▶ 이어서':'❙❙ 멈춤'; };
+  $('spdPause').innerHTML=paused?'▶ 이어서':'❙❙ 멈춤';
+  camWide(paused); };                       // 멈추면 판 전체, 이어가면 다시 따라간다
 $('btnList').onclick=toList;
 $('cList').onclick=()=>{ drawSelect(); go('scSelect') };
 $('cRetry').onclick=()=>openStage(CUR.idx);
