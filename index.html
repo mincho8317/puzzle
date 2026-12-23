@@ -48,6 +48,7 @@ button[disabled]{opacity:.35}
 .topbar .t,.topbar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .t{font-size:15px;font-weight:700;letter-spacing:-.2px}
 .topbar .sub{font-size:11.5px;color:var(--dim)}
+/* 판 이름이 길어도 두 줄이 되지 않게 — 줄이 늘면 보드가 밀린다 */
 .icon{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:11px;font-size:17px}
 .mini{padding:7px 9px;font-size:11.5px;border-radius:9px;color:var(--dim)}
 .mini.on{color:var(--ink);border-color:var(--acc);background:#1b2440}
@@ -126,8 +127,8 @@ button[disabled]{opacity:.35}
 #splashHint{margin-top:26px;font-size:12.5px;color:var(--dim)}
 [hidden]{display:none!important}   /* .row 의 display:flex 가 hidden 을 덮지 않게 */
 /* 손가락이 닿는 것은 44px 이상 */
-.topbar .icon,.topbar .mini,.topbar .backbtn{min-height:44px;min-width:44px}
-.pt{min-height:46px}
+.topbar .icon,.topbar .mini,.topbar .backbtn{min-height:44px;min-width:44px;white-space:nowrap;flex:none}
+.pt{min-height:46px}   /* 아래 .pt 규칙에서 실제 크기를 정한다 */
 .spd-b,#spdPause{min-height:44px}
 .c.p{position:relative}
 .c.full{background:var(--img) no-repeat center/100% 100%}
@@ -172,14 +173,19 @@ button[disabled]{opacity:.35}
   background:var(--pvimg) no-repeat center bottom/contain}
 .hud{display:flex;align-items:center;gap:14px;margin:9px 0 7px;flex:none;font-size:12px;color:var(--dim)}
 .hud b{color:var(--ink)}
-.trayslot{flex:none;min-height:46px;display:flex;align-items:center}
-.trayslot>*{width:100%}
-.tray{display:flex;flex-wrap:wrap;gap:7px;flex:none}
-.pt{border:0;background:var(--panel);border-radius:13px;box-shadow:0 3px 0 var(--line);
-  padding:7px 11px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:750;touch-action:none}
+.trayslot{flex:none;height:86px;display:flex;align-items:center;overflow:hidden}
+.trayslot>*{width:100%;height:100%}
+.tray{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;flex:none;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;padding-bottom:2px}
+.tray::-webkit-scrollbar{display:none}
+.tray .pt{flex:0 0 auto}
+.pt{border:0;background:var(--panel);border-radius:15px;box-shadow:0 3px 0 var(--line);
+  width:74px;height:78px;padding:7px 4px 6px;display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;gap:1px;font-size:11.5px;font-weight:750;touch-action:none;line-height:1.15}
 .pt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-.pt .sw{width:24px;height:24px;background-repeat:no-repeat;background-position:center;background-size:contain}
-.pt .n{color:var(--dim);font-variant-numeric:tabular-nums}
+.pt .sw{width:32px;height:32px;background-repeat:no-repeat;background-position:center;background-size:contain;flex:none}
+.pt .nm{flex:1;display:flex;align-items:center;text-align:center;word-break:keep-all}
+.pt .n{color:#2b6cff;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;flex:none}
 .pt.sel{background:#e3edff;box-shadow:0 3px 0 #b9d0ff}
 .pt.out{opacity:.3}
 #msg{font-size:12.5px;color:var(--dim);min-height:17px;margin-top:7px;flex:none}
@@ -920,7 +926,8 @@ function drawPlay(){
     const d=document.createElement('div');
     d.className='pt'+(inv[p]<=0?' out':'');
     d.dataset.p=p;
-    d.innerHTML='<span class="sw" style="background-image:var(--img-'+p+')"></span>'+PART[p].n+'<span class="n">'+inv[p]+'</span>';
+    d.innerHTML='<span class="sw" style="background-image:var(--img-'+p+')"></span>'+
+      '<span class="nm">'+PART[p].n+'</span><span class="n">&times;'+inv[p]+'</span>';
     d.addEventListener('pointerdown',e=>startDrag(e,p));
     tr.appendChild(d);
   }
@@ -929,7 +936,8 @@ function drawPlay(){
     const dead=hammer<=0||!used.length;
     d.className='pt ham'+(dead?' out':'');
     d.dataset.p='HAM';
-    d.innerHTML='<span class="sw" style="background-image:var(--img-HAM)"></span>망치<span class="n">'+hammer+'</span>';
+    d.innerHTML='<span class="sw" style="background-image:var(--img-HAM)"></span>'+
+      '<span class="nm">망치</span><span class="n">&times;'+hammer+'</span>';
     d.addEventListener('pointerdown',e=>startDrag(e,'HAM'));
     tr.appendChild(d);
   }
