@@ -1443,7 +1443,7 @@ function startRun(){
   lastT=performance.now(); spawnAcc=SPAWN_MS; raf=requestAnimationFrame(loop);
 }
 // 카메라 — 시작하면 당겨서 유닛을 복판에 두고 끝까지 따라간다
-const CAMZ=2.2;                   // 따라다닐 때 배율
+const CAMZ=1.7;                   // 따라다닐 때 배율 — 일곱 칸쯤 보인다
 let intro=false, cam=false, camT=[];
 function camStart(){
   camT.forEach(clearTimeout); camT=[];
