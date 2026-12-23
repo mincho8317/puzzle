@@ -111,6 +111,29 @@ button[disabled]{opacity:.35}
 .chip small{display:block;font-size:10px;color:var(--dim);font-weight:500;margin-top:2px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;overflow-y:auto;flex:1;align-content:start;
   padding-bottom:6px;-webkit-overflow-scrolling:touch}
+
+/* ── 길 맵 : 장마다 구불구불한 길 하나, 마디가 판 ───────────────── */
+.map{position:relative;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 10px}
+.mapin{position:relative;width:100%}
+.map .road{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+.map .road .base{fill:none;stroke:#dfe8f8;stroke-width:17;stroke-linecap:round;stroke-linejoin:round}
+.map .road .dash{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;
+  stroke-dasharray:9 11;stroke-linejoin:round}
+.map .road .donepart{fill:none;stroke:#bcd6ff;stroke-width:17;stroke-linecap:round;stroke-linejoin:round}
+.node{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+  border:0;padding:0;background:var(--panel);box-shadow:0 4px 0 var(--line),0 6px 14px rgba(40,70,140,.14);
+  font-size:17px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:center;
+  touch-action:manipulation}
+.node:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.node.lock{background:#e7edf9;color:#a9b6cf;box-shadow:0 3px 0 #d3dcef}
+.node.done{background:#eaf4ff;color:var(--acc2);box-shadow:0 4px 0 #a9ccff,0 6px 14px rgba(40,110,220,.18)}
+.node.now{background:var(--acc);color:#fff;box-shadow:0 4px 0 var(--acc2),0 0 0 6px rgba(59,123,255,.18)}
+.node .st{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);
+  font-size:11px;letter-spacing:.5px;color:#ccd7ea;white-space:nowrap;line-height:1}
+.node .st b{color:var(--gold);font-weight:700}
+.node .nm{position:absolute;top:-21px;left:50%;transform:translateX(-50%);
+  font-size:10.5px;color:var(--dim);white-space:nowrap;font-weight:600;max-width:168px;
+  overflow:hidden;text-overflow:ellipsis}
 .card{background:var(--panel);border:0;border-radius:16px;padding:12px;
   display:flex;flex-direction:column;gap:5px;min-height:92px;text-align:left;
   box-shadow:0 3px 0 var(--line),0 5px 12px rgba(40,70,140,.1)}
@@ -277,7 +300,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <button class="icon ghost" id="btnGear" title="설정">&#9881;</button>
     </div>
     <div class="chips" id="chips"></div>
-    <div class="grid" id="grid"></div>
+    <div class="map" id="grid"></div>
     <div class="stickbar"><button class="pri wide" id="btnGo2" style="width:100%;padding:15px 0">이어하기</button></div>
   </section>
 
@@ -670,7 +693,7 @@ const unlocked=i=>{                      // 장이 나뉘어도 해금은 전체
   return i===0 || !!PROG[STAGES[i-1].idx];
 };
 // 아직 못 깬 판 중 가장 앞 — '이어하기'가 가리키는 곳
-const nextIdx=()=>{ for(let i=0;i<STAGES.length;i++){
+const nxIdx=()=>{ for(let i=0;i<STAGES.length;i++){
     const s=STAGES[i]; if(s.ch===0)continue;
     if(unlocked(i)&&!PROG[s.idx])return i } return -1 };
 
@@ -821,11 +844,11 @@ function drawSelect(){
     const b=document.createElement('button');
     b.className='chip'+(curCh===c.n?' on':'');
     b.innerHTML=c.title+'<small>'+done+'/'+list.length+'</small>';
-    b.onclick=()=>{curCh=c.n; drawSelect()};
+    b.onclick=()=>{curCh=c.n; drawSelect(); scrollToNow()};
     ch.appendChild(b);
   }
   $('btnUnlock').className='gm'+(ALLOPEN?' on':'');
-  const nx=nextIdx();
+  const nx=nxIdx();
   const gb=$('btnGo2');
   if(nx<0){ gb.textContent='모두 깼습니다'; gb.disabled=true }
   else{ const s2=STAGES[nx], no=STAGES.filter(q=>q.ch===s2.ch).indexOf(s2)+1;
@@ -836,16 +859,31 @@ function drawSelect(){
   const total=STAGES.filter(s=>PROG[s.idx]).length;
   const st=STAGES.reduce((a,s)=>a+(PROG[s.idx]||0),0);
   $('selSub').textContent=total+' / '+STAGES.length+' 클리어 · 별 '+st;
+  // ── 길 맵 : 마디를 좌우로 흔들며 아래로 내려간다
   const gr=$('grid'); gr.innerHTML='';
-  STAGES.filter(s=>s.ch===curCh).forEach(s=>{
+  const list=STAGES.filter(q=>q.ch===curCh);
+  const GAPY=122, TOP=58, MIDX=50, AMP=28;       // 세로 간격 · 첫 마디 · 좌우 흔들 폭(%)
+  const H2=TOP+GAPY*Math.max(0,list.length-1)+78;
+  const px=i=>MIDX+AMP*Math.sin(i*0.9);          // 22% ~ 78% 안에서만 흔든다
+  const py=i=>TOP+GAPY*i;
+  let d='';
+  list.forEach((s,i)=>{ d+=(i?' L':'M')+px(i).toFixed(2)+','+py(i) });
+  // 높이는 안쪽 칸에 준다 — 스크롤 통에 주면 통이 늘어나 화면을 밀어낸다
+  gr.innerHTML='<div class="mapin" style="height:'+H2+'px">'+
+    '<svg class="road" height="'+H2+'" viewBox="0 0 100 '+H2+'" preserveAspectRatio="none">'+
+    '<path class="base" d="'+d+'" vector-effect="non-scaling-stroke"/>'+
+    '<path class="dash" d="'+d+'" vector-effect="non-scaling-stroke"/></svg></div>';
+  const inner=gr.firstElementChild;
+  list.forEach((s,i)=>{
     const open=unlocked(s.idx), got=PROG[s.idx]||0;
     const b=document.createElement('button');
-    b.className='card'+(open?'':' lock')+(got?' done':'');
-    b.innerHTML='<div class="no">'+(STAGES.filter(q=>q.ch===s.ch).indexOf(s)+1)+'</div>'+
-      '<div class="nm">'+(open?(s.name||('설비 '+s.min+'개')):'잠김')+'</div>'+
-      '<div class="st">'+[1,2,3].map(i=>got>=i?'<b>★</b>':'★').join('')+'</div>';
+    b.className='node'+(open?'':' lock')+(got?' done':'')+(s.idx===nx?' now':'');
+    b.style.left=px(i)+'%'; b.style.top=py(i)+'px';
+    b.innerHTML=(s.name?'<span class="nm">'+s.name+'</span>':'')+
+      (open?(i+1):'<span style="font-size:15px">&#128274;</span>')+
+      (open?'<span class="st">'+[1,2,3].map(k=>got>=k?'<b>★</b>':'★').join('')+'</span>':'');
     if(open)b.onclick=()=>openStage(s.idx);
-    gr.appendChild(b);
+    inner.appendChild(b);
   });
 }
 
@@ -1391,11 +1429,16 @@ function guardTaps(ms){ const el=$('scSelect'); el.style.pointerEvents='none';
   setTimeout(()=>{ el.style.pointerEvents='' },ms) }
 function leaveSplash(){ if(splashDone||screen!=='scTitle')return; splashDone=true;
   guardTaps(450);
-  const nx=nextIdx(); if(nx>=0){ const s2=STAGES[nx]; curCh=s2.ch }
+  const nx=nxIdx(); if(nx>=0){ const s2=STAGES[nx]; curCh=s2.ch }
   drawSelect(); go('scSelect');
-  setTimeout(()=>{ const c=$('grid').querySelector('.card:not(.lock)');
-    const all=[...$('grid').children]; const k=STAGES.filter(q=>q.ch===curCh).findIndex(q=>q.idx===(nx>=0?STAGES[nx].idx:-1));
-    const t=k>=0?all[k]:c; if(t&&t.scrollIntoView)t.scrollIntoView({block:'center'}); },40);
+  setTimeout(scrollToNow,40);
+}
+// 길 맵에서 지금 깰 차례인 마디로 스크롤한다
+function scrollToNow(){
+  const g=$('grid'); if(!g)return;
+  const t=g.querySelector('.node.now')||g.querySelector('.node:not(.lock)');
+  if(!t)return;
+  g.scrollTop=Math.max(0,t.offsetTop-g.clientHeight*0.55);
 }
 $('scTitle').addEventListener('pointerup',e=>{ e.preventDefault(); leaveSplash() });
 setTimeout(leaveSplash,1800);
