@@ -209,6 +209,32 @@ button[disabled]{opacity:.35}
   background:var(--img) no-repeat center bottom/contain;transform-origin:50% 100%;
   filter:drop-shadow(0 2px 1px rgba(0,0,0,.2))}
 .c.flat.pop::before{animation:padpop .40s cubic-bezier(.22,1.3,.36,1)}
+/* 설비를 놓을 때 — 위에서 쿵 내려앉고 바닥에 먼지가 퍼진다 */
+.c.lay{z-index:4}
+.c.flat.lay::before,.c.full.lay{animation:laydrop .5s cubic-bezier(.34,.9,.4,1);transform-origin:50% 100%}
+@keyframes laydrop{
+  0%{transform:translateY(-230%) scaleY(1.22);opacity:0}
+  12%{opacity:1}
+  56%{transform:translateY(0) scaleY(1)}
+  70%{transform:translateY(0) scaleY(.7)}
+  86%{transform:translateY(0) scaleY(1.11)}
+  100%{transform:translateY(0) scaleY(1)}}
+.c.lay::after{content:"";position:absolute;left:-60%;bottom:-14%;width:220%;height:52%;
+  border-radius:50%;pointer-events:none;z-index:3;
+  background:radial-gradient(closest-side,rgba(255,255,255,0) 44%,rgba(255,255,255,.95) 62%,rgba(255,255,255,0) 100%);
+  animation:dust .4s ease-out .26s both}
+@keyframes dust{0%{transform:scale(.2);opacity:0}22%{opacity:1}100%{transform:scale(1);opacity:0}}
+/* 설비를 물릴 때 — 쪼그라들며 조각이 튄다 */
+.fxcopy{animation:bust .34s cubic-bezier(.4,0,.7,1) forwards;transform-origin:50% 72%}
+@keyframes bust{0%{transform:scale(1) rotate(0deg);opacity:1}
+  20%{transform:scale(1.2) rotate(-7deg);opacity:1}
+  100%{transform:scale(.28) rotate(16deg);opacity:0}}
+.spark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:1.5px;
+  background:#fff;box-shadow:0 0 0 1px rgba(40,60,110,.3);z-index:7;pointer-events:none;
+  animation:sparkfly .44s cubic-bezier(.2,.7,.5,1) forwards}
+@keyframes sparkfly{0%{transform:translate(0,0) scale(1);opacity:1}
+  55%{opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.35);opacity:0}}
 @keyframes padpop{
   0%{transform:translateY(0) scaleY(1)}
   16%{transform:translateY(0) scaleY(.52)}
@@ -272,8 +298,17 @@ button[disabled]{opacity:.35}
 #scClear{align-items:center;justify-content:center}
 .sheet{background:var(--panel);border:0;border-radius:24px;box-shadow:0 12px 36px rgba(30,60,120,.22);
   padding:26px 20px 20px;width:100%;max-width:330px;text-align:center}
-.stars{font-size:36px;letter-spacing:6px;color:#dde5f3;margin:6px 0 14px}
-.stars b{color:var(--gold)}
+.stars{display:flex;justify-content:center;gap:11px;margin:10px 0 16px;min-height:38px}
+/* 결과창의 별 — 회색 자리가 먼저 깔리고, 받은 것만 하나씩 박힌다.
+   비는 칸이 보여야 "어? 왜 하나지?" 하고 다시 본다. */
+.stars .sx{width:38px;height:38px;background:var(--ic-star) no-repeat center/contain;
+  filter:grayscale(1) opacity(.26);transform:scale(.86)}
+.stars .sx.on{animation:starpop .52s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes starpop{
+  0%{filter:grayscale(1) opacity(.26);transform:scale(.25) rotate(-34deg)}
+  55%{filter:none;transform:scale(1.4) rotate(9deg)}
+  78%{transform:scale(.94) rotate(-3deg)}
+  100%{filter:none;transform:scale(1) rotate(0)}}
 .sheet h2{font-size:20px;font-weight:800;letter-spacing:-.3px}
 .sheet .line{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);
   padding:7px 2px;border-top:1px solid var(--line)}
@@ -1013,6 +1048,15 @@ function tickUnit(u){
   if(u.kind==='step' && peekKind(PG,u)==='walk') u.poly=[[u.x+0.5*u.d,u.y]];
   u.t=0; u.dur=stepDur(u);
 }
+let starT=[];
+// 회색 별 셋을 먼저 깔고, 받은 것만 차례로 박는다
+function fillStars(st){
+  starT.forEach(clearTimeout); starT=[];
+  const el=$('cStars');
+  el.innerHTML=[0,1,2].map(k=>'<i class="sx"></i>').join('');
+  for(let k=0;k<st;k++){ const s=el.children[k];
+    starT.push(setTimeout(()=>s.classList.add('on'), 260+k*250)); }
+}
 function drawHud(){
   $('pUsed').textContent=hammer;
   $('pRescue').textContent=used.length+' / '+(CUR?CUR.min:0);
@@ -1141,6 +1185,7 @@ function endDrag(e){
     const i=used.findIndex(q=>q.c.some(([cx,cy])=>cx===cell[0]&&cy===cell[1]));
     if(i<0){ say('무를 설비가 없습니다.','bad'); return }
     const u=used.splice(i,1)[0];
+    bust(u.c);                                  // 지우기 전에 복사본을 띄운다
     for(const[cx,cy]of u.c)PG[cy][cx]='.';
     inv[u.p]=(inv[u.p]||0)+1; hammer--;
     const nm=PART[u.p].n;
@@ -1152,7 +1197,32 @@ function endDrag(e){
   if(inv[p]<=0){ say('남은 개수가 없습니다.','bad'); return }
   for(const[cx,cy]of lg)PG[cy][cx]=p;
   used.push({p,c:lg}); inv[p]--;
-  say(''); redrawCells();
+  say(''); redrawCells(); lay(lg);
+}
+// 놓인 칸에 '쿵' 하는 반응을 입힌다
+function lay(cells){
+  const bd=$('board');
+  for(const[x,y]of cells){ const c=bd.children[y*W+x]; if(!c)continue;
+    c.classList.remove('lay'); void c.offsetWidth; c.classList.add('lay');
+    setTimeout(()=>c.classList.remove('lay'),620); }
+}
+// 물린 설비를 지우기 전에 복사본을 띄워 부순다
+function bust(cells){
+  const bd=$('board');
+  for(const[x,y]of cells){
+    const src=bd.children[y*W+x]; if(!src)continue;
+    const img=src.style.getPropertyValue('--img');       // 그림은 인라인으로 붙어 있다
+    const o=src.cloneNode(true); o.className=src.className+' fxcopy';
+    o.style.cssText='position:absolute;left:'+(x/W*100)+'%;top:'+(y/H*100)+'%;'
+      +'width:'+(100/W)+'%;height:'+(100/H)+'%;z-index:6;pointer-events:none';
+    if(img)o.style.setProperty('--img',img);              // 덮어쓴 뒤 다시 붙인다
+    bd.appendChild(o); setTimeout(()=>o.remove(),400);
+    for(let i=0;i<5;i++){ const q=document.createElement('i'); q.className='spark';
+      q.style.cssText='--tx:'+(((i-2)*15)+(Math.random()*9-4.5)).toFixed(1)+'px;'
+        +'--ty:'+(-16-Math.random()*18).toFixed(1)+'px;'
+        +'left:'+((x+.5)/W*100)+'%;top:'+((y+.5)/H*100)+'%';
+      bd.appendChild(q); setTimeout(()=>q.remove(),460); }
+  }
 }
 function redrawCells(){
   paintBoard($('board'),PG,CUR.s,CUR.e,{});
@@ -1226,7 +1296,7 @@ function finish(ok){
     PROG[CUR.idx]=Math.max(PROG[CUR.idx]||0,st); save();
     $('cTurnL').textContent='판정';
     $('cTitle').textContent='클리어!';
-    $('cStars').innerHTML='<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st);
+    fillStars(st);
     $('cUsed').textContent=used.length+'개';
     $('cMin').textContent=CUR.min+'개';
     $('cTurn').textContent=(used.length<=CUR.min?'최소 해법':'설비 '+(used.length-CUR.min)+'개 더 씀');
@@ -1236,6 +1306,7 @@ function finish(ok){
   } else {
     $('cTitle').textContent='도착하지 못했어요';
     $('cStars').innerHTML='';        // 실패엔 별을 띄우지 않는다 — 받은 것처럼 보인다
+    starT.forEach(clearTimeout); starT=[];
     $('cUsed').textContent=used.length+'개';
     $('cMin').textContent=CUR.min+'개';
     $('cTurnL').textContent='끝난 이유';
