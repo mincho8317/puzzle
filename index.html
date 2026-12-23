@@ -41,6 +41,7 @@
   --ic-part:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%235b6887'%3E%3Crect x='3' y='13' width='8' height='8' rx='2'/%3E%3Crect x='13' y='13' width='8' height='8' rx='2'/%3E%3Crect x='8' y='3' width='8' height='8' rx='2'/%3E%3C/g%3E%3C/svg%3E");
   --ic-ham:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M17 16h6l2 19h-10z' fill='%23c98a3c'/%3E%3Cpath d='M8 6h24v11H8z' fill='%239aa6b8'/%3E%3C/svg%3E");
   --ic-edit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 17.2V20h2.8L17 9.8 14.2 7zM19.1 7.1a1.3 1.3 0 0 0 0-1.9l-1.3-1.3a1.3 1.3 0 0 0-1.9 0L15 5.2 18.8 9z' fill='%2327314a'/%3E%3C/svg%3E");
+  --ic-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z' fill='%23ffb703'/%3E%3C/svg%3E");
   --ic-back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 5l-7 7 7 7' fill='none' stroke='%2327314a' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --img-unit:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2048%22%3E%20%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%2234%22%20height%3D%2238%22%20rx%3D%2213%22%20fill%3D%22%23ffcf3d%22%2F%3E%20%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%2234%22%20height%3D%2238%22%20rx%3D%2213%22%20fill%3D%22none%22%20stroke%3D%22%23a9711a%22%20stroke-width%3D%223%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%2216%22%20rx%3D%2211%22%20ry%3D%226%22%20fill%3D%22%23fff6cc%22%20opacity%3D%22.7%22%2F%3E%20%3Ccircle%20cx%3D%2214%22%20cy%3D%2225%22%20r%3D%224.4%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2225%22%20r%3D%224.4%22%20fill%3D%22%23fff%22%2F%3E%20%3Ccircle%20cx%3D%2215%22%20cy%3D%2226%22%20r%3D%222.4%22%20fill%3D%22%2336291a%22%2F%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%2226%22%20r%3D%222.4%22%20fill%3D%22%2336291a%22%2F%3E%20%3Cpath%20d%3D%22M15%2035q5%204%2010%200%22%20stroke%3D%22%23a9711a%22%20stroke-width%3D%222.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E");
   --img-gate:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2022%22%3E%20%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2236%22%20height%3D%229%22%20rx%3D%224.5%22%20fill%3D%22%23ffb703%22%20stroke%3D%22%23b97d04%22%20stroke-width%3D%222.2%22%2F%3E%20%3Cpath%20d%3D%22M14%2013l6%206%206-6%22%20fill%3D%22none%22%20stroke%3D%22%23ffb703%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%22.8%22%2F%3E%20%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2214%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%23ffe3a3%22%20opacity%3D%22.85%22%2F%3E%3C%2Fsvg%3E");
@@ -105,6 +106,10 @@ button[disabled]{opacity:.35}
 .chips{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chips .chip{flex:0 0 auto;white-space:nowrap;min-width:92px;padding:11px 16px;font-size:14px}
+.chips .chip.lk{opacity:.5}
+.sd{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:3px;
+  background:var(--ic-star) no-repeat center/contain}
+.topbar .sub b{color:var(--gold);font-size:13px}
 .chip{flex:1;padding:10px 0;text-align:center;border-radius:13px;background:var(--panel);
   border:0;font-size:13px;font-weight:750;box-shadow:0 3px 0 var(--line)}
 .chip.on{background:#e3edff;color:var(--acc2);box-shadow:0 3px 0 #b9d0ff}
@@ -131,7 +136,17 @@ button[disabled]{opacity:.35}
 .node .st{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);
   font-size:11px;letter-spacing:.5px;color:#ccd7ea;white-space:nowrap;line-height:1}
 .node .st b{color:var(--gold);font-weight:700}
-.node .nm{position:absolute;top:-21px;left:50%;transform:translateX(-50%);
+.walker{position:absolute;width:34px;height:40px;margin:-70px 0 0 -17px;pointer-events:none;z-index:5;
+  background:var(--img-unit) no-repeat center bottom/contain;
+  filter:drop-shadow(0 3px 3px rgba(30,60,120,.28));
+  transition:left .34s cubic-bezier(.4,0,.3,1), top .34s cubic-bezier(.4,0,.3,1)}
+.walker.hop{animation:whop .34s ease}
+@keyframes whop{0%,100%{margin-top:-70px}45%{margin-top:-86px}}
+/* 판으로 들어갈 때 가리기 */
+#wipe{position:fixed;inset:0;z-index:60;background:var(--bg);opacity:0;pointer-events:none;
+  transition:opacity .22s ease}
+#wipe.on{opacity:1}
+.node .nm{position:absolute;bottom:-33px;left:50%;transform:translateX(-50%);
   font-size:10.5px;color:var(--dim);white-space:nowrap;font-weight:600;max-width:168px;
   overflow:hidden;text-overflow:ellipsis}
 .card{background:var(--panel);border:0;border-radius:16px;padding:12px;
@@ -310,6 +325,8 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <button class="gm danger" id="btnReset">진행 초기화</button>
     <button class="gm close" id="btnGearClose">닫기</button>
   </div>
+
+  <div id="wipe"></div>
 
   <section id="scPlay">
     <div class="topbar">
@@ -686,11 +703,22 @@ try{ PROG=JSON.parse(localStorage.getItem('tp_prog_v2')||'{}') }catch(e){ PROG={
 try{ ALLOPEN=localStorage.getItem('tp_allopen')==='1' }catch(e){ ALLOPEN=false }
 const save=()=>{ try{ localStorage.setItem('tp_prog_v2',JSON.stringify(PROG));
   localStorage.setItem('tp_allopen',ALLOPEN?'1':'0') }catch(e){} };
-const unlocked=i=>{                      // 장이 나뉘어도 해금은 전체 차례대로
+const CHORD=[1,2,3,4,5];                 // 장이 열리는 차례
+const chList=ch=>STAGES.filter(s=>s.ch===ch);
+const chStars=ch=>chList(ch).reduce((a,s)=>a+(PROG[s.idx]||0),0);
+const chMax=ch=>chList(ch).length*3;
+const chFull=ch=>{ const m=chMax(ch); return m>0&&chStars(ch)>=m };
+// 앞 장의 별을 다 모아야 다음 장이 열린다
+const chOpen=ch=>{ if(ALLOPEN||ch===0)return true;
+  const k=CHORD.indexOf(ch); if(k<=0)return true;
+  return chFull(CHORD[k-1]); };
+const unlocked=i=>{
   if(ALLOPEN)return true;
   const s=STAGES[i]; if(!s)return false;
   if(s.ch===0)return true;               // 내가 만든 판은 늘 열림
-  return i===0 || !!PROG[STAGES[i-1].idx];
+  if(!chOpen(s.ch))return false;
+  const l=chList(s.ch), k=l.indexOf(s);
+  return k===0 || !!PROG[l[k-1].idx];
 };
 // 아직 못 깬 판 중 가장 앞 — '이어하기'가 가리키는 곳
 const nxIdx=()=>{ for(let i=0;i<STAGES.length;i++){
@@ -840,10 +868,12 @@ function drawSelect(){
   const ch=$('chips'); ch.innerHTML='';
   for(const c of CHAPTERS){
     const list=STAGES.filter(s=>s.ch===c.n);
-    const done=list.filter(s=>PROG[s.idx]).length;
+    const op=chOpen(c.n);
     const b=document.createElement('button');
-    b.className='chip'+(curCh===c.n?' on':'');
-    b.innerHTML=c.title+'<small>'+done+'/'+list.length+'</small>';
+    b.className='chip'+(curCh===c.n?' on':'')+(op?'':' lk');
+    b.innerHTML=c.title+'<small>'+(op
+        ? '<i class="sd"></i>'+chStars(c.n)+'/'+chMax(c.n)
+        : '&#128274; 잠김')+'</small>';
     b.onclick=()=>{curCh=c.n; drawSelect(); scrollToNow()};
     ch.appendChild(b);
   }
@@ -855,17 +885,19 @@ function drawSelect(){
     const cp=CHAPTERS.find(c=>c.n===s2.ch);
     gb.disabled=false;
     gb.textContent=(PROG[STAGES[0].idx]?'이어하기 · ':'시작하기 · ')+(cp?cp.title+' ':'')+no+'판';
-    gb.onclick=()=>openStage(nx); }
+    gb.onclick=()=>enterStage(nx); }
   const total=STAGES.filter(s=>PROG[s.idx]).length;
   const st=STAGES.reduce((a,s)=>a+(PROG[s.idx]||0),0);
-  $('selSub').textContent=total+' / '+STAGES.length+' 클리어 · 별 '+st;
+  const allMax=STAGES.filter(q=>q.ch!==0).length*3;
+  $('selSub').innerHTML='<i class="sd"></i><b>'+st+'</b> / '+allMax+
+    '<span style="opacity:.6"> · '+total+'/'+STAGES.length+' 클리어</span>';
   // ── 길 맵 : 마디를 좌우로 흔들며 아래로 내려간다
   const gr=$('grid'); gr.innerHTML='';
   const list=STAGES.filter(q=>q.ch===curCh);
   const GAPY=122, TOP=58, MIDX=50, AMP=28;       // 세로 간격 · 첫 마디 · 좌우 흔들 폭(%)
   const H2=TOP+GAPY*Math.max(0,list.length-1)+78;
   const px=i=>MIDX+AMP*Math.sin(i*0.9);          // 22% ~ 78% 안에서만 흔든다
-  const py=i=>TOP+GAPY*i;
+  const py=i=>TOP+GAPY*(list.length-1-i);        // 1번이 맨 아래, 뒤로 갈수록 위로
   let d='';
   list.forEach((s,i)=>{ d+=(i?' L':'M')+px(i).toFixed(2)+','+py(i) });
   // 높이는 안쪽 칸에 준다 — 스크롤 통에 주면 통이 늘어나 화면을 밀어낸다
@@ -882,9 +914,17 @@ function drawSelect(){
     b.innerHTML=(s.name?'<span class="nm">'+s.name+'</span>':'')+
       (open?(i+1):'<span style="font-size:15px">&#128274;</span>')+
       (open?'<span class="st">'+[1,2,3].map(k=>got>=k?'<b>★</b>':'★').join('')+'</span>':'');
-    if(open)b.onclick=()=>openStage(s.idx);
+    if(open)b.onclick=()=>walkTo(i,s.idx);
     inner.appendChild(b);
   });
+  // 마지막에 깬 판 위에 캐릭터를 세운다 (없으면 첫 마디)
+  let at=0; for(let i=0;i<list.length;i++)if(PROG[list[i].idx])at=i;
+  if(list.length){
+    const w=document.createElement('div'); w.className='walker'; w.id='walker';
+    w.style.left=px(at)+'%'; w.style.top=py(at)+'px';
+    inner.appendChild(w);
+    MAPPOS={px,py,at,n:list.length};
+  } else MAPPOS=null;
 }
 
 // ================= 플레이 =================
@@ -1432,6 +1472,33 @@ function leaveSplash(){ if(splashDone||screen!=='scTitle')return; splashDone=tru
   const nx=nxIdx(); if(nx>=0){ const s2=STAGES[nx]; curCh=s2.ch }
   drawSelect(); go('scSelect');
   setTimeout(scrollToNow,40);
+}
+let MAPPOS=null, walking=false;
+// 마디를 누르면 캐릭터가 그 자리까지 걸어간 뒤 판이 열린다
+function walkTo(i,idx){
+  if(walking)return;
+  const w=document.getElementById('walker');
+  if(!w||!MAPPOS||MAPPOS.at===i){ enterStage(idx); return }
+  walking=true;
+  const step=MAPPOS.at<i?1:-1; let k=MAPPOS.at;
+  const g=$('grid');
+  const hop=()=>{
+    if(k===i){ walking=false; MAPPOS.at=i; enterStage(idx); return }
+    k+=step;
+    w.style.left=MAPPOS.px(k)+'%'; w.style.top=MAPPOS.py(k)+'px';
+    w.classList.remove('hop'); void w.offsetWidth; w.classList.add('hop');
+    const t=w.getBoundingClientRect(), gr=g.getBoundingClientRect();
+    if(t.top<gr.top+40||t.bottom>gr.bottom-40)
+      g.scrollTop+=((t.top+t.bottom)/2-(gr.top+gr.bottom)/2);
+    setTimeout(hop,Math.max(120,340-Math.abs(i-MAPPOS.at)*18));
+  };
+  hop();
+}
+// 가렸다가 열면서 들어간다
+function enterStage(idx){
+  const v=$('wipe'); v.classList.add('on');
+  setTimeout(()=>{ openStage(idx);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('on'))); },230);
 }
 // 길 맵에서 지금 깰 차례인 마디로 스크롤한다
 function scrollToNow(){
