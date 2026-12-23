@@ -1442,6 +1442,20 @@ function startRun(){
   camStart();
   lastT=performance.now(); spawnAcc=SPAWN_MS; raf=requestAnimationFrame(loop);
 }
+// 끝난 뒤 지나온 길을 잠시 보여주고 결과로 넘어간다. 탭하면 바로 넘어간다
+const SHOWPATH=1400;
+let showT=0;
+function toResult(){
+  if(!showT)return; clearTimeout(showT); showT=0;
+  document.removeEventListener('pointerdown',toResult,true);
+  go('scClear');
+}
+function holdPath(){
+  if(showT)clearTimeout(showT);
+  showT=setTimeout(toResult,SHOWPATH);
+  setTimeout(()=>{ if(showT)document.addEventListener('pointerdown',toResult,true) },300);
+  say('탭하면 결과를 봅니다.');
+}
 // 카메라 — 시작하면 당겨서 유닛을 복판에 두고 끝까지 따라간다
 const CAMZ=1.7;                   // 따라다닐 때 배율 — 일곱 칸쯤 보인다
 let intro=false, cam=false, camT=[];
@@ -1531,7 +1545,7 @@ function loop(now){
 }
 function finish(ok){
   ended=true; playing=false; if(raf){cancelAnimationFrame(raf);raf=0}
-  camEnd();
+  camEnd();                       // 판 전체로 물러나 지나온 길을 보여준다
   const extra=used.length-CUR.min;
   const st=ok?(extra<=0?3:(extra===1?2:1)):0;
   if(ok){
@@ -1544,7 +1558,7 @@ function finish(ok){
     $('cTurn').textContent=(used.length<=CUR.min?'최소 해법':'설비 '+(used.length-CUR.min)+'개 더 씀');
     const nxt=STAGES[CUR.idx+1];
     $('cNext').disabled=!nxt; $('cNext').textContent=nxt?'다음':'끝';
-    setTimeout(()=>go('scClear'),320);
+    holdPath();
   } else {
     $('cTitle').textContent='도착하지 못했어요';
     $('cStars').innerHTML='';        // 실패엔 별을 띄우지 않는다 — 받은 것처럼 보인다
@@ -1556,7 +1570,7 @@ function finish(ok){
     if(ENDAT){ const c=$('board').children[ENDAT[1]*W+ENDAT[0]]; if(c)c.classList.add('endmark') }
     drawTrail(true);
     $('cNext').disabled=true; $('cNext').textContent='다음';
-    setTimeout(()=>go('scClear'),320);
+    holdPath();
   }
 }
 // ================= 편집기 =================
