@@ -208,7 +208,7 @@ button[disabled]{opacity:.35}
 .c.flat::before{content:"";position:absolute;left:-4%;right:-4%;bottom:-4%;height:64%;
   background:var(--img) no-repeat center bottom/contain;transform-origin:50% 100%;
   filter:drop-shadow(0 2px 1px rgba(0,0,0,.2))}
-.c.flat.pop::before{animation:padpop .40s cubic-bezier(.22,1.3,.36,1)}
+.c.flat.pop::before{animation:padfire var(--fd,.5s) cubic-bezier(.22,1.15,.36,1)}
 /* 설비를 놓을 때 — 위에서 쿵 내려앉는다. 초록·금빛이 위로 퍼진다 */
 .c.lay{z-index:5}
 .c.flat.lay::before,.c.full.lay{animation:laydrop .5s cubic-bezier(.34,.9,.4,1);transform-origin:50% 100%}
@@ -240,25 +240,31 @@ button[disabled]{opacity:.35}
   animation:dustdown .44s ease-out both}
 @keyframes dustdown{0%{transform:scale(.2);opacity:0}22%{opacity:1}100%{transform:scale(1) translateY(16%);opacity:0}}
 /* 설비마다 다르게 반응한다 */
-.c.k-S.rx{animation:stairdip .32s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
-.c.k-S.flip.rx{animation:stairdipF .32s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
+.c.k-S.rx{animation:stairdip var(--rd,.32s) cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
+.c.k-S.flip.rx{animation:stairdipF var(--rd,.32s) cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
 @keyframes stairdip{0%{transform:scaleY(1)}30%{transform:scaleY(.82)}65%{transform:scaleY(1.06)}100%{transform:scaleY(1)}}
 @keyframes stairdipF{0%{transform:scaleX(-1) scaleY(1)}30%{transform:scaleX(-1) scaleY(.82)}
   65%{transform:scaleX(-1) scaleY(1.06)}100%{transform:scaleX(-1) scaleY(1)}}
-.c.k-D.rx{animation:bridgebob .4s cubic-bezier(.3,1.5,.5,1)}   /* 다리는 밟으면 출렁인다 */
+.c.k-D.rx{animation:bridgebob var(--rd,.4s) cubic-bezier(.3,1.5,.5,1)}   /* 다리는 밟으면 출렁인다 */
 @keyframes bridgebob{0%{transform:translateY(0)}26%{transform:translateY(16%) scaleY(.84)}
   58%{transform:translateY(-7%) scaleY(1.06)}100%{transform:translateY(0)}}
-.c.k-K.rx{animation:blockshake .34s cubic-bezier(.3,.6,.4,1)}  /* 블록은 부딪히면 떤다 */
+.c.k-K.rx{animation:blockshake var(--rd,.34s) cubic-bezier(.3,.6,.4,1)}  /* 블록은 부딪히면 떤다 */
 @keyframes blockshake{0%{transform:translateX(0)}18%{transform:translateX(-22%)}
   40%{transform:translateX(16%)}62%{transform:translateX(-9%)}82%{transform:translateX(4%)}100%{transform:translateX(0)}}
-.c.flat.k-CH.pop::before{animation:recoilH .34s cubic-bezier(.2,.9,.4,1)}   /* 수평대포는 좌우로 반동한다 */
-@keyframes recoilH{0%{transform:translateX(0) scaleX(1);filter:none}
-  16%{transform:translateX(-26%) scaleX(1.2);filter:brightness(1.9)}
-  52%{transform:translateX(12%) scaleX(.92)}100%{transform:translateX(0) scaleX(1)}}
-.c.flat.k-CV.pop::before{animation:recoilV .34s cubic-bezier(.2,.9,.4,1)}   /* 수직대포는 주저앉았다 솟는다 */
-@keyframes recoilV{0%{transform:scaleY(1);filter:none}
-  16%{transform:scaleY(.54) scaleX(1.18);filter:brightness(1.9)}
-  54%{transform:scaleY(1.22) scaleX(.93)}100%{transform:scaleY(1)}}
+.c.flat.k-CH.pop::before{animation:recoilH var(--fd,.5s) cubic-bezier(.2,.95,.4,1)}   /* 수평대포는 좌우로 반동한다 */
+@keyframes recoilH{
+  0%{transform:translateX(0) scaleX(1);filter:none}
+  26%{transform:translateX(0) scaleX(.82) scaleY(1.14);filter:sepia(.4) saturate(2.6) hue-rotate(-18deg) brightness(.9)}
+  30%{transform:translateX(-26%) scaleX(1.34) scaleY(.86);filter:sepia(.75) saturate(5) hue-rotate(-28deg) brightness(1.6)}
+  58%{transform:translateX(13%) scaleX(.93);filter:none}
+  100%{transform:translateX(0) scaleX(1)}}
+.c.flat.k-CV.pop::before{animation:recoilV var(--fd,.5s) cubic-bezier(.2,.95,.4,1)}   /* 수직대포는 주저앉았다 솟는다 */
+@keyframes recoilV{
+  0%{transform:scaleY(1);filter:none}
+  26%{transform:scaleY(.48) scaleX(1.22);filter:sepia(.4) saturate(2.6) hue-rotate(-18deg) brightness(.9)}
+  30%{transform:scaleY(1.34) scaleX(.84);filter:sepia(.75) saturate(5) hue-rotate(-28deg) brightness(1.6)}
+  58%{transform:scaleY(.94) scaleX(1.04);filter:none}
+  100%{transform:scaleY(1)}}
 /* 도착하는 순간 — 깃발이 솟고 금빛이 터진다 */
 .c.goal.hit::before{animation:flagpop .62s cubic-bezier(.22,1.5,.4,1)}
 @keyframes flagpop{0%{transform:translateY(0) scale(1)}
@@ -305,11 +311,14 @@ button[disabled]{opacity:.35}
 @keyframes sparkdown{0%{transform:translate(0,0) scale(1) rotate(0deg);opacity:1}
   34%{transform:translate(calc(var(--tx)*.62),-15px) scale(.92) rotate(60deg);opacity:1}
   100%{transform:translate(var(--tx),var(--ty)) scale(.5) rotate(190deg);opacity:0}}
-@keyframes padpop{
-  0%{transform:translateY(0) scaleY(1)}
-  16%{transform:translateY(0) scaleY(.52)}
-  46%{transform:translateY(-120%) scaleY(1.7)}
-  72%{transform:translateY(-18%) scaleY(.92)}
+/* 발사 설비는 0.5초짜리이고, 30% 지점(=0.15초)이 쏘는 순간이다.
+   캐릭터가 제자리에서 버티는 시간(HOLD)과 같아서 둘이 한 박자에 터진다. */
+@keyframes padfire{
+  0%{transform:translateY(0) scaleY(1);filter:none}
+  26%{transform:translateY(0) scaleY(.44);filter:sepia(.4) saturate(2.6) hue-rotate(-18deg) brightness(.9)}
+  30%{transform:translateY(-34%) scaleY(1.5);filter:sepia(.75) saturate(5) hue-rotate(-28deg) brightness(1.55)}
+  52%{transform:translateY(-112%) scaleY(1.62);filter:none}
+  78%{transform:translateY(-14%) scaleY(.93)}
   100%{transform:translateY(0) scaleY(1)}
 }
 #u{position:absolute;z-index:3;pointer-events:none;background:var(--img-unit) no-repeat center bottom/contain;
@@ -1316,16 +1325,19 @@ function fxParts(x,y,up){
 function rx(x,y,want){
   const c=$('board').children[y*W+x];
   if(!c||!c.classList.contains('k-'+want))return;
+  c.style.setProperty('--rd',(380/Math.max(.1,SPEED))+'ms');
   c.classList.remove('rx'); void c.offsetWidth; c.classList.add('rx');
-  setTimeout(()=>c.classList.remove('rx'),460);
+  setTimeout(()=>c.classList.remove('rx'),460/Math.max(.1,SPEED));
 }
 // 쏘아 보낸 설비가 반동한다 (점프대·대포)
 let POPPED=false;
 function popPart(x,y){
   const c=$('board').children[y*W+x];
   if(!c||!c.classList.contains('flat'))return;
+  // 연출을 재생 속도에 묶는다 — 안 그러면 빨리 돌릴 때 설비만 느려 박자가 어긋난다
+  c.style.setProperty('--fd',(500/Math.max(.1,SPEED))+'ms');
   c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
-  setTimeout(()=>c.classList.remove('pop'),460);
+  setTimeout(()=>c.classList.remove('pop'),560/Math.max(.1,SPEED));
   POPPED=true;
 }
 // 판 밖으로 나가는 자리에 붉은 번쩍임
@@ -1448,7 +1460,8 @@ function loop(now){
     else if(u.kind==='rise'){ sy=1+0.24*(1-e); sx=1-0.15*(1-e); }
     else if(u.kind==='glide'||u.kind==='fall'){ sy=1+0.16*e; sx=1-0.1*e; }
     else if(u.kind==='fly'){ sx=1.3; sy=0.8; }
-    if(charging){ const w=u.t/u.hold; sy=1-0.3*w; sx=1+0.24*w; }   // 쏘기 전 웅크린다
+    if(charging){ const w=EZ.inQuad(u.t/u.hold);          // 쏘기 전 설비 속으로 가라앉는다
+      sy=1-0.4*w; sx=1+0.3*w; y+=ch*0.22*w; }
     else if(u.kind==='turn'){ const b=Math.sin(e*Math.PI); sx=1-0.16*b; sy=1+0.09*b; }
     const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
     u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
