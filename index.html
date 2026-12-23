@@ -281,6 +281,17 @@ button[disabled]{opacity:.35}
 @keyframes endthrob{0%{box-shadow:inset 0 0 0 3px rgba(255,95,126,.95),0 0 0 0 rgba(255,95,126,.5)}
   55%{box-shadow:inset 0 0 0 3px rgba(255,95,126,.5),0 0 0 9px rgba(255,95,126,0)}
   100%{box-shadow:inset 0 0 0 3px rgba(255,95,126,.85),0 0 0 0 rgba(255,95,126,0)}}
+/* 판 밖으로 나가는 자리 */
+.edgefx{position:absolute;border-radius:50%;pointer-events:none;z-index:9;
+  background:radial-gradient(closest-side,rgba(255,255,255,.9) 6%,rgba(255,95,126,.8) 26%,
+    rgba(255,95,126,.4) 52%,rgba(255,95,126,0) 100%);
+  animation:edgehit .58s cubic-bezier(.15,.8,.4,1) both}
+@keyframes edgehit{0%{transform:scale(.12);opacity:0}14%{opacity:1}100%{transform:scale(1);opacity:0}}
+/* 설비가 카드로 돌아왔다 */
+.pt.back{animation:cardback .46s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cardback{0%{transform:scale(1)}
+  28%{transform:scale(1.16);box-shadow:0 0 0 3px rgba(138,227,92,.9),0 0 16px rgba(138,227,92,.6)}
+  62%{transform:scale(.97)}100%{transform:scale(1)}}
 /* 튀는 조각 — 놓을 땐 위로 솟고, 물릴 땐 떨어진다 */
 .spark{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:2.5px;
   z-index:8;pointer-events:none}
@@ -1091,29 +1102,45 @@ function peekKind(g,u){
            seen:new Set(),air:u.air,kind:u.kind,via:null,glideLeft:u.glideLeft};
   return stepUnit(g,c,[-99,-99])==='go' ? c.kind : null;
 }
+const LAUNCH=new Set(['rise','shoot','fly']);     // 설비가 쏘아 보내는 걸음
+const HOLD=150;                                    // 쏘기 전 힘을 모으는 시간(ms)
 function tickUnit(u){
+  if(u.exiting){ killUnit(u,'dead'); return }       // 판 밖으로 나가는 걸 다 보여줬다
   if(u.winning){ killUnit(u,'win'); return }        // 골인 연출이 끝났다
-  const d0=u.d;                                     // 돌아서기 전 방향 — 어느 벽을 쳤는지 알려면 필요하다
+  const d0=u.d, x0=u.x, y0=u.y;    // 걷기 전 자리 — 어느 설비가 쐈는지, 어느 벽을 쳤는지 알려면 필요하다
+  POPPED=false;                    // 이 걸음에서 설비가 쐈는지 (다음 걸음으로 새지 않게 여기서 지운다)
   const st=stepUnit(PG,u,CUR.e);
   if(st==='go'){
     if(u.kind==='step'){ rx(u.x,u.y+1,'S'); rx(u.x,u.y,'S'); }   // 계단을 밟았다
     if(at(PG,u.x,u.y+1)==='D') rx(u.x,u.y+1,'D');                // 다리를 건넌다
     if(u.kind==='turn') rx(u.x+d0,u.y,'K');                      // 블록에 부딪혀 돌아섰다
   }
+  if(st!=='stuck' && LAUNCH.has(u.kind)) popPart(x0,y0);         // 쏜 설비가 반동한다
   if(st==='win'){
     // 솟거나 날아서 골인한 경우, 경유 칸을 그려 보여준 뒤 다음 턴에 지운다
-    if(u.via&&u.via.length){ u.poly=u.via.map(c=>[c[0],c[1]]); u.t=0; u.dur=stepDur(u); u.winning=true; return }
+    if(u.via&&u.via.length){ u.poly=u.via.map(c=>[c[0],c[1]]); u.t=0; u.dur=stepDur(u); u.winning=true;
+      u.hold=POPPED?HOLD:0; if(u.hold)u.dur+=u.hold; return }
     killUnit(u,'win'); return;
   }
   if(st==='out'||st==='stuck'){
     ENDWHY = st==='out' ? '판 밖으로 떨어졌습니다' : '막혀서 더 나아가지 못했습니다';
     const last=TRAIL[TRAIL.length-1];
     ENDAT = last ? [Math.max(0,Math.min(W-1,last[0])),Math.max(0,Math.min(H-1,last[1]))] : null;
+    if(st==='out'){                      // 판 밖으로 나가는 모습을 끝까지 보여준다
+      const side = u.x+u.d<0 ? -1 : (u.x+u.d>=W ? 1 : 0);
+      const ex = side ? [u.x+side*2.1, u.y+0.5] : [u.x, H+1.2];
+      edgeHit(side?(side<0?-0.2:W-0.8):u.x, side?u.y:H-0.6);
+      u.poly=[ex]; u.kind=side?'fly':'fall'; u.t=0; u.dur=side?300:260;
+      u.hold=POPPED?HOLD:0; if(u.hold)u.dur+=u.hold;   // 대포가 쏴서 나가는 거면 뜸도 들인다
+      u.exiting=true; return;
+    }
     killUnit(u,'dead'); return }
   u.poly = u.via && u.via.length ? u.via.map(c=>[c[0],c[1]]) : [[u.x,u.y]];
   // 계단은 판정상 제자리 수직 상승이지만, 바로 앞으로 걸어갈 때만 반 칸 기울여 대각선으로 보이게 한다
   if(u.kind==='step' && peekKind(PG,u)==='walk') u.poly=[[u.x+0.5*u.d,u.y]];
   u.t=0; u.dur=stepDur(u);
+  u.hold = (LAUNCH.has(u.kind) && POPPED) ? HOLD : 0;   // 설비가 쐈을 때만 뜸을 들인다
+  if(u.hold)u.dur+=u.hold;
 }
 let starT=[];
 // 회색 별 셋을 먼저 깔고, 받은 것만 차례로 박는다
@@ -1253,6 +1280,7 @@ function endDrag(e){
     if(i<0){ say('무를 설비가 없습니다.','bad'); return }
     const u=used.splice(i,1)[0];
     bust(u.c);                                  // 지우기 전에 복사본을 띄운다
+    { const [bx,by]=u.c[u.c.length>>1]; flyBack(bx,by,u.p); }   // 놓였던 자리에서 카드로 돌아간다
     for(const[cx,cy]of u.c)PG[cy][cx]='.';
     inv[u.p]=(inv[u.p]||0)+1; hammer--;
     const nm=PART[u.p].n;
@@ -1290,6 +1318,49 @@ function rx(x,y,want){
   if(!c||!c.classList.contains('k-'+want))return;
   c.classList.remove('rx'); void c.offsetWidth; c.classList.add('rx');
   setTimeout(()=>c.classList.remove('rx'),460);
+}
+// 쏘아 보낸 설비가 반동한다 (점프대·대포)
+let POPPED=false;
+function popPart(x,y){
+  const c=$('board').children[y*W+x];
+  if(!c||!c.classList.contains('flat'))return;
+  c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  setTimeout(()=>c.classList.remove('pop'),460);
+  POPPED=true;
+}
+// 판 밖으로 나가는 자리에 붉은 번쩍임
+function edgeHit(x,y){
+  const bd=$('board'), [cw,ch]=cellPx(bd), g=document.createElement('i');
+  g.className='edgefx';
+  g.style.cssText='left:'+((x+.5)/W*100)+'%;top:'+((y+.5)/H*100)+'%;'
+    +'width:'+(cw*3.2)+'px;height:'+(ch*3.2)+'px;'
+    +'margin:'+(-ch*1.6)+'px 0 0 '+(-cw*1.6)+'px';
+  bd.appendChild(g); setTimeout(()=>g.remove(),660);
+}
+// 물린 설비가 놓였던 자리에서 트레이 카드로 날아 돌아간다
+function flyBack(x,y,p){
+  const bd=$('board'), src=bd.children[y*W+x];
+  const card=document.querySelector("#tray [data-p='"+p+"']");
+  if(!src||!card)return;
+  const a=src.getBoundingClientRect(), b=card.getBoundingClientRect();
+  const g=document.createElement('div');
+  g.style.cssText='position:fixed;left:'+a.left+'px;top:'+a.top+'px;'
+    +'width:'+a.width+'px;height:'+a.height+'px;z-index:60;pointer-events:none;'
+    +'background:var(--img-'+p+') no-repeat center/contain';
+  document.body.appendChild(g);
+  const dx=b.left+b.width/2-(a.left+a.width/2), dy=b.top+b.height/2-(a.top+a.height/2);
+  const an=g.animate([
+    {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:0,filter:'grayscale(1) brightness(.7)'},
+    {transform:'translate('+(dx*.12).toFixed(1)+'px,'+(dy*.1-30).toFixed(1)+'px) scale(1.1) rotate(-14deg)',
+     opacity:1,filter:'grayscale(.8) brightness(.85)',offset:.22},
+    {transform:'translate('+(dx*.6).toFixed(1)+'px,'+(dy*.45-22).toFixed(1)+'px) scale(.86) rotate(16deg)',
+     opacity:1,filter:'grayscale(.3)',offset:.62},
+    {transform:'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) scale(.4) rotate(34deg)',
+     opacity:0,filter:'none'}
+  ],{duration:480,easing:'cubic-bezier(.32,.08,.3,1)',delay:120});
+  an.onfinish=()=>{ g.remove();
+    card.classList.remove('back'); void card.offsetWidth; card.classList.add('back');
+    setTimeout(()=>card.classList.remove('back'),480); };
 }
 // 도착한 칸에서 금빛을 터뜨린다
 function goalBurst(){
@@ -1360,7 +1431,9 @@ function loop(now){
       if(!units.includes(u))break;
     }
     if(!units.includes(u))continue;
-    const e=Math.max(0,Math.min(1,u.t/u.dur));
+    let e=Math.max(0,Math.min(1,u.t/u.dur));
+    const charging = u.hold && u.t<u.hold;
+    if(u.hold)e = charging ? 0 : Math.max(0,Math.min(1,(u.t-u.hold)/(u.dur-u.hold)));
     const pts=[[u.fx,u.fy],...u.poly];
     const n=pts.length-1;
     let q=e;
@@ -1375,6 +1448,7 @@ function loop(now){
     else if(u.kind==='rise'){ sy=1+0.24*(1-e); sx=1-0.15*(1-e); }
     else if(u.kind==='glide'||u.kind==='fall'){ sy=1+0.16*e; sx=1-0.1*e; }
     else if(u.kind==='fly'){ sx=1.3; sy=0.8; }
+    if(charging){ const w=u.t/u.hold; sy=1-0.3*w; sx=1+0.24*w; }   // 쏘기 전 웅크린다
     else if(u.kind==='turn'){ const b=Math.sin(e*Math.PI); sx=1-0.16*b; sy=1+0.09*b; }
     const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
     u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
