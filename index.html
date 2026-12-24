@@ -187,6 +187,9 @@ button[disabled]{opacity:.35}
   filter:drop-shadow(0 2px 2px rgba(0,60,30,.25))}
 .c.ok{box-shadow:inset 0 0 0 3px rgba(59,123,255,.95),0 0 0 2px rgba(59,123,255,.25);
   border-radius:6px;background:rgba(59,123,255,.18)}
+.gmlabel{font:700 11px system-ui;color:var(--dim);padding:6px 2px 2px}
+.gmrow{display:flex;flex-wrap:wrap;gap:6px}
+.gmrow .gm{flex:1 1 46%;padding:9px 6px;font-size:12px;min-height:44px}
 .gearmenu{position:fixed;right:12px;top:58px;z-index:40;background:#fff;border-radius:14px;
   box-shadow:0 10px 30px rgba(20,30,60,.18);padding:6px;min-width:168px}
 .gearmenu .gm{display:block;width:100%;text-align:left;padding:11px 13px;border:0;background:none;
@@ -438,6 +441,14 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
   <div id="gearMenu" class="gearmenu" hidden>
     <button class="gm" id="btnEditor">스테이지 편집기</button>
     <button class="gm" id="btnUnlock">전체 해금</button>
+    <div class="gmlabel">카메라</div>
+    <div class="gmrow" id="camRow">
+      <button class="gm camb" data-c="win">가운데선 고정</button>
+      <button class="gm camb" data-c="snap">공중엔 안 따라감</button>
+      <button class="gm camb" data-c="lead">가는 쪽 앞서 보기</button>
+      <button class="gm camb" data-c="fit">멀리 날면 물러남</button>
+      <button class="gm camb" data-c="cue">도착점 쪽으로</button>
+    </div>
     <button class="gm danger" id="btnReset">진행 초기화</button>
     <button class="gm close" id="btnGearClose">닫기</button>
   </div>
@@ -1456,36 +1467,82 @@ function holdPath(){
   say('탭하면 결과를 봅니다.');
 }
 // 카메라 — 시작하면 당겨서 유닛을 복판에 두고 끝까지 따라간다
-const CAMZ=1.7;                   // 따라다닐 때 배율 — 일곱 칸쯤 보인다
+const CAMZ=1.7;                   // 평소 배율 — 일곱 칸쯤 보인다
+const CAMFIT=1.45;                // 멀리 날 때 물러나는 배율
 const CAMK=4;                     // 따라붙는 빠르기 (클수록 딱 붙고, 작을수록 부드럽다)
+const CAMZK=2.2;                  // 배율이 바뀌는 빠르기
 const CAMLEAD=0.9;                // 가는 쪽을 몇 칸 앞서 볼지
-let camX=null, camY=null, camLX=0;
+const CAMWX=0.15, CAMWY=0.13;     // 가운데 '창' 크기 (화면 비율) — 이 안에선 안 움직인다
+const CAMKEEP=0.52;               // 공중에서도 이만큼 벗어나면 어쩔 수 없이 따라간다
+                                  // (보통 점프 세 칸보다 넉넉해야 한다 — 딱 걸치면 뛸 때마다
+                                  //  카메라가 붙었다 떨어졌다 하며 꺾인다)
+const CAMANCH=0.64;               // 땅을 디딘 높이를 화면 어디에 둘지 — 위에 뛸 자리를 남긴다
+const CAMCUE=2.8;                 // 도착점이 몇 칸 안에 들면 그쪽을 본다
+const AIRK=new Set(['rise','fly','shoot','glide','fall']);
 let intro=false, cam=false, camT=[];
+// 하나씩 끄고 켤 수 있다 (설정에서)
+const CAMON={win:true, snap:true, lead:true, fit:true, cue:true};
+let camX=null, camY=null, camLX=0, camZ=CAMZ, camGY=null;
+
 function camStart(){
   camT.forEach(clearTimeout); camT=[];
   const bd=$('board'); bd.parentElement.classList.add('zoom'); bd.classList.add('zoom');
   const sp=spawnPos(), [cw,ch]=cellPx(bd);
   bd.style.transition='transform .42s cubic-bezier(.3,.8,.3,1)';
   cam=true; intro=true; camHold=false;        // 당기는 동안에는 시간을 멈춰 둔다
-  camX=camY=null; camLX=0;                    // 첫 자리는 그대로 잡는다
-  camAt((sp[0]+0.5)*cw,(sp[1]+0.5)*ch,0,0);
+  camX=camY=null; camLX=0; camZ=CAMZ; camGY=null;
+  camFollow({kind:'walk',d:1,poly:null},(sp[0]+0.5)*cw,(sp[1]+0.5)*ch,cw,ch,0);
   camT.push(setTimeout(()=>{ bd.style.transition='none'; intro=false },430));
 }
-// 칸 안쪽 좌표(px)를 화면 복판에 둔다. 판 끝에서는 바깥이 보이지 않게 붙인다.
-// 목표로 곧장 뛰지 않고 남은 거리의 일정 비율씩 따라붙는다 — 유닛이 한 칸씩
-// 끊어 걷기 때문에, 그대로 베끼면 카메라까지 같이 덜컹인다.
-function camAt(px,py,dir,ms){
+// 유닛을 좇는다. 여섯 가지를 겹쳐 쓴다 —
+//   창 안에선 가만히, 공중에선 위아래를 안 쫓고, 가는 쪽을 앞서 보고,
+//   멀리 날 땐 물러나고, 도착점이 가까우면 그쪽으로 시선을 당긴다.
+function camFollow(u,px,py,cw,ch,ms){
   const bd=$('board'); if(!cam||camHold||!bd.classList.contains('zoom'))return;
   const c=getComputedStyle(bd);
   const bl=parseFloat(c.borderLeftWidth)||0, bt=parseFloat(c.borderTopWidth)||0;
-  const Wb=bd.offsetWidth, Hb=bd.offsetHeight, z=CAMZ, cw=(Wb-bl*2)/W;
-  const k = ms>0 ? 1-Math.exp(-CAMK*ms/1000) : 1;      // 시간에 비례해 따라붙는다
-  camLX += ((dir||0)*CAMLEAD*cw - camLX)*k;            // 앞서 보는 양도 서서히 바꾼다
-  let tx=Wb/2-(px+camLX+bl)*z, ty=Hb/2-(py+bt)*z;
+  const Wb=bd.offsetWidth, Hb=bd.offsetHeight;
+  const k  = ms>0 ? 1-Math.exp(-CAMK*ms/1000)  : 1;
+  const kz = ms>0 ? 1-Math.exp(-CAMZK*ms/1000) : 1;
+
+  // 멀리 날아갈 땐 뒤로 물러나 떨어질 자리를 같이 보여준다
+  const far = AIRK.has(u.kind) && (u.poly?u.poly.length:1)>=3;
+  camZ += ((CAMON.fit&&far?CAMFIT:CAMZ) - camZ)*kz;
+  const z=camZ;
+
+  // 가는 쪽을 앞서 본다. 앞서 보는 양도 서서히 바꿔야 방향이 뒤집힐 때 안 튄다
+  camLX += ((CAMON.lead?(u.d||0)*CAMLEAD*cw:0) - camLX)*k;
+  let tx0=px+camLX, ty0=py;
+
+  // 공중에서는 위아래를 쫓지 않는다. 마지막으로 땅을 디딘 높이를 본다
+  if(CAMON.snap){
+    if(!AIRK.has(u.kind))camGY=py;
+    if(camGY===null)camGY=py;
+    const lim=Hb*CAMKEEP/z;                  // 화면 밖으로 나가려 하면 따라간다
+    ty0=Math.max(py-lim,Math.min(py+lim,camGY));
+  }
+  // 도착점이 가까우면 그쪽으로 시선을 당긴다
+  if(CAMON.cue&&CUR){
+    const gx=(CUR.e[0]+.5)*cw, gy=(CUR.e[1]+.5)*ch;
+    const d=Math.hypot(gx-px,gy-py)/cw;
+    if(d<CAMCUE){ const w=(1-d/CAMCUE)*0.42; tx0+=(gx-px)*w; ty0+=(gy-ty0)*w }
+  }
+
+  // 디딘 높이를 화면 아래쪽에 두면 점프 궤적이 카메라를 안 움직이고도 들어온다
+  const ay = CAMON.snap ? CAMANCH : 0.5;
+  let tx=Wb/2-(tx0+bl)*z, ty=Hb*ay-(ty0+bt)*z;
   tx=Math.min(0,Math.max(Wb*(1-z),tx)); ty=Math.min(0,Math.max(Hb*(1-z),ty));
   if(camX===null){ camX=tx; camY=ty }
-  else { camX+=(tx-camX)*k; camY+=(ty-camY)*k }
-  bd.style.transform='translate('+camX.toFixed(2)+'px,'+camY.toFixed(2)+'px) scale('+z+')';
+  else{
+    // 가운데 창 안에서는 카메라를 아예 두지 않는다 — 잔걸음에 화면이 흔들리지 않는다
+    if(CAMON.win){
+      const dw=Wb*CAMWX, dh=Hb*CAMWY;
+      tx = Math.abs(tx-camX)>dw ? tx-Math.sign(tx-camX)*dw : camX;
+      ty = Math.abs(ty-camY)>dh ? ty-Math.sign(ty-camY)*dh : camY;
+    }
+    camX+=(tx-camX)*k; camY+=(ty-camY)*k;
+  }
+  bd.style.transform='translate('+camX.toFixed(2)+'px,'+camY.toFixed(2)+'px) scale('+z.toFixed(4)+')';
 }
 // 멈추면 판 전체를 보여준다 — 다섯 칸 남짓만 보여서는 길을 읽을 수 없다
 let camHold=false;
@@ -1498,7 +1555,7 @@ function camWide(on){
 // 끝나면 판 전체로 물러난다 (now=true 면 곧바로 되돌린다)
 function camEnd(now){
   camT.forEach(clearTimeout); camT=[]; cam=false; intro=false; camHold=false;
-  camX=camY=null; camLX=0;
+  camX=camY=null; camLX=0; camZ=CAMZ; camGY=null;
   const bd=$('board'); if(!bd||!bd.classList.contains('zoom'))return;
   const wrap=bd.parentElement;
   const strip=()=>{ wrap.classList.remove('zoom'); bd.classList.remove('zoom');
@@ -1547,7 +1604,7 @@ function loop(now){
     const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
     u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
     u.el.style.transform='translate('+x+'px,'+y+'px) scale('+(sx*(face<0?-1:1))+','+sy+')';
-    if(u===units[0])camAt(x+cw*0.29, y+ch*0.37, u.d, raw);   // 카메라는 맨 앞 유닛을 복판에 둔다
+    if(u===units[0])camFollow(u, x+cw*0.29, y+ch*0.37, cw, ch, raw);  // 카메라는 맨 앞 유닛을 좇는다
   }
   drawTrail();
   if(rescued>=NEED){ finish(true); return }
@@ -1853,7 +1910,12 @@ $('btnEdit').onclick=()=>{ if(!CUR)return;
   esay('"'+CUR.name+'"을 불러왔습니다. 고친 뒤 저장하면 새 스테이지가 됩니다.');
 };
 
-$('btnGear').onclick=()=>{ $('gearMenu').hidden=!$('gearMenu').hidden };
+function drawCamRow(){ [...document.querySelectorAll('.camb')].forEach(b=>
+  b.className='gm camb'+(CAMON[b.dataset.c]?' on':'')) }
+[...document.querySelectorAll('.camb')].forEach(b=>b.onclick=()=>{
+  CAMON[b.dataset.c]=!CAMON[b.dataset.c]; drawCamRow() });
+drawCamRow();
+$('btnGear').onclick=()=>{ $('gearMenu').hidden=!$('gearMenu').hidden; drawCamRow() };
 $('btnGearClose').onclick=()=>{ $('gearMenu').hidden=true };
 $('btnUnlock').onclick=()=>{ ALLOPEN=!ALLOPEN; save(); drawSelect();
   $('selSub').textContent += ALLOPEN?'  ·  전체 해금됨':'' };
