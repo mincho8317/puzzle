@@ -450,7 +450,6 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <div><div class="t" id="pName"></div><div class="sub" id="pGoal"></div></div>
       <div class="sp"></div>
       <button class="ghost mini iconbtn" id="btnEdit" aria-label="수정"><i class="bi-ic" style="--i:var(--ic-edit)"></i></button>
-      <button class="icon ghost" id="btnUndoAll">&#8635;</button>
     </div>
     <div class="bwrap"><div class="bclip"><div id="board"></div></div></div>
     <div class="hud">
@@ -1458,6 +1457,9 @@ function holdPath(){
 }
 // 카메라 — 시작하면 당겨서 유닛을 복판에 두고 끝까지 따라간다
 const CAMZ=1.7;                   // 따라다닐 때 배율 — 일곱 칸쯤 보인다
+const CAMK=4;                     // 따라붙는 빠르기 (클수록 딱 붙고, 작을수록 부드럽다)
+const CAMLEAD=0.9;                // 가는 쪽을 몇 칸 앞서 볼지
+let camX=null, camY=null, camLX=0;
 let intro=false, cam=false, camT=[];
 function camStart(){
   camT.forEach(clearTimeout); camT=[];
@@ -1465,18 +1467,25 @@ function camStart(){
   const sp=spawnPos(), [cw,ch]=cellPx(bd);
   bd.style.transition='transform .42s cubic-bezier(.3,.8,.3,1)';
   cam=true; intro=true; camHold=false;        // 당기는 동안에는 시간을 멈춰 둔다
-  camAt((sp[0]+0.5)*cw,(sp[1]+0.5)*ch);
+  camX=camY=null; camLX=0;                    // 첫 자리는 그대로 잡는다
+  camAt((sp[0]+0.5)*cw,(sp[1]+0.5)*ch,0,0);
   camT.push(setTimeout(()=>{ bd.style.transition='none'; intro=false },430));
 }
-// 칸 안쪽 좌표(px)를 화면 복판에 둔다. 판 끝에서는 바깥이 보이지 않게 붙인다
-function camAt(px,py){
+// 칸 안쪽 좌표(px)를 화면 복판에 둔다. 판 끝에서는 바깥이 보이지 않게 붙인다.
+// 목표로 곧장 뛰지 않고 남은 거리의 일정 비율씩 따라붙는다 — 유닛이 한 칸씩
+// 끊어 걷기 때문에, 그대로 베끼면 카메라까지 같이 덜컹인다.
+function camAt(px,py,dir,ms){
   const bd=$('board'); if(!cam||camHold||!bd.classList.contains('zoom'))return;
   const c=getComputedStyle(bd);
   const bl=parseFloat(c.borderLeftWidth)||0, bt=parseFloat(c.borderTopWidth)||0;
-  const Wb=bd.offsetWidth, Hb=bd.offsetHeight, z=CAMZ;
-  let tx=Wb/2-(px+bl)*z, ty=Hb/2-(py+bt)*z;
+  const Wb=bd.offsetWidth, Hb=bd.offsetHeight, z=CAMZ, cw=(Wb-bl*2)/W;
+  const k = ms>0 ? 1-Math.exp(-CAMK*ms/1000) : 1;      // 시간에 비례해 따라붙는다
+  camLX += ((dir||0)*CAMLEAD*cw - camLX)*k;            // 앞서 보는 양도 서서히 바꾼다
+  let tx=Wb/2-(px+camLX+bl)*z, ty=Hb/2-(py+bt)*z;
   tx=Math.min(0,Math.max(Wb*(1-z),tx)); ty=Math.min(0,Math.max(Hb*(1-z),ty));
-  bd.style.transform='translate('+tx.toFixed(2)+'px,'+ty.toFixed(2)+'px) scale('+z+')';
+  if(camX===null){ camX=tx; camY=ty }
+  else { camX+=(tx-camX)*k; camY+=(ty-camY)*k }
+  bd.style.transform='translate('+camX.toFixed(2)+'px,'+camY.toFixed(2)+'px) scale('+z+')';
 }
 // 멈추면 판 전체를 보여준다 — 다섯 칸 남짓만 보여서는 길을 읽을 수 없다
 let camHold=false;
@@ -1489,6 +1498,7 @@ function camWide(on){
 // 끝나면 판 전체로 물러난다 (now=true 면 곧바로 되돌린다)
 function camEnd(now){
   camT.forEach(clearTimeout); camT=[]; cam=false; intro=false; camHold=false;
+  camX=camY=null; camLX=0;
   const bd=$('board'); if(!bd||!bd.classList.contains('zoom'))return;
   const wrap=bd.parentElement;
   const strip=()=>{ wrap.classList.remove('zoom'); bd.classList.remove('zoom');
@@ -1500,7 +1510,8 @@ function camEnd(now){
 }
 
 function loop(now){
-  const dt=Math.min(60,now-lastT)*((paused||intro)?0:SPEED); lastT=now;
+  const raw=Math.min(60,now-lastT);                 // 실제 흐른 시간 — 카메라는 이걸 쓴다
+  const dt=raw*((paused||intro)?0:SPEED); lastT=now;
   if(spawned<MAX_SPAWN){ spawnAcc+=dt; while(spawnAcc>=SPAWN_MS&&spawned<MAX_SPAWN){ spawnAcc-=SPAWN_MS; addUnit() } }
   const [cw,ch]=cellPx($('board'));
   for(const u of units.slice()){
@@ -1536,7 +1547,7 @@ function loop(now){
     const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
     u.el.style.width=cw*0.58+'px'; u.el.style.height=ch*0.74+'px';
     u.el.style.transform='translate('+x+'px,'+y+'px) scale('+(sx*(face<0?-1:1))+','+sy+')';
-    if(u===units[0])camAt(x+cw*0.29, y+ch*0.37);     // 카메라는 맨 앞 유닛을 복판에 둔다
+    if(u===units[0])camAt(x+cw*0.29, y+ch*0.37, u.d, raw);   // 카메라는 맨 앞 유닛을 복판에 둔다
   }
   drawTrail();
   if(rescued>=NEED){ finish(true); return }
@@ -1848,7 +1859,6 @@ $('btnUnlock').onclick=()=>{ ALLOPEN=!ALLOPEN; save(); drawSelect();
   $('selSub').textContent += ALLOPEN?'  ·  전체 해금됨':'' };
 $('btnReset').onclick=()=>{ if(!confirm('진행을 모두 지울까요?'))return; PROG={}; ALLOPEN=false; save(); drawSelect(); $('gearMenu').hidden=true; };
 $('playBack').onclick=toList;
-$('btnUndoAll').onclick=()=>{ if(playing||ended)return; openStage(CUR.idx); };   // 판을 처음 상태로
 function toList(){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false; ended=false;
   units.forEach(u=>u.el.remove()); units=[]; drawSelect(); go('scSelect'); }
 $('btnGo').onclick=startRun; $('btnRetry').onclick=()=>openStage(CUR.idx);
