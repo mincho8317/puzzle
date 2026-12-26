@@ -245,6 +245,22 @@ button[disabled]{opacity:.35}
     rgba(90,100,120,.34) 74%,rgba(90,100,120,0) 100%);
   animation:dustdown .44s ease-out both}
 @keyframes dustdown{0%{transform:scale(.2);opacity:0}22%{opacity:1}100%{transform:scale(1) translateY(16%);opacity:0}}
+/* 스위치 — 지형 위에 붙은 쇠판. 유닛이 밟고 서면 판 안의 문이 전부 뒤집힌다 */
+.c.sw::after{content:"";position:absolute;left:12%;right:12%;top:-10%;height:30%;
+  border-radius:3px;background:linear-gradient(180deg,#ffe08a,#efa400);
+  box-shadow:0 1px 0 rgba(90,50,0,.4), inset 0 1px 0 rgba(255,255,255,.7);z-index:2}
+.c.sw.hit::after{animation:swpress .34s cubic-bezier(.3,.9,.4,1)}
+@keyframes swpress{0%{transform:translateY(0) scaleY(1)}
+  28%{transform:translateY(22%) scaleY(.45)}100%{transform:translateY(0) scaleY(1)}}
+/* 닫힌 문 — 지형과 똑같이 군다 */
+.c.gate{background:linear-gradient(180deg,#9b86e6,#6450b8);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.5), inset 0 -3px 0 rgba(40,20,90,.32)}
+.c.gate::after{content:"";position:absolute;left:30%;right:30%;top:38%;height:11%;
+  border-radius:2px;background:rgba(255,255,255,.75)}
+/* 열린 문 — 빈칸이지만 어디였는지는 보여야 한다 */
+.c.gopen{box-shadow:inset 0 0 0 2px rgba(123,101,200,.45);border-radius:4px}
+.c.gate,.c.gopen{animation:gateflip .3s ease-out}
+@keyframes gateflip{0%{transform:scale(.72);opacity:.3}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 /* 설비마다 다르게 반응한다 */
 .c.k-S.rx{animation:stairdip var(--rd,.32s) cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
 .c.k-S.flip.rx{animation:stairdipF var(--rd,.32s) cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
@@ -537,8 +553,25 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 
 
 const W=12,H=13,TURNS=90,JUMP=3,GLIDE=2,ONE='\u0000';  // GLIDE: 점프 후 앞으로 가는 칸 수
-const PLAT=new Set(['#','D','S','K']);   // 바닥 부착 설비(점프대·대포)는 발판이 아니다
-const WALL=new Set(['#','K']);
+const PLAT=new Set(['#','D','S','K','W','G']);   // 바닥 부착 설비(점프대·대포)는 발판이 아니다
+const WALL=new Set(['#','K','W','G']);
+// W 스위치 · G 닫힌 문 · g 열린 문.
+//   스위치와 닫힌 문은 지형(#)과 똑같이 굴고, 열린 문은 빈칸과 똑같이 군다.
+//   유닛이 스위치를 '밟고 선' 순간 판 안의 모든 문이 뒤집힌다. 날아가는 중에는 안 눌린다.
+const GATE='G', GOPEN='g', SWITCH='W';
+// 판에 문이 있나. 솔버가 같은 판을 수십만 번 돌리므로 한 번 본 판은 기억해 둔다.
+// 설비를 놓아도 문이 생기지는 않으니 기억해 둔 값이 틀어질 일은 없다.
+const GTC=new WeakMap();
+function hasGate(g){ let v=GTC.get(g);
+  if(v===undefined){ v=false;
+    outer: for(let y=0;y<H;y++){ const r=g[y];
+      for(let x=0;x<W;x++) if(r[x]===GATE||r[x]===GOPEN){ v=true; break outer } }
+    GTC.set(g,v) }
+  return v }
+function flipGates(g){ let n=0;
+  for(let y=0;y<H;y++){ const r=g[y];
+    for(let x=0;x<W;x++){ if(r[x]===GATE){r[x]=GOPEN;n++} else if(r[x]===GOPEN){r[x]=GATE;n++} } }
+  return n }
 const PART={S:{n:'계단'},J:{n:'점프대'},K:{n:'블록'},D:{n:'다리'},CH:{n:'수평대포'},CV:{n:'수직대포'}};
 const PK=Object.keys(PART);
 
@@ -590,12 +623,20 @@ function legal(g,x,y,p){
 }
 
 function mkUnit(st){ return {x:st[0],y:st[1],d:1,fall:0,glide:false,jumped:false,jy:0,
-  seen:new Set(),air:0,kind:'start',via:null,glideLeft:0} }
+  seen:new Set(),air:0,kind:'start',via:null,glideLeft:0,gz:0,sw:null} }
 // 유닛 한 마리의 한 턴. 'go' | 'win' | 'out' | 'stuck'
 function stepUnit(g,u,ex){
   u.via=null;
   if(u.x===ex[0]&&u.y===ex[1])return 'win';
-  const k=u.x+','+u.y+','+u.d+','+Math.min(u.fall,3)+','+(u.glide?1:0)+','+(u.jumped?1:0)+','+(u.jumped?u.jy:0)+','+u.glideLeft;
+  // 발밑이 스위치면 문을 뒤집는다. 공중에 떠 있으면 발밑이 없으니 저절로 안 눌린다
+  if(isP(at(g,u.x,u.y+1))){
+    if(at(g,u.x,u.y+1)===SWITCH){
+      const b=u.x+','+(u.y+1);
+      if(u.sw!==b){ u.sw=b; u.gz^=1; flipGates(g) }   // 선 자리가 바뀌어야 다시 눌린다
+    } else u.sw=null;
+  } else u.sw=null;
+  // 문 상태가 다르면 같은 자리라도 다른 상황이다 — 안 넣으면 두 번 지나는 해를 '막혔다'고 본다
+  const k=u.x+','+u.y+','+u.d+','+Math.min(u.fall,3)+','+(u.glide?1:0)+','+(u.jumped?1:0)+','+(u.jumped?u.jy:0)+','+u.glideLeft+','+u.gz;
   if(u.seen.has(k))return 'stuck';
   u.seen.add(k);
   if(!isP(at(g,u.x,u.y+1))){                 // 공중
@@ -671,6 +712,9 @@ function stepUnit(g,u,ex){
   return 'go';
 }
 function run(g,st,ex,trace){
+  // 문이 있으면 돌리는 동안 판이 바뀐다. 부르는 쪽이 같은 판을 돌려쓰므로 여기서 복사한다.
+  // (문이 없는 판은 그대로 둔다 — 복사가 공짜가 아니고 판 대부분은 문이 없다)
+  if(hasGate(g))g=g.map(r=>r.slice());
   const u=mkUnit(st); const path=trace?[[st[0],st[1],0,'start']]:null;
   for(let t=0;t<TURNS;t++){
     const r=stepUnit(g,u,ex);
@@ -874,6 +918,9 @@ function paintBoard(el,g,st,ex,opt){
     c.className='c'; c.style.removeProperty('--img');
     if(v==='#'){ c.classList.add('t'); if(at(g,x,y-1)!=='#')c.classList.add('cap'); }
     else if(v===ONE)c.classList.add('one');
+    else if(v==='W')c.classList.add('t','sw');          // 스위치 — 지형 위에 붙은 판
+    else if(v===GATE)c.classList.add('gate');            // 닫힌 문 — 지형처럼 군다
+    else if(v===GOPEN)c.classList.add('gopen');          // 열린 문 — 빈칸이지만 자리는 보인다
     else if(v!=='.'){ c.classList.add('p'); c.style.setProperty('--img','var(--img-'+v+')');
       c.classList.add(MOUNT.has(v)?'flat':'full'); c.classList.add('k-'+v);
       if(v==='S'&&stairUp(g,x,y)<0)c.classList.add('flip'); }
@@ -1139,6 +1186,7 @@ function tickUnit(u){
   if(u.winning){ killUnit(u,'win'); return }        // 골인 연출이 끝났다
   const d0=u.d, x0=u.x, y0=u.y;    // 걷기 전 자리 — 어느 설비가 쐈는지, 어느 벽을 쳤는지 알려면 필요하다
   u.pk=u.kind;                     // 바로 앞 걸음의 성격 — 이어지는 걸음은 안 눅인다
+  const gz0=u.gz;                  // 문이 뒤집혔는지 보려고
   POPPED=false;                    // 이 걸음에서 설비가 쐈는지 (다음 걸음으로 새지 않게 여기서 지운다)
   const st=stepUnit(PG,u,CUR.e);
   if(st==='go'){
@@ -1147,6 +1195,11 @@ function tickUnit(u){
     if(u.kind==='turn') rx(u.x+d0,u.y,'K');                      // 블록에 부딪혀 돌아섰다
   }
   if(st!=='stuck' && LAUNCH.has(u.kind)) popPart(x0,y0);         // 쏜 설비가 반동한다
+  if(u.gz!==gz0){                  // 스위치를 밟았다 — 판이 바뀌었으니 다시 그린다
+    redrawCells();
+    const sc=$('board').children[(y0+1)*W+x0];
+    if(sc){ sc.classList.add('hit'); setTimeout(()=>sc.classList.remove('hit'),420) }
+  }
   u.land = (AIRK.has(u.pk) && !AIRK.has(u.kind));   // 방금 땅에 닿았다 — 눌림으로 받아낸다
   if(st==='win'){
     // 솟거나 날아서 골인한 경우, 경유 칸을 그려 보여준 뒤 다음 턴에 지운다
@@ -1754,7 +1807,8 @@ function solveAsync(g0,st,ex,kit,cap,budget,onProg,onDone){
 }
 let SOLVING=null;
 const progHtml=p=>'<div class="r"><span>검증 중</span><b>'+p.depth+'개까지 · '+p.i+'/'+p.n+' 가지 · '+Math.round(p.ms/1000)+'초</b></div>';
-const TOOLS=[['#','지형'],['S0','시작'],['E0','출구'],['.','지우기']];
+const TOOLS=[['#','지형'],['W','스위치'],['G','닫힌 문'],['g','열린 문'],
+             ['S0','시작'],['E0','출구'],['.','지우기']];
 function drawTools(){
   const el=$('tools'); el.innerHTML='';
   for(const [k,n] of TOOLS){ const b=document.createElement('button');
