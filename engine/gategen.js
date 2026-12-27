@@ -3,6 +3,7 @@
 //   2) 그 길에서 '걸어서 딛는 지형' 하나를 스위치로, 그 뒤에 지나는 빈칸을 문으로 바꾼다
 //   3) 솔버로 최소해를 잰다. N개가 아니면 버린다
 //   4) 스위치를 그냥 지형으로 바꿔도 N개로 풀리면 버린다 — 스위치가 장식이라는 뜻이다
+//   5) TWO=1 : 스위치 없이 더 비싸게 가는 두 번째 길까지 있는 판만 남긴다
 //   SEED=1 SEC=300 OUT=/tmp/gg1.json node engine/make.js engine/gategen.js
 rng=mulberry(+(process.env.SEED||1));
 const SEC=+(process.env.SEC||60), OUT=process.env.OUT||'/tmp/gg.json', NS=(process.env.NS||'2,3,3,4,4,5').split(',').map(Number);
@@ -69,7 +70,20 @@ while(Date.now()-t0<SEC*1000){
   // 4) 스위치가 꼭 필요한가
   const flat=made.g.map(r=>r.map(c=>c==='W'?'#':c)); const s2=solveT(flat,s,e,give,N,N>=6?90000:25000);
   if(s2!==null){no('스위치가 장식');continue}
-  out.push({ch:3,name:'',g:made.g.map(r=>r.join('')),s,e,give,min:N,kinds:[...new Set(sol.map(q=>q.p))]});
+  // 5) TWO=1 이면 '스위치를 안 쓰는 더 비싼 길'도 있어야 한다. 두 길이 서로 갈라져야 한다
+  let alt=null, over=0;
+  if(process.env.TWO){ const all={}; PK.forEach(p=>all[p]=2);
+    alt=solveT(flat,s,e,all,N+2,N>=4?30000:9000); if(!alt){no('두 번째 길 없음');continue}
+    const need={}; const cnt=l=>l.reduce((m,q)=>(m[q.p]=(m[q.p]||0)+1,m),{}); const ca=cnt(alt), cb=cnt(sol);
+    PK.forEach(p=>{const n=Math.max(ca[p]||0,cb[p]||0); if(n)need[p]=n});
+    const rb=run(lay(made.g,alt),s,e,true); if(rb.r!=='win'){no('두 번째 길이 스위치에 걸림');continue}
+    const set=l=>new Set(trace6(lay(made.g,l),s,e).pts.map(String)); const A=set(sol),B=set(alt);
+    over=[...A].filter(k=>B.has(k)).length/Math.min(A.size,B.size); if(over>.55){no('두 길이 겹침');continue}
+    if(alt.length<=N){no('두 번째 길이 더 쌈');continue}
+    Object.keys(give).forEach(p=>delete give[p]); Object.assign(give,need);
+    const again=solveT(made.g,s,e,give,N,25000); if(!again||again.length!==N){no('지급 바꾸니 달라짐');continue} }
+  out.push({ch:3,name:'',g:made.g.map(r=>r.join('')),s,e,give,min:N,kinds:[...new Set(sol.map(q=>q.p))],
+    ...(alt?{A:sol.map(q=>({p:q.p,c:q.c})),B:alt.map(q=>({p:q.p,c:q.c})),over}:{})});
   fs.writeFileSync(OUT,JSON.stringify(out));
 }
 const c={};out.forEach(o=>c[o.min]=(c[o.min]||0)+1); console.log('뽑음',out.length,JSON.stringify(c),'\n버림',JSON.stringify(why));
