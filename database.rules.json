@@ -78,6 +78,10 @@
             ".validate": "newData.val() === true && $uid !== auth.uid"
           }
         },
+        "mode": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().matches(/^(star|coop|quiz)$/)"
+        },
         "$other": {
           ".validate": false
         }
@@ -87,7 +91,7 @@
       ".read": "auth != null",
       "$code": {
         ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid",
-        ".validate": "newData.hasChildren(['c', 't', 'e', 'at']) && $code.length === 4",
+        ".validate": "newData.hasChildren(['m', 'c', 't', 'e', 'at']) && $code.length === 4",
         "c": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 6"
         },
@@ -99,6 +103,9 @@
         },
         "at": {
           ".validate": "newData.val() === now"
+        },
+        "m": {
+          ".validate": "newData.isString() && newData.val().matches(/^(star|coop|quiz)$/)"
         },
         "$other": {
           ".validate": false

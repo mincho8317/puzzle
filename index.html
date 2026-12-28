@@ -445,15 +445,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 .hide{display:none!important}
 
 /* 별 모으기 대결 */
-#scDuel,#scDuelEnd,#scJoin,#scRoom{justify-content:flex-start}
-.duset{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px}
-.dutime{display:flex;align-items:center;justify-content:center;gap:16px}
-.dutime button{width:58px;height:58px;font-size:26px;font-weight:800;padding:0}
-.dutime b{min-width:128px;text-align:center;font-size:40px;font-weight:850;font-variant-numeric:tabular-nums}
-.durule{background:var(--panel);border-radius:18px;padding:14px 18px;font-size:14px;line-height:1.75;color:var(--dim)}
-.durule b{color:var(--ink)}
-.dubest{text-align:center;font-size:14px;color:var(--dim)}
-.dubest b{color:var(--ink)}
+#scDuelEnd,#scJoin,#scRoom{justify-content:flex-start}
 .duclock{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}
 .duclock .st{display:flex;align-items:center;gap:4px;font-size:17px}
 .duclock .st::before,.dusum .st::before{content:"";width:18px;height:18px;background:var(--ic-star) no-repeat center/contain}
@@ -480,13 +472,22 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 #rName{flex:none;width:100%;padding:11px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);
   color:var(--ink);font:700 18px inherit;font-family:inherit}
 .rmnone{text-align:center;color:var(--dim);font-size:14px;line-height:1.7;padding:34px 0}
-.rmopen{display:flex;justify-content:center;gap:6px;flex:none;padding-top:10px}
-.rmopen button{padding:0 18px;min-height:44px;font-size:14px}
-.rmopen button.on{background:#e3edff;color:var(--acc2)}
 .rmmsg{min-height:20px;font-size:13.5px;color:#d63a5e;text-align:center}
-.rmcode{text-align:center;flex:none;padding:2px 0 12px}
-.rmcode b{display:block;font-size:52px;font-weight:900;letter-spacing:.14em;margin-right:-.14em;font-variant-numeric:tabular-nums;line-height:1.15}
-.rmcode button{padding:0 18px;min-height:44px;font-size:14px;margin-top:6px}
+/* 방 설정 — 한 상자로 묶어 위의 사람 목록과 갈라 보이게 */
+.rmset{flex:none;background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 8px;margin:10px 0 8px}
+.rmset h3{font-size:14px;margin:0 0 4px}
+.rmset p{word-break:keep-all;font-size:12.5px;line-height:1.5;color:var(--dim);margin:0 0 6px 46px}
+.rs{display:flex;align-items:center;gap:10px;min-height:52px}
+.rs>span{width:36px;flex:none;font-size:13px;font-weight:700;color:var(--dim)}
+.rs>b{font-size:15px}
+.seg{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.seg button{flex:1;min-height:44px;padding:0 6px;font-size:13.5px;box-shadow:none;background:#f1f5fd;line-height:1.2}
+.seg button.on{background:#dce9ff;color:var(--acc2)}
+.seg button small{display:block;font-size:10.5px;font-weight:600}
+.seg #rmM,.seg #rmP{flex:0 0 52px;font-size:20px}
+.seg b{flex:1;text-align:center;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}
+.seg b.tx{text-align:left;font-size:15px;font-weight:750}
+.tag{display:inline-block!important;margin-left:7px;padding:2px 8px;border-radius:8px;background:#e3edff;color:var(--acc2)!important;font-size:11.5px!important;font-weight:750;vertical-align:1px}
 .rkrow{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:8px;font-size:15px;font-weight:700}
 .rkrow.me{background:#e3edff}
 .rkrow .p{min-width:34px;color:var(--dim);font-size:14px}
@@ -494,8 +495,6 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 .rkrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rkrow button{padding:0 14px;min-height:44px;font-size:13px;margin:-6px -6px -6px 0}
 .rkrow small{font-size:12px;font-weight:600;color:var(--dim)}
-.dutime.sm b{font-size:30px;min-width:100px}
-.dutime.sm button{width:48px;height:48px;font-size:22px}
 </style>
 </head>
 <body>
@@ -507,7 +506,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <p>길을 만들어 주면, 알아서 걸어갑니다</p>
     <div class="modes">
       <button class="pri" id="mStage"><b>스테이지</b><span id="mStageSub"></span></button>
-      <button id="mDuel"><b>별 모으기</b><span>시간 안에 누가 더 많이 모을까</span></button>
+      <button id="mMulti"><b>멀티 플레이</b><span>여섯 명까지 함께</span></button>
     </div>
   </section>
 
@@ -570,43 +569,32 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     </div>
   </section>
 
-  <section id="scDuel">
-    <div class="topbar">
-      <button class="ghost backbtn iconbtn" id="duBack" aria-label="뒤로"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
-      <div><div class="t">혼자 하기</div><div class="sub">시간 안에 별을 많이 모으세요</div></div>
-    </div>
-    <div class="duset">
-      <div class="dutime"><button id="duM" aria-label="30초 줄이기">−</button><b id="duTime">3:00</b><button id="duP" aria-label="30초 늘리기">+</button></div>
-      <div class="dubest" id="duBest"></div>
-      <div class="durule">깨면 <b>바로 다음 판</b>으로 갑니다.<br>죽으면 결과를 본 뒤 <b>다시 하거나 건너뜁니다.</b><br>놓친 별은 끝나고 다시 풀 수 있습니다.</div>
-    </div>
-    <button class="pri" id="duGo" style="padding:16px 0;flex:none">시작</button>
-  </section>
-
   <section id="scJoin">
     <div class="topbar">
       <button class="ghost backbtn iconbtn" id="jBack" aria-label="뒤로"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
-      <div><div class="t">별 모으기</div><div class="sub">한 방에 여섯 명까지</div></div>
+      <div><div class="t">멀티 플레이</div><div class="sub">한 방에 여섯 명까지</div></div>
     </div>
     <button class="nick" id="rNick" aria-label="별명 바꾸기"><small>별명</small><b id="rNickT"></b><i></i></button>
     <input id="rName" maxlength="8" autocomplete="off" enterkeyhint="done" aria-label="별명" hidden>
     <div class="dulist" id="rList" style="margin-top:14px"></div>
     <div class="rmmsg" id="rMsg"></div>
-    <div class="row" style="flex:none;margin-top:6px;gap:8px">
-      <button id="rSolo" style="flex:1;padding:16px 0">혼자 하기</button>
-      <button class="pri" id="rMake" style="flex:2;padding:16px 0">방 만들기</button>
-    </div>
+    <button class="pri" id="rMake" style="padding:16px 0;flex:none;margin-top:6px">방 만들기</button>
   </section>
 
   <section id="scRoom">
     <div class="topbar">
       <button class="ghost backbtn iconbtn" id="rmBack" aria-label="방 나가기"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
-      <div><div class="t">대기실</div><div class="sub" id="rmSub"></div></div>
+      <div><div class="t" id="rmCode"></div><div class="sub" id="rmSub"></div></div>
     </div>
-    <div class="rmcode"><b id="rmCode">0000</b><button id="rmShare">초대 링크 보내기</button></div>
-    <div class="dulist" id="rmList"></div>
-    <div class="rmopen" id="rmOpen"><button id="rmPub">공개</button><button id="rmPri">비공개</button></div>
-    <div class="dutime sm" style="flex:none;padding:10px 0"><button id="rmM" aria-label="30초 줄이기">−</button><b id="rmTime">3:00</b><button id="rmP" aria-label="30초 늘리기">+</button></div>
+    <div class="dulist"><h3 id="rmCnt"></h3><div id="rmList"></div></div>
+    <div class="rmset">
+      <h3>방 설정</h3>
+      <div class="rs"><span>모드</span><div class="seg" id="rmMode"></div></div>
+      <p id="rmModeTx"></p>
+      <div class="rs"><span>공개</span><div class="seg" id="rmOpen"><button id="rmPub">공개</button><button id="rmPri">비공개</button></div><b id="rmOpenTx"></b></div>
+      <div class="rs"><span>시간</span><div class="seg"><button id="rmM" aria-label="30초 줄이기">−</button><b id="rmTime">3:00</b><button id="rmP" aria-label="30초 늘리기">+</button></div></div>
+      <div class="rs"><span>초대</span><div class="seg"><button id="rmShare">초대 링크 보내기</button></div></div>
+    </div>
     <div class="rmmsg" id="rmMsg" style="color:var(--dim)"></div>
     <button class="pri" id="rmGo" style="padding:16px 0;flex:none;margin-top:6px">시작</button>
   </section>
@@ -616,8 +604,8 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div class="dusum"><span class="st" id="deStar">0</span><p id="deMsg"></p></div>
     <div class="dulist" id="deList"></div>
     <div class="row" style="flex:none;margin-top:8px;gap:8px">
-      <button id="deQuit" style="flex:1;padding:14px 0">목록</button>
-      <button class="pri" id="deAgain" style="flex:2;padding:14px 0">한 번 더</button>
+      <button id="deQuit" style="flex:1;padding:14px 0">방 나가기</button>
+      <button class="pri" id="deAgain" style="flex:2;padding:14px 0">대기실로</button>
     </div>
   </section>
 
@@ -2293,7 +2281,7 @@ function scrollToNow(){
   if(!t)return;
   g.scrollTop=Math.max(0,t.offsetTop-g.clientHeight*0.55);
 }
-$('mStage').onclick=stageShow; $('mDuel').onclick=()=>joinShow();
+$('mStage').onclick=stageShow; $('mMulti').onclick=()=>joinShow();
 $('selBack').onclick=()=>{ if(!walking)titleShow() };
 titleShow();
 setTimeout(()=>{ if(INVITE&&screen==='scTitle')joinShow() },900);     // 초대 링크로 왔으면 바로 입장 화면으로
@@ -2394,18 +2382,11 @@ function duelNext(n){                   // n번째 판. 앞은 가볍고 뒤로 
   if(!c.length){ duUsed.clear(); c=DUEL_POOL.filter(s=>s.min===want) }
   const s=c[Math.floor(Math.random()*c.length)]; duUsed.add(s); return {...s,old:true};
 }
-// 혼자면 기록 도전, 방이면 대결. 방에서는 방장이 만든 판을 모두가 받아 같은 차례로 푼다.
+// 방장이 만든 판을 모두가 받아 같은 차례로 푼다.
 const DUSPD=2, DUSTEP=30, DUMIN=60, DUMAX=600;
-let DUTIME=180, DUREC={}, DULOG=[], duT=0, duPopT=0;
-try{ DUREC=JSON.parse(localStorage.getItem('tp_duel_v1')||'{}')||{} }catch(e){ DUREC={} }
+let DUTIME=180, DULOG=[], duT=0, duPopT=0;
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function duelSetup(){ if(playing)return;
-  $('duTime').textContent=mmss(DUTIME); $('duM').disabled=DUTIME<=DUMIN; $('duP').disabled=DUTIME>=DUMAX;
-  const b=DUREC[DUTIME];
-  $('duBest').innerHTML=b?mmss(DUTIME)+' 최고 기록 <b>별 '+b+'개</b>':mmss(DUTIME)+' 기록이 아직 없습니다';
-  duelWorker(); duelFill();             // 시간을 고르는 동안 벌써 만들기 시작한다
-  go('scDuel'); }
-// 혼자면 3초 뒤, 방이면 모두가 약속한 시각에 시작한다
+// 모두가 약속한 시각에 시작한다. (net 없이 부르면 방 없이 혼자 돈다 — 시험용)
 function duelStart(net){
   duelStop();                          // 복기 중이었어도 말끔히 접고 들어간다
   const startAt=net?net.start-ROOM.off:Date.now()+2900, total=net?net.time:DUTIME;
@@ -2450,19 +2431,16 @@ function duelStop(){                    // 남은 시계와 연출을 모두 멈
   units.forEach(u=>u.el.remove()); units=[]; camEnd(true); DU=null;
 }
 function duelEnd(){
-  const total=DU.total, stars=DU.stars, net=DU.net;
+  const total=DU.total, stars=DU.stars;
   if(!DULOG.length||DULOG[DULOG.length-1].S!==CUR)DULOG.push({S:CUR,st:0,how:'time'});
   duelStop();
-  const old=net?0:DUREC[total]||0, best=!net&&stars>old;
-  if(best){ DUREC[total]=stars; try{ localStorage.setItem('tp_duel_v1',JSON.stringify(DUREC)) }catch(e){} }
   $('deSub').textContent=mmss(total)+' 동안';
   $('deStar').textContent=stars;
-  $('deMsg').textContent=DULOG.filter(q=>q.how==='clear').length+'판을 깼습니다'+(best?' · 새 기록!':old?' · 최고 '+old+'개':'');
+  $('deMsg').textContent=DULOG.filter(q=>q.how==='clear').length+'판을 깼습니다';
   duelList();
 }
 function duelList(){
   const el=$('deList'), miss=DULOG.filter(q=>q.st<3);
-  $('deQuit').textContent=ROOM?'방 나가기':'목록'; $('deAgain').textContent=ROOM?'대기실로':'한 번 더';
   el.innerHTML='<div id="deRank"></div><h3>'+(miss.length?'놓친 별':'별을 하나도 놓치지 않았습니다')+'</h3>';
   miss.forEach(q=>{
     const d=document.createElement('div'); d.className='durow';
@@ -2482,25 +2460,26 @@ function duelList(){
 // 판에서 나가기 — 대결 중이면 대결을 접고, 복기 중이면 복기 목록으로
 function playLeave(){
   if(DU&&DU.net){ if(!confirm('대결을 그만두고 대기실로 갈까요?'))return; duelStop(); roomShow(); return }
-  if(DU){ duelStop(); duelSetup(); return }
+  if(DU){ duelStop(); joinShow(); return }
   if(CUR&&CUR.duel){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false;
     if(showT){clearTimeout(showT);showT=0;document.removeEventListener('pointerdown',toResult,true)}
     units.forEach(u=>u.el.remove()); units=[]; camEnd(true); duelList(); return }
   toList();
 }
-$('duBack').onclick=()=>joinShow();
-$('duM').onclick=()=>{ DUTIME=Math.max(DUMIN,DUTIME-DUSTEP); duelSetup() };
-$('duP').onclick=()=>{ DUTIME=Math.min(DUMAX,DUTIME+DUSTEP); duelSetup() };
-$('duGo').onclick=()=>duelStart(); $('deAgain').onclick=()=>ROOM?roomShow():duelSetup();
+$('deAgain').onclick=()=>ROOM?roomShow():joinShow();
 $('deQuit').onclick=()=>{ roomLeave(); joinShow() };
 
 // ================= 방 (Firebase Realtime Database) =================
 // 서버는 메모장 노릇만 한다. 방 하나가 rooms/코드 아래에 통째로 들어 있다 —
-//   host 방장 · time 대결 시간 · open 공개 여부 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수
+//   host 방장 · time 대결 시간 · open 공개 여부 · mode 모드 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수
 // 누가 어디를 고칠 수 있는지는 database.rules.json 이 정한다. 아래 값은 공개돼도 되는 값이다.
 const NETCFG={ apiKey:'AIzaSyAInmblI1GTEO-K6mtP0EzLTNoAt1ccxeQ', authDomain:'puzzle-duel-8541e.firebaseapp.com',
   databaseURL:'https://puzzle-duel-8541e-default-rtdb.asia-southeast1.firebasedatabase.app',
   projectId:'puzzle-duel-8541e', appId:'1:1021054735268:web:4db37fd2ff9fe08c77a731' };
+// 함께하는 모드. ready 가 아닌 것은 자리만 보여준다
+const MODES={ star:{name:'별 모으기',tx:'시간 안에 별을 가장 많이 모은 사람이 이깁니다. 죽으면 다시 하거나 건너뜁니다.',ready:true},
+  coop:{name:'협동'}, quiz:{name:'문제 내기'} };
+const modeOf=k=>MODES[k]||MODES.star;
 const SDKV='13.5.1', SITE='https://mincho8317.github.io/puzzle/', ROOMMAX=6, LEAD=4500;
 let NET=null, ROOM=null, netBusy=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -2541,7 +2520,7 @@ async function roomMake(name){
   for(let k=0;k<12;k++){
     const code=String(1000+Math.floor(Math.random()*9000)), ref=NET.db.ref('rooms/'+code);
     if((await within(ref.child('players').get(),10000)).exists())continue;     // 누가 쓰는 방이면 다른 번호로
-    await within(ref.update({host:NET.me,time:DUTIME,open:true,at:TS(),game:null,score:null,ban:null,['players/'+NET.me]:{n:name,j:TS()}}),10000);
+    await within(ref.update({host:NET.me,time:DUTIME,mode:'star',open:true,at:TS(),game:null,score:null,ban:null,['players/'+NET.me]:{n:name,j:TS()}}),10000);
     return roomIn(code,name);
   }
   throw Error('timeout');
@@ -2604,13 +2583,20 @@ function roomKick(id){
 function roomShow(){ roomDraw(); go('scRoom') }
 function roomDraw(){
   if(!ROOM||!ROOM.d)return; const h=roomHost(), f=roomFolk(), run=roomRun();
-  $('rmCode').textContent=ROOM.code; $('rmSub').textContent=(ROOM.d.open?'공개방':'비공개방')+' · '+f.length+' / '+ROOMMAX+'명';
-  $('rmOpen').hidden=!h; $('rmPub').className=ROOM.d.open?'on':''; $('rmPri').className=ROOM.d.open?'':'on';
+  const md=modeOf(ROOM.d.mode), open=!!ROOM.d.open;
+  $('rmCode').textContent=ROOM.code+'번 방'; $('rmSub').textContent=md.name+' · '+(open?'공개방':'비공개방');
+  $('rmCnt').textContent='들어온 사람 '+f.length+' / '+ROOMMAX;
+  // 방장에게는 고르는 단추를, 손님에게는 정해진 값만 보여준다
+  $('rmMode').innerHTML=h?Object.entries(MODES).map(([k,m])=>'<button data-mode="'+k+'" class="'+(m===md?'on':'')+'"'+(m.ready?'':' disabled')+'>'+m.name+
+    (m.ready?'':'<small>준비 중</small>')+'</button>').join(''):'<b class="tx">'+md.name+'</b>';
+  $('rmModeTx').textContent=md.tx||'';
+  $('rmOpen').hidden=!h; $('rmPub').className=open?'on':''; $('rmPri').className=open?'':'on';
+  $('rmOpenTx').hidden=h; $('rmOpenTx').textContent=open?'공개':'비공개';
   $('rmList').innerHTML=f.map(([id,p])=>'<div class="rkrow'+(id===NET.me?' me':'')+'"><span class="n">'+esc(p.n)+'</span><small>'+
     [id===ROOM.d.host?'방장':'',id===NET.me?'나':''].filter(Boolean).join(' · ')+'</small>'+
     (h&&id!==NET.me?'<button data-kick="'+esc(id)+'">내보내기</button>':'')+'</div>').join('');
   const tm=ROOM.d.time||DUTIME;
-  $('rmTime').textContent=mmss(tm); $('rmM').hidden=$('rmP').hidden=!h;
+  $('rmTime').textContent=mmss(tm); $('rmTime').className=h?'':'tx'; $('rmM').hidden=$('rmP').hidden=!h;
   $('rmM').disabled=tm<=DUMIN; $('rmP').disabled=tm>=DUMAX;
   $('rmGo').hidden=!h; $('rmGo').disabled=!!run;
   $('rmMsg').textContent=run?'대결이 진행 중입니다. 끝나면 다음 대결부터 함께합니다.':h?(ROOM.d.open?'누구나 목록에서 보고 들어올 수 있습니다.':'초대 링크를 받은 사람만 들어올 수 있습니다.'):'방장이 시작하기를 기다리는 중입니다.';
@@ -2642,7 +2628,7 @@ function lobbySync(){
   if(!roomHost()){ R.pub=null; return }
   const l=NET.db.ref('lobby/'+R.code), run=roomRun();
   if(!d.open||!d.players){ if(R.pub!==''){ R.pub=''; l.onDisconnect().cancel(); l.remove().catch(()=>{}) } return }
-  const v={c:Math.min(ROOMMAX,Object.keys(d.players).length),t:d.time||DUTIME,e:run?run.start+run.time*1000:0}, key=JSON.stringify(v);
+  const v={m:d.mode||'star',c:Math.min(ROOMMAX,Object.keys(d.players).length),t:d.time||DUTIME,e:run?run.start+run.time*1000:0}, key=JSON.stringify(v);
   if(R.pub===key)return; R.pub=key;
   l.onDisconnect().remove(); l.set({...v,at:TS()}).catch(()=>{ setTimeout(()=>{ if(ROOM===R&&R.pub===key){ R.pub=null; lobbySync() } },2000) });
 }
@@ -2666,7 +2652,7 @@ function lobbyDraw(msg){
   if(msg){ el.insertAdjacentHTML('beforeend','<div class="rmnone">'+msg+'</div>'); return }
   const l=Object.entries(lobbyD||{}).filter(([c])=>c!==INVITE).map(([code,q])=>({code,...q,run:q.e>now,full:q.c>=ROOMMAX}))
     .sort((a,b)=>(a.full-b.full)||(a.run-b.run)||(b.at-a.at));        // 바로 들어갈 수 있는 방부터
-  l.forEach(q=>row(q.code,q.code+'번 방',(+q.c)+' / '+ROOMMAX+'명 · '+mmss(+q.t)+' · '+(q.run?'대결 중':'대기 중'),q.full?'꽉 참':'들어가기',q.full));
+  l.forEach(q=>row(q.code,q.code+'번 방<span class="tag">'+modeOf(q.m).name+'</span>',(+q.c)+' / '+ROOMMAX+'명 · '+mmss(+q.t)+' · '+(q.run?'대결 중':'대기 중'),q.full?'꽉 참':'들어가기',q.full));
   if(!l.length){ el.insertAdjacentHTML('beforeend','<div class="rmnone">지금 열린 방이 없습니다.<br>첫 방을 만들어 보세요.</div>') }
 }
 // ── 별명. 처음엔 아무렇게나 지어 주고, 누르면 바꾼다. 한 번 정해지면 이 기기에 남는다
@@ -2684,9 +2670,9 @@ function joinShow(){
   if(!NICK){ try{ NICK=(localStorage.getItem('tp_name')||'').trim().slice(0,8) }catch(e){} nickSet(NICK||nickMake()) }
   $('rMsg').textContent=''; go('scJoin'); lobbyOn() }
 $('jBack').onclick=()=>{ lobbyOff(); titleShow() };
-$('rSolo').onclick=()=>{ if(netBusy)return; lobbyOff(); duelSetup() };
 $('rMake').onclick=()=>roomTry(roomMake);
 $('rmList').onclick=e=>{ const b=e.target.closest('[data-kick]'); if(b)roomKick(b.dataset.kick) };
+$('rmMode').onclick=e=>{ const b=e.target.closest('[data-mode]'); if(b&&!b.disabled&&roomHost())ROOM.ref.child('mode').set(b.dataset.mode).catch(()=>{}) };
 $('rmPub').onclick=()=>roomOpen(true); $('rmPri').onclick=()=>roomOpen(false);
 function roomOpen(v){ if(roomHost())ROOM.ref.child('open').set(v).catch(()=>{}) }
 $('rmBack').onclick=()=>{ roomLeave(); joinShow() };
