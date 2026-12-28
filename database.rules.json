@@ -1,0 +1,52 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && $code.length === 4",
+        "host": {
+          ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid || !data.parent().child('players').child(data.val()).exists())",
+          ".validate": "newData.isString()"
+        },
+        "at": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.val() === now"
+        },
+        "time": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600"
+        },
+        "game": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['start', 'time', 'maps'])",
+          "start": { ".validate": "newData.isNumber()" },
+          "time": { ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600" },
+          "maps": { ".validate": "newData.isString() && newData.val().length < 120000" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['n', 'j'])",
+            "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8" },
+            "j": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "score": {
+          ".write": "auth != null && !newData.exists() && newData.parent().child('host').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['n', 's', 'c'])",
+            "n": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+            "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
