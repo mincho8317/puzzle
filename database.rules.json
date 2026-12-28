@@ -20,18 +20,32 @@
         "game": {
           ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
           ".validate": "newData.hasChildren(['start', 'time', 'maps'])",
-          "start": { ".validate": "newData.isNumber()" },
-          "time": { ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600" },
-          "maps": { ".validate": "newData.isString() && newData.val().length < 120000" },
-          "$other": { ".validate": false }
+          "start": {
+            ".validate": "newData.isNumber()"
+          },
+          "time": {
+            ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600"
+          },
+          "maps": {
+            ".validate": "newData.isString() && newData.val().length < 120000"
+          },
+          "$other": {
+            ".validate": false
+          }
         },
         "players": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "newData.hasChildren(['n', 'j'])",
-            "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8" },
-            "j": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "n": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8"
+            },
+            "j": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "score": {
@@ -39,13 +53,49 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "newData.hasChildren(['n', 's', 'c'])",
-            "n": { ".validate": "newData.isString() && newData.val().length <= 8" },
-            "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
-            "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
-            "$other": { ".validate": false }
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "s": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+            },
+            "c": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
-        "$other": { ".validate": false }
+        "open": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "lobby": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid",
+        ".validate": "newData.hasChildren(['c', 't', 'e', 'at']) && $code.length === 4",
+        "c": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 6"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600"
+        },
+        "e": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }
