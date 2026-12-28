@@ -199,7 +199,18 @@ button[disabled]{opacity:.35}
 .gearmenu .gm.on{color:#2b6cff;font-weight:700}
 .gearmenu .gm.danger{color:#e2456a}
 .gearmenu .gm.close{color:var(--dim);border-top:1px solid #edf1f8;border-radius:0 0 9px 9px}
-#splashHint{margin-top:26px;font-size:12.5px;color:var(--dim)}
+/* 모드 고르기 — 로고를 먼저 보여주고 뒤이어 떠오른다 */
+.modes{width:100%;max-width:320px;display:flex;flex-direction:column;gap:12px;animation:modein .4s .35s ease-out both}
+.modes button{display:block;width:100%;padding:16px 20px;text-align:left;border-radius:18px}
+.modes b{display:block;font-size:18px;font-weight:800}
+.modes span{display:block;font-size:13px;font-weight:600;opacity:.8;margin-top:3px}
+@keyframes modein{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.modes{animation:none}}
+/* 별명 */
+.nick{display:flex;align-items:center;gap:10px;flex:none;width:100%;padding:12px 16px;border-radius:14px;text-align:left}
+.nick small{font-size:12.5px;font-weight:600;color:var(--dim)}
+.nick b{flex:1;min-width:0;font-size:16px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nick i{width:18px;height:18px;background:var(--ic-edit) no-repeat center/contain;opacity:.55}
 [hidden]{display:none!important}   /* .row 의 display:flex 가 hidden 을 덮지 않게 */
 /* 손가락이 닿는 것은 44px 이상 */
 .edbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:10px}
@@ -466,12 +477,9 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 .durank span{flex:0 0 auto;background:var(--panel);border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:650;color:var(--dim)}
 .durank b{color:var(--ink);margin-left:5px}
 .durank .me{background:#e3edff;color:var(--acc2)}
-.rmin{flex:none;display:flex;flex-direction:column;gap:10px;padding-top:12px}
-.rmin label{font-size:13px;font-weight:700;color:var(--dim);margin-top:8px}
-.rmin input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);
+#rName{flex:none;width:100%;padding:11px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);
   color:var(--ink);font:700 18px inherit;font-family:inherit}
 .rmnone{text-align:center;color:var(--dim);font-size:14px;line-height:1.7;padding:34px 0}
-.rmnone button{margin-top:12px;padding:0 20px;min-height:44px}
 .rmopen{display:flex;justify-content:center;gap:6px;flex:none;padding-top:10px}
 .rmopen button{padding:0 18px;min-height:44px;font-size:14px}
 .rmopen button.on{background:#e3edff;color:var(--acc2)}
@@ -497,18 +505,22 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div class="bi"><i class="g1"></i><i class="g2"></i><i class="p"></i><i class="d"></i></div>
     <h1>지형 배치 퍼즐</h1>
     <p>길을 만들어 주면, 알아서 걸어갑니다</p>
-    <div class="hint" id="splashHint">탭하면 바로 넘어갑니다</div>
+    <div class="modes">
+      <button class="pri" id="mStage"><b>스테이지</b><span id="mStageSub"></span></button>
+      <button id="mDuel"><b>별 모으기</b><span>시간 안에 누가 더 많이 모을까</span></button>
+    </div>
   </section>
 
   <section id="scSelect">
     <div class="topbar">
+      <button class="ghost backbtn iconbtn" id="selBack" aria-label="모드 고르기"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
       <div><div class="t">스테이지</div><div class="sub" id="selSub"></div></div>
       <div class="sp"></div>
       <button class="icon ghost" id="btnGear" title="설정">&#9881;</button>
     </div>
     <div class="chips" id="chips"></div>
     <div class="map" id="grid"></div>
-    <div class="stickbar" style="display:flex;gap:8px"><button class="pri" id="btnGo2" style="flex:2;padding:15px 0">이어하기</button><button id="btnDuel" style="flex:1;padding:15px 0">별 모으기</button></div>
+    <div class="stickbar"><button class="pri wide" id="btnGo2" style="width:100%;padding:15px 0">이어하기</button></div>
   </section>
 
   <div id="gearMenu" class="gearmenu" hidden>
@@ -560,30 +572,30 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 
   <section id="scDuel">
     <div class="topbar">
-      <button class="ghost backbtn iconbtn" id="duBack" aria-label="목록"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
-      <div><div class="t">별 모으기</div><div class="sub">시간 안에 별을 많이 모으세요</div></div>
+      <button class="ghost backbtn iconbtn" id="duBack" aria-label="뒤로"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
+      <div><div class="t">혼자 하기</div><div class="sub">시간 안에 별을 많이 모으세요</div></div>
     </div>
     <div class="duset">
       <div class="dutime"><button id="duM" aria-label="30초 줄이기">−</button><b id="duTime">3:00</b><button id="duP" aria-label="30초 늘리기">+</button></div>
       <div class="dubest" id="duBest"></div>
       <div class="durule">깨면 <b>바로 다음 판</b>으로 갑니다.<br>죽으면 결과를 본 뒤 <b>다시 하거나 건너뜁니다.</b><br>놓친 별은 끝나고 다시 풀 수 있습니다.</div>
     </div>
-    <button class="pri" id="duGo" style="padding:16px 0;flex:none">혼자 시작</button>
-    <button id="duRoom" style="padding:15px 0;flex:none;margin-top:8px">친구와 대결</button>
+    <button class="pri" id="duGo" style="padding:16px 0;flex:none">시작</button>
   </section>
 
   <section id="scJoin">
     <div class="topbar">
       <button class="ghost backbtn iconbtn" id="jBack" aria-label="뒤로"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
-      <div><div class="t">친구와 대결</div><div class="sub">한 방에 여섯 명까지</div></div>
+      <div><div class="t">별 모으기</div><div class="sub">한 방에 여섯 명까지</div></div>
     </div>
-    <div class="rmin">
-      <label for="rName">이름</label>
-      <input id="rName" maxlength="8" placeholder="여덟 글자까지" autocomplete="off">
-    </div>
+    <button class="nick" id="rNick" aria-label="별명 바꾸기"><small>별명</small><b id="rNickT"></b><i></i></button>
+    <input id="rName" maxlength="8" autocomplete="off" enterkeyhint="done" aria-label="별명" hidden>
     <div class="dulist" id="rList" style="margin-top:14px"></div>
     <div class="rmmsg" id="rMsg"></div>
-    <button class="pri" id="rMake" style="padding:16px 0;flex:none;margin-top:6px">방 만들기</button>
+    <div class="row" style="flex:none;margin-top:6px;gap:8px">
+      <button id="rSolo" style="flex:1;padding:16px 0">혼자 하기</button>
+      <button class="pri" id="rMake" style="flex:2;padding:16px 0">방 만들기</button>
+    </div>
   </section>
 
   <section id="scRoom">
@@ -2233,18 +2245,19 @@ function decode(t){
 // ================= 배선 =================
 mkBoard($('board'),(x,y)=>tapPlay(x,y));
 mkBoard($('board2'),(x,y,d)=>edTap(x,y,d));
-// 스플래시 — 1.4초 뒤 저절로 넘어가고, 아무 데나 누르면 바로
-let splashDone=false;
-// 스플래시에서 넘어간 직후 잠깐 입력을 막는다.
+// 시작 화면에서 넘어간 직후 잠깐 입력을 막는다.
 //   손가락이 이미 내려오던 중이면 그 탭이 목록의 스테이지로 떨어져 엉뚱한 판이 열린다.
 function guardTaps(ms){ const el=$('scSelect'); el.style.pointerEvents='none';
   setTimeout(()=>{ el.style.pointerEvents='' },ms) }
-function leaveSplash(){ if(splashDone||screen!=='scTitle')return; splashDone=true;
+// 시작 화면 — 저절로 넘어가지 않는다. 여기서 모드를 고른다
+function titleShow(){
+  const n=STAGES.filter(s=>PROG[s.idx]).length;
+  $('mStageSub').textContent=n?n+' / '+STAGES.length+' 완료':'길을 만들어 깃발까지';
+  go('scTitle'); }
+function stageShow(){
   guardTaps(450);
   const nx=nxIdx(); if(nx>=0){ const s2=STAGES[nx]; curCh=s2.ch }
-  drawSelect(); go('scSelect');
-  if(INVITE){ joinShow(); return }       // 초대 링크로 왔으면 바로 입장 화면으로
-  setTimeout(scrollToNow,40);
+  drawSelect(); go('scSelect'); setTimeout(scrollToNow,40);
 }
 let MAPPOS=null, walking=false;
 // 마디를 누르면 캐릭터가 그 자리까지 걸어간 뒤 판이 열린다
@@ -2280,8 +2293,10 @@ function scrollToNow(){
   if(!t)return;
   g.scrollTop=Math.max(0,t.offsetTop-g.clientHeight*0.55);
 }
-$('scTitle').addEventListener('pointerup',e=>{ e.preventDefault(); leaveSplash() });
-setTimeout(leaveSplash,1800);
+$('mStage').onclick=stageShow; $('mDuel').onclick=()=>joinShow();
+$('selBack').onclick=()=>{ if(!walking)titleShow() };
+titleShow();
+setTimeout(()=>{ if(INVITE&&screen==='scTitle')joinShow() },900);     // 초대 링크로 왔으면 바로 입장 화면으로
 $('btnEditor').onclick=()=>{ $('gearMenu').hidden=true; EDFROM=null; EDRET='scSelect'; drawTools(); drawGive(); drawEd(); go('scEdit') };
 $('btnEdit').onclick=()=>{ if(!CUR)return;
   if(etimer){etimer();etimer=null}
@@ -2473,11 +2488,11 @@ function playLeave(){
     units.forEach(u=>u.el.remove()); units=[]; camEnd(true); duelList(); return }
   toList();
 }
-$('btnDuel').onclick=duelSetup; $('duBack').onclick=()=>{ drawSelect(); go('scSelect') };
+$('duBack').onclick=()=>joinShow();
 $('duM').onclick=()=>{ DUTIME=Math.max(DUMIN,DUTIME-DUSTEP); duelSetup() };
 $('duP').onclick=()=>{ DUTIME=Math.min(DUMAX,DUTIME+DUSTEP); duelSetup() };
 $('duGo').onclick=()=>duelStart(); $('deAgain').onclick=()=>ROOM?roomShow():duelSetup();
-$('deQuit').onclick=()=>{ if(ROOM){ roomLeave(); duelSetup(); return } drawSelect(); go('scSelect') };
+$('deQuit').onclick=()=>{ roomLeave(); joinShow() };
 
 // ================= 방 (Firebase Realtime Database) =================
 // 서버는 메모장 노릇만 한다. 방 하나가 rooms/코드 아래에 통째로 들어 있다 —
@@ -2516,9 +2531,7 @@ function netWhy(e){
   return '연결하지 못했습니다. 인터넷을 확인해 주세요.';
 }
 async function roomTry(fn){             // 단추를 두 번 눌러도 한 번만
-  if(netBusy)return; const name=$('rName').value.trim().slice(0,8);
-  if(!name){ $('rMsg').textContent='이름을 적어 주세요.'; $('rName').focus(); return }
-  try{ localStorage.setItem('tp_name',name) }catch(e){}
+  if(netBusy)return; nickDone(); const name=NICK;
   netBusy=true; $('rMake').disabled=true; $('rMsg').textContent='연결하는 중…';
   try{ await netOpen(); await fn(name); $('rMsg').textContent='' }
   catch(e){ console.warn(e); roomLeave(); $('rMsg').textContent=netWhy(e) }
@@ -2648,18 +2661,30 @@ function lobbyDraw(msg){
   const row=(code,title,sub,btn,off)=>{ const d=document.createElement('div'); d.className='durow';
     d.innerHTML='<div class="w"><b>'+title+'</b><span>'+sub+'</span></div><button>'+btn+'</button>';
     const b=d.querySelector('button'); b.disabled=!!off; b.onclick=()=>roomTry(n=>roomEnter(n,code)); el.appendChild(d) };
-  if(INVITE){ el.insertAdjacentHTML('beforeend','<h3>초대받은 방</h3>'); row(INVITE,INVITE+'번 방','이름을 적고 들어가세요','들어가기') }
+  if(INVITE){ el.insertAdjacentHTML('beforeend','<h3>초대받은 방</h3>'); row(INVITE,INVITE+'번 방','초대 링크로 왔습니다','들어가기') }
   el.insertAdjacentHTML('beforeend','<h3>공개방</h3>');
   if(msg){ el.insertAdjacentHTML('beforeend','<div class="rmnone">'+msg+'</div>'); return }
   const l=Object.entries(lobbyD||{}).filter(([c])=>c!==INVITE).map(([code,q])=>({code,...q,run:q.e>now,full:q.c>=ROOMMAX}))
     .sort((a,b)=>(a.full-b.full)||(a.run-b.run)||(b.at-a.at));        // 바로 들어갈 수 있는 방부터
   l.forEach(q=>row(q.code,q.code+'번 방',(+q.c)+' / '+ROOMMAX+'명 · '+mmss(+q.t)+' · '+(q.run?'대결 중':'대기 중'),q.full?'꽉 참':'들어가기',q.full));
-  if(!l.length){ el.insertAdjacentHTML('beforeend','<div class="rmnone">지금 열린 방이 없습니다.<br>첫 방을 만들어 보세요.<br><button>혼자 하기</button></div>');
-    el.querySelector('.rmnone button').onclick=()=>{ lobbyOff(); duelSetup() } }
+  if(!l.length){ el.insertAdjacentHTML('beforeend','<div class="rmnone">지금 열린 방이 없습니다.<br>첫 방을 만들어 보세요.</div>') }
 }
-function joinShow(){ try{ $('rName').value=$('rName').value||localStorage.getItem('tp_name')||'' }catch(e){}
+// ── 별명. 처음엔 아무렇게나 지어 주고, 누르면 바꾼다. 한 번 정해지면 이 기기에 남는다
+const NICK1=['졸린','배고픈','용감한','수줍은','느긋한','씩씩한','엉뚱한','반짝이는','신난','똑똑한','재빠른','포근한','궁금한','덤벙대는','조용한','당당한'],
+  NICK2=['두더지','고양이','펭귄','수달','너구리','다람쥐','판다','여우','토끼','거북이','햄스터','부엉이','코알라','오리','문어','고래'];
+let NICK='';
+function nickMake(){ const r=a=>a[Math.floor(Math.random()*a.length)]; let s;
+  do s=r(NICK1)+' '+r(NICK2); while(s.length>8); return s }
+function nickSet(v){ v=String(v||'').trim().slice(0,8); if(v)NICK=v;      // 비우고 닫으면 쓰던 별명 그대로
+  try{ localStorage.setItem('tp_name',NICK) }catch(e){} $('rNickT').textContent=NICK }
+function nickDone(){ const i=$('rName'); if(i.hidden)return; i.hidden=true; $('rNick').hidden=false; nickSet(i.value) }
+$('rNick').onclick=()=>{ const i=$('rName'); $('rNick').hidden=true; i.hidden=false; i.value=NICK; i.focus(); i.select() };
+$('rName').onblur=nickDone; $('rName').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing)$('rName').blur() };
+function joinShow(){
+  if(!NICK){ try{ NICK=(localStorage.getItem('tp_name')||'').trim().slice(0,8) }catch(e){} nickSet(NICK||nickMake()) }
   $('rMsg').textContent=''; go('scJoin'); lobbyOn() }
-$('duRoom').onclick=joinShow; $('jBack').onclick=()=>{ lobbyOff(); duelSetup() };
+$('jBack').onclick=()=>{ lobbyOff(); titleShow() };
+$('rSolo').onclick=()=>{ if(netBusy)return; lobbyOff(); duelSetup() };
 $('rMake').onclick=()=>roomTry(roomMake);
 $('rmList').onclick=e=>{ const b=e.target.closest('[data-kick]'); if(b)roomKick(b.dataset.kick) };
 $('rmPub').onclick=()=>roomOpen(true); $('rmPri').onclick=()=>roomOpen(false);
