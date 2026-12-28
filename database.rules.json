@@ -24,10 +24,19 @@
             ".validate": "newData.isNumber()"
           },
           "time": {
-            ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600"
+            ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 1200"
           },
           "maps": {
             ".validate": "newData.isString() && newData.val().length < 120000"
+          },
+          "make": {
+            ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 600"
+          },
+          "mode": {
+            ".validate": "newData.isString() && newData.val().matches(/^(star|coop|quiz)$/)"
+          },
+          "folk": {
+            ".validate": "newData.isString() && newData.val().length < 400"
           },
           "$other": {
             ".validate": false
@@ -81,6 +90,17 @@
         "mode": {
           ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
           ".validate": "newData.isString() && newData.val().matches(/^(star|coop|quiz)$/)"
+        },
+        "live": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length < 3000"
+        },
+        "act": {
+          ".write": "auth != null && !newData.exists() && newData.parent().child('host').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.parent().parent().child('ban').child(auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length < 6000"
+          }
         },
         "$other": {
           ".validate": false

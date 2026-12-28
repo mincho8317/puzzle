@@ -169,7 +169,8 @@ button[disabled]{opacity:.35}
 #board{width:100%;height:auto;max-width:100%;max-height:100%}
 #scEdit .bwrap{width:100%}
 #board2{width:100%;height:auto}
-#board,#board2{position:relative;display:grid;gap:0;background:linear-gradient(180deg,var(--sky1),var(--sky2));
+#board3{width:100%;height:auto;max-width:100%;max-height:100%}
+#board,#board2,#board3{position:relative;display:grid;gap:0;background:linear-gradient(180deg,var(--sky1),var(--sky2));
   grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(13,1fr);aspect-ratio:12/13;
   border:3px solid #fff;border-radius:18px;overflow:hidden;touch-action:none;
   box-shadow:0 6px 20px rgba(40,70,140,.18), inset 0 -40px 60px rgba(120,180,230,.18)}
@@ -473,6 +474,22 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
   color:var(--ink);font:700 18px inherit;font-family:inherit}
 .rmnone{text-align:center;color:var(--dim);font-size:14px;line-height:1.7;padding:34px 0}
 .rmmsg{min-height:20px;font-size:13.5px;color:#d63a5e;text-align:center}
+/* 협동 — 띠에 남은 설비와 준비 여부 */
+.durank .rdy{background:#dff5e3;color:#1e7a3c}
+.durank i{display:inline-block;width:18px;height:18px;margin-left:4px;vertical-align:-4px;background:no-repeat center/contain}
+.durank i.none{width:auto;height:auto;font-style:normal;vertical-align:0}
+/* 문제 내기 */
+#scMake,#scWait{justify-content:flex-start}
+.mktools{display:flex;gap:6px;flex:none;margin-bottom:8px}
+.mktools button{flex:1;min-height:44px;padding:0;font-size:13.5px}
+.mktools button.on{background:#dce9ff;color:var(--acc2)}
+.mkkit{display:flex;gap:5px;flex:none;margin-top:8px}
+.mkkit button{flex:1;min-width:0;min-height:54px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;font-weight:800;color:var(--acc2)}
+.mkkit i{width:26px;height:26px;background:no-repeat center/contain}
+.mkkit .zero{opacity:.4}
+#mkMsg{flex:none;min-height:38px;font-size:12.5px;line-height:1.5;color:var(--dim);margin-top:8px;word-break:keep-all}
+#mkMsg.bad{color:#d63a5e}#mkMsg.good{color:#1e7a3c}
+.wtst{color:#e5a100;letter-spacing:1px;font-size:16px}
 /* 방 설정 — 한 상자로 묶어 위의 사람 목록과 갈라 보이게 */
 .rmset{flex:none;background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 8px;margin:10px 0 8px}
 .rmset h3{font-size:14px;margin:0 0 4px}
@@ -565,6 +582,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div id="duPop" hidden></div>
     <div class="row" style="margin-top:10px;flex:none">
       <button class="pri" id="btnGo" style="flex:2;padding:14px 0"><i class="bi-ic" style="--i:var(--ic-play)"></i><span id="goLabel">시작</span></button>
+      <button id="btnSkip" style="flex:1;padding:14px 0" hidden>건너뛰기</button>
       <button id="btnList" class="iconbtn" style="flex:1;padding:14px 0" aria-label="목록"><i class="bi-ic" style="--i:var(--ic-list)"></i></button>
     </div>
   </section>
@@ -599,8 +617,36 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <button class="pri" id="rmGo" style="padding:16px 0;flex:none;margin-top:6px">시작</button>
   </section>
 
+  <section id="scMake">
+    <div class="topbar">
+      <button class="ghost backbtn iconbtn" id="mkBack" aria-label="나가기"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
+      <div><div class="t">내 문제 만들기</div><div class="sub">별 셋을 놓치게 만들어 보세요</div></div>
+      <div class="sp"></div>
+      <div class="duclock"><span id="mkLeft">0:00</span></div>
+    </div>
+    <div class="durank" id="mkRank"></div>
+    <div class="mktools" id="mkTools"></div>
+    <div class="bwrap"><div id="board3"></div></div>
+    <div class="mkkit" id="mkKit"></div>
+    <div id="mkMsg"></div>
+    <div class="row" style="flex:none;gap:8px;margin-top:4px">
+      <button id="mkTest" style="flex:1;padding:14px 0">직접 풀기</button>
+      <button class="pri" id="mkSend" style="flex:1;padding:14px 0">제출</button>
+    </div>
+  </section>
+
+  <section id="scWait">
+    <div class="topbar">
+      <button class="ghost backbtn iconbtn" id="wtBack" aria-label="나가기"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
+      <div><div class="t" id="wtTitle"></div><div class="sub" id="wtSub"></div></div>
+      <div class="sp"></div>
+      <div class="duclock"><span id="wtLeft">0:00</span></div>
+    </div>
+    <div class="dulist" id="wtList" style="padding-top:6px"></div>
+  </section>
+
   <section id="scDuelEnd">
-    <div class="topbar"><div><div class="t">시간 끝</div><div class="sub" id="deSub"></div></div></div>
+    <div class="topbar"><div><div class="t" id="deTitle">시간 끝</div><div class="sub" id="deSub"></div></div></div>
     <div class="dusum"><span class="st" id="deStar">0</span><p id="deMsg"></p></div>
     <div class="dulist" id="deList"></div>
     <div class="row" style="flex:none;margin-top:8px;gap:8px">
@@ -1538,19 +1584,20 @@ function fillStars(st){
   for(let k=0;k<st;k++){ const s=el.children[k];
     starT.push(setTimeout(()=>s.classList.add('on'), 260+k*250)); }
 }
+const hamN=()=>hammer>9?'∞':hammer;     // 함께 놓을 때와 문제 만들 때는 몇 번이든 물린다
 function drawHud(){
-  $('pUsed').textContent=hammer;
-  $('pRescue').textContent=used.length+' / '+(CUR?CUR.min:0);
+  $('pUsed').textContent=hamN();
+  $('pRescue').textContent=used.length+(CUR&&CUR.test?'':' / '+(CUR?CUR.min:0));
   $('pDead').textContent=deadN;
   const st=CUR?Math.max(0,3-Math.max(0,used.length-CUR.min)):3;
-  $('pStars').innerHTML='<span style="color:var(--gold)">'+'★'.repeat(st)+'</span><span style="color:#2b3245">'+'★'.repeat(3-st)+'</span>';
+  $('pStars').innerHTML=CUR&&CUR.test?'':'<span style="color:var(--gold)">'+'★'.repeat(st)+'</span><span style="color:#2b3245">'+'★'.repeat(3-st)+'</span>';
 }
 function openStage(i){ openBoard(STAGES[i]) }
 function openBoard(S){
   camEnd(true);                   // 판을 옮기면 당겨 둔 화면을 곧바로 되돌린다
   const same=CUR&&CUR.idx===S.idx;   // 같은 판을 다시 열면 지난 자취를 남겨 견줘 보게 한다
   CUR=S; PG=CUR.g.map(r=>r.slice()); setBlocked(CUR.s,CUR.e);
-  inv={...CUR.give}; used=[]; hammer=HAMMER_MAX; units.forEach(u=>u.el.remove()); units=[];
+  inv={...CUR.give}; used=[]; hammer=CUR.ham||HAMMER_MAX; units.forEach(u=>u.el.remove()); units=[];
   rescued=0; deadN=0; spawned=0; playing=false; ended=false; spawnAcc=0;
   if(raf){cancelAnimationFrame(raf);raf=0}
   const last=TRAIL.slice(); clearTrail(); if(same&&last.length>1){PREV=last; drawnN=-1}
@@ -1560,7 +1607,8 @@ function openBoard(S){
   $('pName').textContent=CUR.name ? no+'.  '+CUR.name : (cp?cp.title+' ':'')+no;
   $('pGoal').textContent='설비 '+CUR.min+'개로 도착시키기';
   if(CUR.duel)$('pName').textContent=CUR.name;
-  const plain=!CUR.duel;
+  const plain=!CUR.duel; $('btnSkip').hidden=true;
+  if(CUR.test)$('pGoal').textContent='깨면 제출할 수 있습니다';
   $('btnEdit').hidden=!plain; $('btnList').hidden=!!DU;
   $('duClock').hidden=!DU; $('duRank').hidden=!(DU&&DU.net);
   $('btnGo').disabled=false; $('goLabel').textContent='시작'; $('spdRow').hidden=true; $('tray').hidden=false;
@@ -1584,11 +1632,11 @@ function drawPlay(){
   }
   {                                     // 설비 제거 — 끌어다 놓은 설비에 떨어뜨리면 물린다
     const d=document.createElement('div');
-    const dead=hammer<=0||!used.length;
+    const dead=hammer<=0||!used.some(q=>!q.who);
     d.className='pt ham'+(dead?' out':'');
     d.dataset.p='HAM';
     d.innerHTML='<span class="sw" style="background-image:var(--img-HAM)"></span>'+
-      '<span class="nm">설비 제거</span><span class="n">&times;'+hammer+'</span>';
+      '<span class="nm">설비 제거</span><span class="n">'+(hammer>9?'∞':'&times;'+hammer)+'</span>';
     d.addEventListener('pointerdown',e=>startDrag(e,'HAM'));
     tr.appendChild(d);
   }
@@ -1601,7 +1649,7 @@ const say=(t,k)=>{ $('msg').textContent=t||''; $('msg').className=k||'' };
 let drag=null;
 function startDrag(e,p){
   if(playing||ended)return;
-  if(p==='HAM'){ if(hammer<=0||!used.length)return }
+  if(p==='HAM'){ if(hammer<=0||!used.some(q=>!q.who))return }
   else if(inv[p]<=0)return;
   e.preventDefault();
   const [cw,ch]=cellPx($('board'));
@@ -1648,7 +1696,7 @@ function moveDrag(e){
   clearSel();
   drag.cell=null;
   if(c&&drag.p==='HAM'){
-    const u=used.find(q=>q.c.some(([cx,cy])=>cx===c[0]&&cy===c[1]));
+    const u=used.find(q=>!q.who&&q.c.some(([cx,cy])=>cx===c[0]&&cy===c[1]));
     if(u){ for(const[cx,cy]of u.c)$('board').children[cy*W+cx].classList.add('no');
       drag.cell=c; }
   }
@@ -1667,25 +1715,25 @@ function endDrag(e){
   if(!drag)return;
   const p=drag.p, cell=drag.cell;
   drag.el.remove(); drag=null; clearHint();
-  if(!cell){ say(''); return }
+  if(!cell){ say(''); if(DU&&DU.onEdit)DU.onEdit(true); return }
   if(p==='HAM'){
-    const i=used.findIndex(q=>q.c.some(([cx,cy])=>cx===cell[0]&&cy===cell[1]));
+    const i=used.findIndex(q=>!q.who&&q.c.some(([cx,cy])=>cx===cell[0]&&cy===cell[1]));
     if(i<0){ say('무를 설비가 없습니다.','bad'); return }
     const u=used.splice(i,1)[0];
     bust(u.c);                                  // 지우기 전에 복사본을 띄운다
     { const [bx,by]=u.c[u.c.length>>1]; flyBack(bx,by,u.p); }   // 놓였던 자리에서 카드로 돌아간다
     for(const[cx,cy]of u.c)PG[cy][cx]='.';
-    inv[u.p]=(inv[u.p]||0)+1; hammer--;
+    inv[u.p]=(inv[u.p]||0)+1; if(hammer<=9)hammer--;
     const nm=PART[u.p].n;
-    say(nm+eul(nm)+' 물렸습니다. 제거 '+hammer+'번 남음');
-    redrawCells(); return;
+    say(nm+eul(nm)+' 물렸습니다.'+(hammer>9?'':' 제거 '+hammer+'번 남음'));
+    redrawCells(); if(DU&&DU.onEdit)DU.onEdit(); return;
   }
   const lg=legal(PG,cell[0],cell[1],p);
   if(!lg){ say('여기엔 놓을 수 없습니다.','bad'); return }
   if(inv[p]<=0){ say('남은 개수가 없습니다.','bad'); return }
   for(const[cx,cy]of lg)PG[cy][cx]=p;
   used.push({p,c:lg}); inv[p]--;
-  say(''); redrawCells(); lay(lg);
+  say(''); redrawCells(); lay(lg); if(DU&&DU.onEdit)DU.onEdit();
 }
 // 칸 복판에서 조각을 뿌린다. 놓을 땐 초록·금빛이 솟고, 물릴 땐 잿빛이 떨어진다
 const SKC=['#8ae35c','#ffd166','#6fd63f','#ffb703'];
@@ -1793,7 +1841,8 @@ function redrawCells(){
   const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn');
   const tr=$('tray');
   [...tr.children].forEach(d=>{ const p=d.dataset.p;
-    d.className='pt'+(inv[p]<=0?' out':''); d.querySelector('.n').textContent=inv[p]; });
+    if(p==='HAM'){ d.className='pt ham'+(hammer<=0||!used.some(q=>!q.who)?' out':''); d.querySelector('.n').textContent=hammer>9?'∞':'×'+hammer; return }
+    d.className='pt'+(inv[p]<=0?' out':''); d.querySelector('.n').textContent='×'+inv[p]; });
   drawHud();
 }
 // 설비를 무르려면 망치를 끌어다 떨어뜨린다 (판마다 두 번)
@@ -1801,7 +1850,8 @@ function tapPlay(x,y){
   if(ended||drag||playing)return;
   const v=PG[y][x];
   if(!PART[v])return;
-  if(!used.some(u=>u.c.some(([cx,cy])=>cx===x&&cy===y)))return;
+  const w=used.find(u=>u.c.some(([cx,cy])=>cx===x&&cy===y)); if(!w)return;
+  if(w.who){ say('다른 사람이 놓은 설비입니다. 놓은 사람만 물릴 수 있습니다.'); return }
   say(hammer>0?'설비 제거를 끌어다 놓으면 무를 수 있습니다.':'설비 제거를 다 썼습니다.',hammer>0?'':'bad');
 }
 // ── 실시간 루프
@@ -1992,6 +2042,7 @@ function finish(ok){
   camEnd();                       // 판 전체로 물러나 지나온 길을 보여준다
   const extra=used.length-CUR.min;
   const st=ok?(extra<=0?3:(extra===1?2:1)):0;
+  if(DU&&DU.onEnd){ DU.onEnd(ok,st); return }
   $('cList').hidden=!!DU; $('cList').textContent=CUR.duel?'복기 목록':'목록';
   $('cNext').hidden=!!CUR.duel&&!DU;
   $('cRetry').textContent=DU?'다시 하기':'다시';
@@ -2300,21 +2351,10 @@ $('btnEdit').onclick=()=>{ if(!CUR)return;
 //   지형을 깔고 설비 N개로 길을 늘인 뒤 그 길 끝쪽에 깃발을 세운다. 그리고 거른다 —
 //   최소해가 N개이고, 하나 더 쓰는 '진짜 돌아가는 길'(뭘 빼도 못 이기는 풀이)이 있어야 한다.
 // 게임 안의 일꾼과 engine/duelgen.js 가 이 함수를 그대로 가져다 쓴다. 화면을 건드리면 안 된다.
-function duelTry(N,recent){
+function duelTry(N,recent,tot){           // tot = 지급 개수를 적어도 이만큼 (협동에서 나눠 가질 몫)
+  const find=duelFind;
   const cp=g=>g.map(r=>r.slice());
   const put=(g,l)=>{const h=cp(g);l.forEach(q=>q.c.forEach(([x,y])=>h[y][x]=q.p));return h};
-  // 설비 D개를 딱 채워 이기는 배치. undefined = 시간 초과
-  const find=(g0,s,e,give,D,ms,ok)=>{ const T=Date.now(), seen=new Set(); let cut=false;
-    const dfs=(g,pl,left,inv,dk)=>{ if(cut||Date.now()-T>ms){cut=true;return null}
-      const {r,path}=run(g,s,e,true);
-      if(!left)return r==='win'&&ok(pl)?pl.slice():null;
-      if(r==='win')return null;                        // 이미 이겼으면 더 놓는 건 헛놓음
-      for(const q of relevant(g,path,Object.keys(inv).filter(k=>inv[k]>0))){
-        const k=dk.concat(q.k).sort().join('/'); if(seen.has(k))continue; seen.add(k);
-        inv[q.p]--; const z=dfs(put(g,[q]),pl.concat(q),left-1,inv,dk.concat(q.k)); inv[q.p]++;
-        if(z)return z; if(cut)return null }
-      return null };
-    const r=dfs(cp(g0),[],D,{...give},[]); return cut?undefined:r };
   const g=Array.from({length:H},()=>Array(W).fill('.'));
   for(let i=ri(6,10);i--;){ const y=ri(4,H-1), x=ri(0,W-2), l=ri(2,6); for(let k=0;k<l&&x+k<W;k++)g[y][x+k]='#'; }
   for(let i=ri(1,4);i--;){ const x=ri(1,W-1), y=ri(4,H-2), l=ri(1,3); for(let k=0;k<l&&y+k<H;k++)g[y+k][x]='#'; }
@@ -2336,7 +2376,9 @@ function duelTry(N,recent){
   const q=pick(ex.slice(-4)), e=[q[0],q[1]], give={};
   list.forEach(z=>give[z.p]=(give[z.p]||0)+1);
   for(let i=0;i<(N===1?2:ri(1,2));i++){ const p=pick(PK); give[p]=Math.min(2,(give[p]||0)+1) }
-  if(Object.values(give).reduce((a,b)=>a+b,0)<=N)return '여분 없음';
+  const sum=()=>Object.values(give).reduce((a,b)=>a+b,0);
+  while(tot&&sum()<tot){ const p=pick(PK); if((give[p]||0)<2)give[p]=(give[p]||0)+1 }
+  if(sum()<=N)return '여분 없음';
   setBlocked(s,e);
   for(let D=0;D<N;D++)if(find(g,s,e,give,D,2500,()=>true)!==null)return '더 싸게 풀림';
   const sol=find(g,s,e,give,N,2500,()=>true); if(!sol)return '못 풂';
@@ -2347,36 +2389,51 @@ function duelTry(N,recent){
   if(!find(g,s,e,give,N+1,4000,need))return '돌아가는 길 없음';
   return {g:g.map(r=>r.map(c=>C1[c]||c).join('')),s,e,give,min:N,a:sol.map(z=>[z.p,z.c]),sig,L};
 }
+// 설비 D개를 딱 채워 이기는 배치를 찾는다. ok 를 통과해야 한다. undefined = 시간 초과
+function duelFind(g0,s,e,give,D,ms,ok){
+  const cp=g=>g.map(r=>r.slice()), T=Date.now(), seen=new Set(); let cut=false;
+  const dfs=(g,pl,left,inv,dk)=>{ if(cut||Date.now()-T>ms){cut=true;return null}
+    const {r,path}=run(g,s,e,true);
+    if(!left)return r==='win'&&ok(pl)?pl.slice():null;
+    if(r==='win')return null;                          // 이미 이겼으면 더 놓는 건 헛놓음
+    for(const q of relevant(g,path,Object.keys(inv).filter(k=>inv[k]>0))){
+      const k=dk.concat(q.k).sort().join('/'); if(seen.has(k))continue; seen.add(k);
+      const h=cp(g); q.c.forEach(([x,y])=>h[y][x]=q.p);
+      inv[q.p]--; const z=dfs(h,pl.concat(q),left-1,inv,dk.concat(q.k)); inv[q.p]++;
+      if(z)return z; if(cut)return null }
+    return null };
+  const r=dfs(cp(g0),[],D,{...give},[]); return cut?undefined:r;
+}
 // ── 판 만드는 일꾼
 // 따로 도는 일꾼이 뒤에서 판을 만들어 쌓아 둔다. 만드는 동안에도 놀이는 안 끊긴다.
 // 폰이 느려 제때 못 대면 미리 뽑아 둔 DUEL_POOL 에서 꺼낸다.
 const DUWANT={1:3,2:5,3:5};             // 난이도마다 쌓아 둘 판 수
-const DUREADY={1:[],2:[],3:[]}, duUsed=new Set();
+const DUREADY={1:[],2:[],3:[],4:[]}, duUsed=new Set();
 let duW=null, duBusy=false;
 function duelWorker(){
   if(duW)return; 
   try{
     const src=[...document.scripts].map(s=>s.textContent).find(s=>s.includes('const DUEL_POOL'));
-    const code=src.split('// ================= '+'스테이지 데이터')[0]+'\nconst C1='+JSON.stringify(C1)+';\n'+relevant+'\n'+duelTry+
+    const code=src.split('// ================= '+'스테이지 데이터')[0]+'\nconst C1='+JSON.stringify(C1)+';\n'+relevant+'\n'+duelFind+'\n'+duelTry+
       '\nrng=mulberry((Date.now()^(Math.random()*1e9))|0);const recent=[];'+
-      'onmessage=e=>{const N=e.data;for(;;){const m=duelTry(N,N===1?recent.slice(-2):recent);if(typeof m==="object"){recent.push(m.sig);if(recent.length>6)recent.shift();postMessage(m);return}}};';
+      'onmessage=e=>{const k=e.data,N=k===4?3:k;for(;;){const m=duelTry(N,N===1?recent.slice(-2):recent,k===4?6:0);if(typeof m==="object"){recent.push(m.sig);if(recent.length>6)recent.shift();m.key=k;postMessage(m);return}}};';
     duW=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
-    duW.onmessage=e=>{ duBusy=false; DUREADY[e.data.min].push(e.data); duelFill() };
+    duW.onmessage=e=>{ duBusy=false; DUREADY[e.data.key].push(e.data); duelFill() };
     duW.onerror=()=>{ duW=null; duBusy=true };       // 못 쓰는 브라우저면 미리 뽑은 판으로만 간다
   }catch(e){ duW=null; duBusy=true }
 }
 let DUPREP=false;                       // 방에 있으면 시작 때 한꺼번에 쓰므로 더 많이 쌓아 둔다
 function duelFill(){                    // 가장 모자란 난이도부터 하나씩 시킨다
   if(!duW||duBusy)return;
-  const want=DUPREP?{1:4,2:12,3:18}:DUWANT;
-  const k=[1,2,3].filter(n=>DUREADY[n].length<want[n])
+  const md=ROOM&&ROOM.d&&ROOM.d.mode;
+  const want=!DUPREP?DUWANT:md==='coop'?{4:14}:md==='quiz'?{2:8}:{1:4,2:12,3:18};
+  const k=[1,2,3,4].filter(n=>DUREADY[n].length<want[n])
     .sort((a,b)=>DUREADY[a].length/want[a]-DUREADY[b].length/want[b])[0];
   if(k){ duBusy=true; duW.postMessage(k) }
 }
 const DUPAT=[1,1,2,1,2,2,3,2,3,2,3,3], duelPat=n=>n<DUPAT.length?DUPAT[n]:(n%3===0?2:3);
-function duelNext(n){                   // n번째 판. 앞은 가볍고 뒤로 갈수록 세 개짜리가 잦다
-  const want=duelPat(n);
-  const m=DUREADY[want].shift(); duelFill();
+function duelNext(n,key){               // n번째 판. 앞은 가볍고 뒤로 갈수록 세 개짜리가 잦다
+  const m=DUREADY[key||duelPat(n)].shift(), want=key?Math.min(3,key):duelPat(n); duelFill();
   if(m)return m;
   let c=DUEL_POOL.filter(s=>s.min===want&&!duUsed.has(s));
   if(!c.length){ duUsed.clear(); c=DUEL_POOL.filter(s=>s.min===want) }
@@ -2390,14 +2447,18 @@ const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function duelStart(net){
   duelStop();                          // 복기 중이었어도 말끔히 접고 들어간다
   const startAt=net?net.start-ROOM.off:Date.now()+2900, total=net?net.time:DUTIME;
-  DU={i:0,stars:0,end:startAt+total*1000,total,net:!!net,maps:net?JSON.parse(net.maps):null}; DULOG=[];
-  duelOpen(); $('btnGo').disabled=true; if(net)netRank();
+  const kind=net&&net.mode||'star';
+  DU={kind,i:0,stars:0,end:startAt+total*1000,total,net:!!net,maps:net?JSON.parse(net.maps):null}; DULOG=[];
+  if(net)ROOM.kind=kind;
+  if(kind==='quiz'){ quizStart(net,startAt); return }
+  if(kind==='coop')coopStart(net); else duelOpen(); $('btnGo').disabled=true; if(net)netRank();
   const v=$('duPop'); v.hidden=false; v.style.pointerEvents='auto';
   $('duLeft').textContent=mmss(total);
   const tick=()=>{ if(!DU)return;
     const n=Math.ceil((startAt-Date.now())/1000);
     if(n>0){ v.innerHTML='<div class="big">'+n+'</div>'; duPopT=setTimeout(tick,100); return }
-    v.hidden=true; v.style.pointerEvents=''; $('btnGo').disabled=false;
+    v.hidden=true; v.style.pointerEvents=''; $('btnGo').disabled=false; DU.on=true;
+    if(DU.kind==='coop')coopSync(true);
     duT=setInterval(duelTick,200); duelTick(); };
   tick();
 }
@@ -2409,33 +2470,37 @@ function duelOpen(){
 function duelTick(){
   if(!DU)return; const left=Math.max(0,Math.ceil((DU.end-Date.now())/1000));
   $('duLeft').textContent=mmss(left); $('duClock').classList.toggle('low',left<=10);
-  if(left<=0)duelEnd();
+  if(DU.kind==='coop')coopTick();
+  if(DU&&left<=0)duelEnd();
 }
 function duelClear(st){
   DU.stars+=st; DULOG.push({S:CUR,st,how:'clear'}); $('duStar').textContent=DU.stars;
   if(DU.net)netScore();
+  starPop(st);
+  duPopT=setTimeout(()=>{ $('duPop').hidden=true; if(DU){ DU.i++; duelOpen() } },950);
+}
+function starPop(st){
   const v=$('duPop');
   v.innerHTML='<div><div class="stars">'+[0,1,2].map(()=>'<i class="sx"></i>').join('')+'</div></div>'; v.hidden=false;
   const el=v.querySelector('.stars');
   for(let k=0;k<st;k++)setTimeout(()=>{ if(el.children[k])el.children[k].classList.add('on') },60+k*130);
-  duPopT=setTimeout(()=>{ v.hidden=true; if(DU){ DU.i++; duelOpen() } },950);
 }
 function duelSkip(){ DULOG.push({S:CUR,st:0,how:'skip'}); DU.i++; duelOpen(); }
 function duelStop(){                    // 남은 시계와 연출을 모두 멈춘다
   clearInterval(duT); clearTimeout(duPopT); clearTimeout(showT); showT=0;
   document.removeEventListener('pointerdown',toResult,true);
   $('duPop').hidden=true; $('duPop').style.pointerEvents='';
-  if(drag){ document.removeEventListener('pointermove',moveDrag); document.removeEventListener('pointerup',endDrag);
-    document.removeEventListener('pointercancel',endDrag); drag.el.remove(); drag=null; clearHint() }
+  duelDragOff();
   if(raf){cancelAnimationFrame(raf);raf=0} playing=false; ended=true;
   units.forEach(u=>u.el.remove()); units=[]; camEnd(true); DU=null;
 }
 function duelEnd(){
   const total=DU.total, stars=DU.stars;
-  if(!DULOG.length||DULOG[DULOG.length-1].S!==CUR)DULOG.push({S:CUR,st:0,how:'time'});
+  if(!DULOG.length||DULOG[DULOG.length-1].S!==CUR&&!DULOG.some(q=>q.S.idx===CUR.idx))DULOG.push({S:CUR,st:0,how:'time'});
   duelStop();
   $('deSub').textContent=mmss(total)+' 동안';
   $('deStar').textContent=stars;
+  $('deTitle').textContent='시간 끝';
   $('deMsg').textContent=DULOG.filter(q=>q.how==='clear').length+'판을 깼습니다';
   duelList();
 }
@@ -2444,7 +2509,7 @@ function duelList(){
   el.innerHTML='<div id="deRank"></div><h3>'+(miss.length?'놓친 별':'별을 하나도 놓치지 않았습니다')+'</h3>';
   miss.forEach(q=>{
     const d=document.createElement('div'); d.className='durow';
-    d.innerHTML='<div class="w"><b>'+q.S.name+'</b><span>'+
+    d.innerHTML='<div class="w"><b>'+esc(q.S.name)+'</b><span>'+
       (q.how==='clear'?'별 '+q.st+'개로 깸':q.how==='skip'?'건너뜀':'풀다가 시간 끝')+'</span></div>'+
       '<button>다시 풀기</button><button>정답</button>';
     const [a,b]=d.querySelectorAll('button');
@@ -2459,7 +2524,8 @@ function duelList(){
 }
 // 판에서 나가기 — 대결 중이면 대결을 접고, 복기 중이면 복기 목록으로
 function playLeave(){
-  if(DU&&DU.net){ if(!confirm('대결을 그만두고 대기실로 갈까요?'))return; duelStop(); roomShow(); return }
+  if(DU&&DU.test){ mkOpen(); return }
+  if(DU&&DU.net){ if(!confirm('그만두고 대기실로 갈까요?'))return; if(DU.kind!=='star')actPut({out:1}); duelStop(); roomShow(); return }
   if(DU){ duelStop(); joinShow(); return }
   if(CUR&&CUR.duel){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false;
     if(showT){clearTimeout(showT);showT=0;document.removeEventListener('pointerdown',toResult,true)}
@@ -2471,14 +2537,15 @@ $('deQuit').onclick=()=>{ roomLeave(); joinShow() };
 
 // ================= 방 (Firebase Realtime Database) =================
 // 서버는 메모장 노릇만 한다. 방 하나가 rooms/코드 아래에 통째로 들어 있다 —
-//   host 방장 · time 대결 시간 · open 공개 여부 · mode 모드 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수
+//   host 방장 · time 대결 시간 · open 공개 여부 · mode 모드 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수 · live 진행 상황 · act 각자 한 일
 // 누가 어디를 고칠 수 있는지는 database.rules.json 이 정한다. 아래 값은 공개돼도 되는 값이다.
 const NETCFG={ apiKey:'AIzaSyAInmblI1GTEO-K6mtP0EzLTNoAt1ccxeQ', authDomain:'puzzle-duel-8541e.firebaseapp.com',
   databaseURL:'https://puzzle-duel-8541e-default-rtdb.asia-southeast1.firebasedatabase.app',
   projectId:'puzzle-duel-8541e', appId:'1:1021054735268:web:4db37fd2ff9fe08c77a731' };
 // 함께하는 모드. ready 가 아닌 것은 자리만 보여준다
 const MODES={ star:{name:'별 모으기',tx:'시간 안에 별을 가장 많이 모은 사람이 이깁니다. 죽으면 다시 하거나 건너뜁니다.',ready:true},
-  coop:{name:'협동'}, quiz:{name:'문제 내기'} };
+  coop:{name:'협동',tx:'설비를 나눠 받아 한 판에 같이 놓습니다. 모두 준비하면 출발하고, 시간 안에 별을 함께 모읍니다.',ready:true,min:2},
+  quiz:{name:'문제 내기',tx:'정한 시간 동안 각자 문제를 만들고 다 같이 풉니다. 별 셋을 놓치게 만들면 낸 사람이 점수를 얻습니다.',ready:true,min:2} };
 const modeOf=k=>MODES[k]||MODES.star;
 const SDKV='13.5.1', SITE='https://mincho8317.github.io/puzzle/', ROOMMAX=6, LEAD=4500;
 let NET=null, ROOM=null, netBusy=false;
@@ -2557,7 +2624,7 @@ function roomLeave(){
 }
 const roomHost=()=>ROOM&&ROOM.d&&ROOM.d.host===NET.me;
 const roomFolk=()=>Object.entries(ROOM&&ROOM.d&&ROOM.d.players||{}).sort((a,b)=>a[1].j-b[1].j||(a[0]<b[0]?-1:1));
-const roomRun=()=>{ const g=ROOM&&ROOM.d&&ROOM.d.game; return g&&g.start+g.time*1000>Date.now()+ROOM.off?g:null };
+const roomRun=()=>{ const g=ROOM&&ROOM.d&&ROOM.d.game; if(g&&live().ph==='end')return null; return g&&g.start+g.time*1000>Date.now()+ROOM.off?g:null };
 function roomGot(d){
   const R=ROOM; R.d=d;
   if(d.ban&&d.ban[NET.me]){            // 방장이 내보냈다. 풀던 것도 접고 목록으로
@@ -2569,9 +2636,10 @@ function roomGot(d){
   const g=d.game;
   if(R.first){ R.first=false; R.seen=g?g.start:0 }     // 이미 돌고 있던 대결에는 끼어들지 않는다
   else if(g&&g.start!==R.seen){ R.seen=g.start;
-    if(roomRun()){ R.mineRun=g.start; duelStart(g); R.ref.child('score/'+NET.me).set({n:R.name,s:0,c:0}).catch(()=>{}) } }
+    if(roomRun()){ R.mineRun=g.start; R.act={}; duelStart(g); if((g.mode||'star')==='star')R.ref.child('score/'+NET.me).set({n:R.name,s:0,c:0}).catch(()=>{}) } }
   lobbySync();
   if(screen==='scRoom')roomDraw();
+  if(DU&&DU.net&&DU.kind!=='star')mpGot();
   netRank();
 }
 // 내보내기 — 자리를 지우고 이 방에 다시 못 들어오게 적어 둔다
@@ -2598,23 +2666,30 @@ function roomDraw(){
   const tm=ROOM.d.time||DUTIME;
   $('rmTime').textContent=mmss(tm); $('rmTime').className=h?'':'tx'; $('rmM').hidden=$('rmP').hidden=!h;
   $('rmM').disabled=tm<=DUMIN; $('rmP').disabled=tm>=DUMAX;
-  $('rmGo').hidden=!h; $('rmGo').disabled=!!run;
-  $('rmMsg').textContent=run?'대결이 진행 중입니다. 끝나면 다음 대결부터 함께합니다.':h?(ROOM.d.open?'누구나 목록에서 보고 들어올 수 있습니다.':'초대 링크를 받은 사람만 들어올 수 있습니다.'):'방장이 시작하기를 기다리는 중입니다.';
+  $('rmGo').hidden=!h; $('rmGo').disabled=!!run||f.length<(md.min||1);
+  $('rmMsg').textContent=run?'게임이 진행 중입니다. 끝나면 다음 판부터 함께합니다.':h&&f.length<(md.min||1)?'두 명부터 시작할 수 있습니다. 친구를 초대해 보세요.':h?(ROOM.d.open?'누구나 목록에서 보고 들어올 수 있습니다.':'초대 링크를 받은 사람만 들어올 수 있습니다.'):'방장이 시작하기를 기다리는 중입니다.';
   clearTimeout(ROOM.runT); const R=ROOM;               // 진행 중이던 대결이 끝나는 때 다시 그린다
   if(run)R.runT=setTimeout(()=>{ if(ROOM===R&&screen==='scRoom')roomDraw() },run.start+run.time*1000-Date.now()-R.off+100);
 }
 function roomTime(v){ if(roomHost())ROOM.ref.child('time').set(Math.max(DUMIN,Math.min(DUMAX,(ROOM.d.time||DUTIME)+v))).catch(()=>{}) }
 const duelNeed=sec=>Math.ceil(sec/9)+3;               // 이 시간이면 넉넉한 판 수
 function roomStart(){
-  if(!roomHost()||roomRun())return; const time=ROOM.d.time||DUTIME, maps=[];
-  for(let n=0;n<duelNeed(time);n++){ const {g,s,e,give,min,a}=duelNext(n); maps.push({g,s,e,give,min,a}) }
+  const md=modeOf(ROOM&&ROOM.d&&ROOM.d.mode), folk=roomFolk().map(q=>q[0]);
+  if(!roomHost()||roomRun()||folk.length<(md.min||1))return;
+  const mode=ROOM.d.mode||'star', set=ROOM.d.time||DUTIME, maps=[]; let time=set, lead=LEAD, n=duelNeed(set), key=0;
+  if(mode==='coop'){ n=Math.ceil(set/20)+3; key=4 }
+  if(mode==='quiz'){ n=folk.length; key=2; lead=1200; time=set+folk.length*(QSOLVE+QSHOW+3)+10 }   // 아무리 늦어도 이때는 끝난다
+  for(let i=0;i<n;i++){ const {g,s,e,give,min,a}=duelNext(i,key); maps.push({g,s,e,give,min,a}) }
   $('rmGo').disabled=true;
-  ROOM.ref.update({score:null,game:{start:Date.now()+ROOM.off+LEAD,time,maps:JSON.stringify(maps)}})
+  ROOM.ref.update({score:null,act:null,live:null,
+    game:{start:Date.now()+ROOM.off+lead,time,make:set,mode,folk:JSON.stringify(folk),maps:JSON.stringify(maps)}})
     .catch(e=>{ $('rmGo').disabled=false; $('rmMsg').textContent=netWhy(e) });
 }
 function netScore(){ if(ROOM)ROOM.ref.child('score/'+NET.me).set({n:ROOM.name,s:DU.stars,c:DULOG.filter(q=>q.how==='clear').length}).catch(()=>{}) }
 function netRank(){                     // 대결 중에는 위쪽 띠로, 끝나면 순위표로
   if(!ROOM||!ROOM.d)return;
+  if(ROOM.kind==='coop'){ coopRank(); return }
+  if(ROOM.kind==='quiz'){ quizRank(); return }
   const l=Object.entries(ROOM.d.score||{}).sort((a,b)=>b[1].s-a[1].s);
   if(DU&&DU.net)$('duRank').innerHTML=l.map(([id,q])=>'<span class="'+(id===NET.me?'me':'')+'">'+esc(q.n)+'<b>'+q.s+'</b></span>').join('');
   const el=document.getElementById('deRank'); if(!el||ROOM.mineRun!==ROOM.seen)return;
@@ -2672,20 +2747,275 @@ function joinShow(){
 $('jBack').onclick=()=>{ lobbyOff(); titleShow() };
 $('rMake').onclick=()=>roomTry(roomMake);
 $('rmList').onclick=e=>{ const b=e.target.closest('[data-kick]'); if(b)roomKick(b.dataset.kick) };
-$('rmMode').onclick=e=>{ const b=e.target.closest('[data-mode]'); if(b&&!b.disabled&&roomHost())ROOM.ref.child('mode').set(b.dataset.mode).catch(()=>{}) };
+$('rmMode').onclick=e=>{ const b=e.target.closest('[data-mode]'); if(b&&!b.disabled&&roomHost())ROOM.ref.child('mode').set(b.dataset.mode).then(()=>duelFill()).catch(()=>{}) };
 $('rmPub').onclick=()=>roomOpen(true); $('rmPri').onclick=()=>roomOpen(false);
 function roomOpen(v){ if(roomHost())ROOM.ref.child('open').set(v).catch(()=>{}) }
 $('rmBack').onclick=()=>{ roomLeave(); joinShow() };
 $('rmM').onclick=()=>roomTime(-DUSTEP); $('rmP').onclick=()=>roomTime(DUSTEP); $('rmGo').onclick=roomStart;
 $('rmShare').onclick=async()=>{ if(!ROOM)return;
   const url=(location.protocol==='https:'?location.origin+location.pathname:SITE)+'?room='+ROOM.code;
-  try{ if(navigator.share){ await navigator.share({title:'지형 배치 퍼즐',text:'별 모으기 대결, 방 코드 '+ROOM.code,url}); return } }
+  try{ if(navigator.share){ await navigator.share({title:'지형 배치 퍼즐',text:modeOf(ROOM.d.mode).name+' 하러 오세요. '+ROOM.code+'번 방',url}); return } }
   catch(e){ if(e.name==='AbortError')return }
   try{ await navigator.clipboard.writeText(url); $('rmMsg').textContent='초대 링크를 복사했습니다.' }
   catch(e){ $('rmMsg').textContent=url } };
 let INVITE=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
 if(INVITE)history.replaceState(null,'',location.pathname);    // 새로 고쳐도 또 들어가지 않게
 
+
+
+// ================= 협동 · 문제 내기 =================
+// 두 모드가 같이 쓰는 칸이 둘 있다.
+//   live      방장만 적는다. 지금 몇 번째 판인지, 언제 출발하는지처럼 모두가 따라야 할 것
+//   act/사람  자기 것만 적는다. 놓은 설비, 준비 여부, 낸 문제, 푼 결과
+// 방장은 이 둘만 보고 다음 단계를 정한다. 그래서 방장이 바뀌어도 새 방장이 그대로 이어서 진행한다.
+const QSOLVE=60, QSHOW=6, FOOL=2;       // 한 문제 푸는 시간, 결과 보는 시간(초), 한 명 속일 때마다 받는 점수
+const jget=(s,d)=>{ try{ return JSON.parse(s)||d }catch(e){ return d } };
+const srvNow=()=>Date.now()+ROOM.off;
+function live(){ const g=ROOM&&ROOM.d&&ROOM.d.game; const l=g?jget(ROOM.d.live,{}):{}; return g&&l.g===g.start?l:{} }
+function livePut(v){ if(roomHost()&&DU)ROOM.ref.child('live').set(JSON.stringify({g:ROOM.d.game.start,...v})).catch(()=>{}) }
+function actOf(id){ const a=jget(ROOM.d.act&&ROOM.d.act[id],{}); return a.g===ROOM.d.game.start?a:{} }
+function actPut(v){ if(!ROOM||!ROOM.d.game)return; Object.assign(ROOM.act,v);
+  ROOM.ref.child('act/'+NET.me).set(JSON.stringify({...ROOM.act,g:ROOM.d.game.start})).catch(()=>{}) }
+const mpFolk=()=>jget(ROOM.d.game.folk,[]);
+const mpHere=()=>mpFolk().filter(id=>ROOM.d.players&&ROOM.d.players[id]&&!actOf(id).out);
+const mpName=id=>{ const p=ROOM.d.players&&ROOM.d.players[id]; if(p)(ROOM.names=ROOM.names||{})[id]=p.n; return esc((ROOM.names||{})[id]||'나간 사람') };
+function mpGot(){ mpFolk().forEach(mpName); if(DU.kind==='coop')coopSync(); else quizSync() }
+
+// ── 협동. 판 하나를 같이 놓는다. 설비는 한 개씩 돌아가며 나눠 받는다
+function coopStart(net){
+  Object.assign(DU,{k:-1,ran:0,mine:[],ready:'',skip:false,fin:0,finAt:0,hold:0,
+    onEdit:none=>{ if(!none){ DU.mine=used.filter(u=>!u.who).map(({p,c})=>({p,c})); DU.ready=''; DU.skip=false; coopTell() } coopSync(true) },
+    onGo:coopReady, onEnd:coopRan});
+  mpFolk().forEach(mpName); coopOpen(0);
+}
+function coopOpen(k){
+  if(DU.k>=0&&!DULOG.some(q=>q.k===DU.k))DULOG.push({S:CUR,st:0,how:'skip',k:DU.k});
+  const s=DU.maps[k%DU.maps.length];
+  Object.assign(DU,{k,mine:[],ready:'',skip:false,died:false,sig:''}); $('duPop').hidden=true;
+  openBoard({...s,ch:-1,duel:true,ham:99,idx:'c'+k,name:(k+1)+'번째 판',g:s.g.map(parseRow)});
+  say('내 설비를 끌어다 놓고, 다 같이 준비하면 출발합니다.');
+  $('btnGo').disabled=!DU.on; coopTell(); coopSync(true);
+}
+const coopTell=()=>actPut({k:DU.k,p:DU.mine.map(q=>[q.p,q.c]),r:DU.ready,x:DU.skip?1:0});
+// 설비 하나하나의 주인. 처음 나눈 주인은 끝까지 그대로고, 나간 사람 몫만 남은 사람이 이어받는다
+function coopShare(){
+  const all=mpFolk(), here=mpHere(), o={}; here.forEach(id=>o[id]={}); let i=0; if(!here.length)return o;
+  for(const p of PK)for(let n=0;n<(CUR.give[p]||0);n++,i++){
+    let id=all[(i+DU.k)%all.length]; if(!here.includes(id))id=here[(i+DU.k)%here.length];
+    o[id][p]=(o[id][p]||0)+1 }
+  return o;
+}
+// 모두가 놓은 것을 한 판에 겹친다. 같은 자리에 겹치면 먼저 들어온 사람 것이 남는다
+function coopMerge(){
+  const g=CUR.g.map(r=>r.slice()), u=[], cnt={}; let lost=false;
+  for(const id of mpHere()){ const me=id===NET.me, a=me?null:actOf(id);
+    const l=me?DU.mine:(a.k===DU.k?a.p||[]:[]).map(([p,c])=>({p,c}));
+    for(const q of l){
+      if(q.c.every(([x,y])=>g[y]&&g[y][x]==='.')&&(cnt[q.p]||0)<(CUR.give[q.p]||0)){
+        q.c.forEach(([x,y])=>g[y][x]=q.p); cnt[q.p]=(cnt[q.p]||0)+1; u.push(me?{p:q.p,c:q.c}:{p:q.p,c:q.c,who:id}) }
+      else if(me)lost=true } }
+  return {g,u,lost,key:DU.k+':'+u.map(q=>q.p+q.c[0]).sort().join('|')};
+}
+function coopSync(force){
+  if(!DU||DU.kind!=='coop'||DU.k<0||playing||drag||DU.fin===DU.ran&&DU.ran&&Date.now()<DU.hold){ if(DU)coopRank(); return }
+  const m=coopMerge();
+  if(m.lost){ DU.mine=m.u.filter(q=>!q.who).map(({p,c})=>({p,c})); DU.ready=''; say('다른 사람이 먼저 놓은 자리라 설비가 돌아왔습니다.','bad'); coopTell() }
+  const share=coopShare()[NET.me]||{}, sig=m.key+JSON.stringify(share);
+  if(DU.ready&&DU.ready!==m.key){ DU.ready=''; say('배치가 바뀌어 준비가 풀렸습니다.'); coopTell() }
+  DU.key=m.key;
+  if(force||sig!==DU.sig){
+    const old=new Set(used.map(q=>q.p+q.c[0])), fresh=m.u.filter(q=>q.who&&!old.has(q.p+q.c[0]));
+    DU.sig=sig; PG=m.g; used=m.u; inv={...share};
+    DU.mine.forEach(q=>inv[q.p]=(inv[q.p]||0)-1); for(const p in inv)inv[p]=Math.max(0,inv[p]);
+    drawPlay(); if(DU.on)fresh.forEach(q=>lay(q.c));
+  }
+  const here=mpHere(), n=here.filter(id=>coopIsReady(id)).length, x=here.filter(id=>actOf(id).k===DU.k&&actOf(id).x).length;
+  $('btnGo').disabled=!DU.on; $('goLabel').textContent=(DU.ready?'준비 취소':'준비')+' '+n+'/'+here.length;
+  $('btnSkip').hidden=!DU.died; $('btnSkip').textContent=(DU.skip?'취소':'건너뛰기')+' '+x+'/'+here.length;
+  coopRank();
+}
+const coopIsReady=id=>{ const a=actOf(id); return a.k===DU.k&&!!a.r&&a.r===DU.key };
+function coopReady(){ if(!DU.on||playing||ended)return; DU.ready=DU.ready?'':DU.key; DU.skip=false; coopTell(); coopSync() }
+$('btnSkip').onclick=()=>{ if(!DU||DU.kind!=='coop'||playing||ended)return; DU.skip=!DU.skip; DU.ready=''; coopTell(); coopSync() };
+// 방장이 정한 시각에 모두가 같은 배치로 출발한다. 규칙이 같으니 결과도 모두 같다
+function coopGo(r){
+  DU.ran=r.n; DU.fin=0;
+  duelDragOff();
+  const g=CUR.g.map(q=>q.slice()); r.lay.forEach(([p,c])=>c.forEach(([x,y])=>g[y][x]=p));
+  PG=g; used=r.lay.map(([p,c])=>({p,c})); drawPlay(); ended=false; $('btnSkip').hidden=true; startRun();
+  DU.late=Date.now()+430+(PLAN.length?PLAN[PLAN.length-1].t0+PLAN[PLAN.length-1].dur:0)/SPEED+3500;
+}
+function coopRan(ok,st){
+  DU.fin=DU.ran; DU.finAt=Date.now(); DU.ok=ok; DU.st=st; DU.ready=''; DU.skip=false;
+  if(ok){ DU.hold=Date.now()+950; DULOG.push({S:CUR,st,how:'clear',k:DU.k}); starPop(st); return }
+  DU.hold=Date.now()+SHOWPATH; DU.died=true; const why=ENDWHY||'도착하지 못했습니다'; say(why,'bad');
+  duPopT=setTimeout(()=>{ if(!DU||DU.kind!=='coop'||DU.fin!==DU.ran)return;     // 놓은 것은 그대로 두고 고쳐 본다
+    const keep=CUR; DU.sig=''; openBoard(keep); say(why+'. 고쳐서 다시 준비하세요.','bad'); coopTell(); coopSync(true) },SHOWPATH);
+}
+function coopTick(){
+  if(!DU.on)return; const L=live(), now=Date.now();
+  if(L.run&&L.run.n>DU.ran&&L.k===DU.k&&srvNow()>=L.run.at&&!playing){ coopGo(L.run); return }
+  if((L.k||0)>DU.k&&(now>DU.hold||now>DU.late)){ duelHalt(); coopOpen(L.k); return }
+  if(!roomHost())return;
+  // ── 방장: 다음 단계 정하기
+  const v={k:L.k||0,n:L.n||0,s:L.s||0,c:L.c||0};
+  if(v.k!==DU.k)return;
+  if(L.run){
+    if(DU.fin===L.run.n&&now>DU.hold)livePut(DU.ok?{k:v.k+1,n:v.n,s:v.s+DU.st,c:v.c+1}:v);
+    else if(DU.ran===L.run.n&&now>DU.late)livePut(v);                       // 화면이 멈춰 있었으면 그냥 다시 놓게 한다
+    else if(L.run.n<DU.ran||srvNow()>L.run.at+30000)livePut(v);
+    return }
+  const here=mpHere(); if(!here.length||playing)return;
+  if(here.every(id=>actOf(id).k===v.k&&actOf(id).x)){ livePut({...v,k:v.k+1}); return }
+  const m=coopMerge(); DU.key=m.key;
+  if(!m.lost&&here.every(coopIsReady))livePut({...v,n:Math.max(v.n,DU.ran)+1,run:{n:Math.max(v.n,DU.ran)+1,at:srvNow()+500,lay:m.u.map(q=>[q.p,q.c])}});
+}
+function coopRank(){
+  if(!ROOM||!ROOM.d||!ROOM.d.game)return; const L=live();
+  if(DU&&DU.kind==='coop'&&DU.k>=0&&CUR){
+    $('duStar').textContent=L.s||0; const sh=coopShare();
+    $('duRank').innerHTML=mpHere().map(id=>{ const have={...sh[id]};
+      (id===NET.me?DU.mine.map(q=>[q.p]):actOf(id).k===DU.k?actOf(id).p||[]:[]).forEach(([p])=>have[p]=(have[p]||0)-1);
+      const ic=PK.flatMap(p=>Array(Math.max(0,have[p]||0)).fill('<i style="background-image:var(--img-'+p+')"></i>')).join('');
+      return '<span class="'+(coopIsReady(id)?'rdy':id===NET.me?'me':'')+'">'+mpName(id)+(coopIsReady(id)?' ✓':'')+(ic||'<i class="none">·</i>')+'</span>' }).join('');
+  }
+  if(!DU&&document.getElementById('deRank')&&ROOM.mineRun===ROOM.seen){
+    $('deStar').textContent=L.s||0; $('deMsg').textContent='함께 '+(L.c||0)+'판을 깼습니다';
+    document.getElementById('deRank').innerHTML='<h3>함께한 사람</h3><div class="rkrow"><span class="n" style="white-space:normal">'+mpFolk().map(mpName).join(', ')+'</span></div>' }
+}
+function duelDragOff(){ if(!drag)return; document.removeEventListener('pointermove',moveDrag); document.removeEventListener('pointerup',endDrag);
+  document.removeEventListener('pointercancel',endDrag); drag.el.remove(); drag=null; clearHint() }
+function duelHalt(){ clearTimeout(duPopT); duelDragOff(); if(raf){cancelAnimationFrame(raf);raf=0} playing=false }
+
+// ── 문제 내기. 만들기 → 한 문제씩 다 같이 풀기 → 결과 → … → 순위
+let MK=null, mkTool='#';
+mkBoard($('board3'),(x,y,d)=>mkTap(x,y,d));
+function quizStart(net,startAt){
+  Object.assign(DU,{ph:'make',k:-1,end:startAt+net.make*1000});
+  const f=mpFolk(), b=DU.maps[Math.max(0,f.indexOf(NET.me))%DU.maps.length]; f.forEach(mpName);
+  MK={g:b.g.map(parseRow),s:b.s,e:b.e,give:{...b.give},ok:{min:b.min,a:b.a},base:true,sent:false}; mkTool='#';
+  mkOpen(); mkSay('무작위로 받은 판입니다. 고쳐서 직접 깬 뒤 제출하세요. 그대로 내도 됩니다.');
+  duT=setInterval(quizTick,200); quizTick();
+}
+const mkSay=(m,k)=>{ $('mkMsg').textContent=m; $('mkMsg').className=k||'' };
+function mkOpen(){ duelHalt(); units.forEach(u=>u.el.remove()); units=[]; camEnd(true); if(showT){clearTimeout(showT);showT=0}
+  DU.test=false; DU.onEnd=null; mkDraw(); go('scMake'); quizRank() }
+function mkDraw(){
+  setBlocked(MK.s,MK.e); paintBoard($('board3'),MK.g,MK.s,MK.e,{}); $('board3').children[MK.s[1]*W+MK.s[0]].classList.add('spawn');
+  $('mkTools').innerHTML=[['#','땅'],['.','지우개'],['S0','출발'],['E0','깃발']].map(([k,n])=>'<button data-k="'+k+'" class="'+(mkTool===k?'on':'')+'"'+(MK.sent?' disabled':'')+'>'+n+'</button>').join('');
+  $('mkKit').innerHTML=PK.map(p=>'<button data-p="'+p+'" class="'+(MK.give[p]?'':'zero')+'" aria-label="'+PART[p].n+' 개수"'+(MK.sent?' disabled':'')+'><i style="background-image:var(--img-'+p+')"></i>'+(MK.give[p]||0)+'개</button>').join('');
+  $('mkTest').disabled=MK.sent; $('mkSend').disabled=MK.sent||!MK.ok; $('mkSend').textContent=MK.sent?'제출함':'제출';
+}
+function mkDirty(){ MK.ok=null; MK.base=false; mkSay('고쳤습니다. 직접 풀어서 깨면 제출할 수 있습니다.'); mkDraw() }
+function mkTap(x,y,dragging){
+  if(!MK||MK.sent||!DU||DU.ph!=='make')return;
+  const on=(q)=>q[0]===x&&q[1]===y;
+  if(mkTool==='S0'||mkTool==='E0'){ if(dragging||MK.g[y][x]!=='.'||on(MK.s)||on(MK.e))return; if(mkTool==='S0')MK.s=[x,y]; else MK.e=[x,y] }
+  else{ if(on(MK.s)||on(MK.e)||MK.g[y][x]===mkTool)return; MK.g[y][x]=mkTool }
+  mkDirty();
+}
+$('mkTools').onclick=e=>{ const b=e.target.closest('[data-k]'); if(b&&!b.disabled){ mkTool=b.dataset.k; mkDraw() } };
+$('mkKit').onclick=e=>{ const b=e.target.closest('[data-p]'); if(!b||b.disabled)return;      // 누를 때마다 0~3개로 돈다
+  const p=b.dataset.p, n=((MK.give[p]||0)+1)%4; if(n)MK.give[p]=n; else delete MK.give[p]; mkDirty() };
+$('mkTest').onclick=()=>{
+  if(!DU||DU.ph!=='make'||MK.sent)return; setBlocked(MK.s,MK.e);
+  if(!Object.keys(MK.give).length){ mkSay('아래에서 설비를 하나 이상 골라 주세요.','bad'); return }
+  if(run(MK.g.map(r=>r.slice()),MK.s,MK.e).r==='win'){ mkSay('설비 없이도 도착합니다. 길을 막아 보세요.','bad'); return }
+  DU.test=true; DU.onEnd=mkRan;
+  openBoard({g:MK.g.map(r=>r.slice()),s:MK.s,e:MK.e,give:{...MK.give},min:99,ch:-1,duel:true,test:true,ham:99,idx:'mk'+Date.now(),name:'내 문제 풀어 보기'});
+  $('duRank').hidden=true;
+};
+function mkRan(ok){
+  if(!ok){ const why=ENDWHY||'도착하지 못했습니다', u=used, S=CUR; say(why,'bad');
+    duPopT=setTimeout(()=>{ if(!DU||!DU.test||CUR!==S)return; openBoard(S); $('duRank').hidden=true;             // 놓은 것은 남겨 두고 고친다
+      u.forEach(q=>{ q.c.forEach(([x,y])=>PG[y][x]=q.p); inv[q.p]--; }); used=u; drawPlay(); say(why+'. 고쳐서 다시 해 보세요.','bad') },SHOWPATH);
+    return }
+  // 더 적게 풀리는지 찾아본다. 별 셋의 기준은 낸 사람의 풀이가 아니라 가장 적은 개수다
+  const mine=used.map(q=>[q.p,q.c]); let best=mine; setBlocked(MK.s,MK.e);
+  const T=Date.now(); for(let D=1;D<mine.length&&Date.now()-T<1500;D++){
+    const z=duelFind(MK.g,MK.s,MK.e,MK.give,D,1500-(Date.now()-T),()=>true); if(z){ best=z.map(q=>[q.p,q.c]); break } }
+  MK.ok={min:best.length,a:best}; mkOpen();
+  mkSay(best.length<mine.length?mine.length+'개로 깼지만 '+best.length+'개로도 풀립니다. 별 셋은 '+best.length+'개부터입니다. 이대로 제출할 수 있습니다.'
+    :best.length+'개로 깼습니다. 별 셋은 '+best.length+'개부터입니다. 이제 제출할 수 있습니다.','good');
+}
+function mkPut(){ if(!MK||MK.sent)return; if(!MK.ok){ const f=mpFolk(), b=DU.maps[Math.max(0,f.indexOf(NET.me))%DU.maps.length];   // 시간 안에 못 깼으면 받은 판 그대로
+    MK={g:b.g.map(parseRow),s:b.s,e:b.e,give:{...b.give},ok:{min:b.min,a:b.a}} }
+  MK.sent=true; actPut({q:{g:MK.g.map(r=>r.map(c=>C1[c]||c).join('')),s:MK.s,e:MK.e,give:MK.give,min:MK.ok.min,a:MK.ok.a}}) }
+$('mkSend').onclick=()=>{ if(!MK||!MK.ok||MK.sent)return; mkPut(); mkDraw(); mkSay('제출했습니다. 다른 사람을 기다리는 중입니다.','good') };
+$('mkBack').onclick=$('wtBack').onclick=playLeave;
+
+const quizQ=k=>{ const o=live().ord||[]; return o[k]?{id:o[k],q:actOf(o[k]).q}:null };
+const quizSolvers=k=>mpFolk().filter(id=>id!==(live().ord||[])[k]);
+function quizSync(){
+  const L=live(); if(!DU||DU.kind!=='quiz')return;
+  if(L.ph&&(L.ph!==DU.ph||L.k!==DU.k)){
+    if(L.ph==='end'){ quizEnd(); return }
+    const was=DU.ph; DU.ph=L.ph; DU.end=L.end-ROOM.off; DU.test=false;
+    if(L.ph==='solve'){ quizLog(); DU.k=L.k; DU.solved=false; const z=quizQ(L.k); duelHalt(); $('duPop').hidden=true;
+      if(!z||z.id===NET.me||!z.q)quizWait();
+      else{ DU.onEnd=quizRan; openBoard({...z.q,ch:-1,duel:true,idx:'q'+L.k,name:mpNameRaw(z.id)+'의 문제',g:z.q.g.map(parseRow)}) } }
+    else if(L.ph==='show'){ quizLog(); DU.k=L.k; duelHalt(); units.forEach(u=>u.el.remove()); units=[]; camEnd(true); $('duPop').hidden=true; quizWait() }
+  }
+  quizRank();
+}
+const mpNameRaw=id=>{ mpName(id); return (ROOM.names||{})[id]||'나간 사람' };
+function quizLog(){                     // 못 풀고 지나간 문제도 복기에 남긴다
+  if(DU.onEnd===quizRan&&!DU.solved&&CUR&&CUR.idx==='q'+DU.k&&!DULOG.some(q=>q.S.idx===CUR.idx)){ DULOG.push({S:CUR,st:0,how:'time'}); }
+  DU.onEnd=null;
+}
+function quizRan(ok,st){
+  if(ok){ DU.solved=true; DULOG.push({S:CUR,st,how:'clear'}); const r={...(ROOM.act.r||{})}; r['k'+DU.k]=st; actPut({r}); starPop(st);
+    const k=DU.k; duPopT=setTimeout(()=>{ $('duPop').hidden=true; if(DU&&DU.k===k){ camEnd(true); quizWait() } },950); return }
+  const why=ENDWHY||'도착하지 못했습니다', S=CUR; say(why,'bad');
+  duPopT=setTimeout(()=>{ if(DU&&CUR===S&&DU.ph==='solve'){ openBoard(S); say(why+'. 다시 풀어 보세요.','bad') } },SHOWPATH);
+}
+const quizGot=(id,k)=>{ const r=actOf(id).r; return r&&r['k'+k]!==undefined?r['k'+k]:null };   // 못 풀었으면 null
+function quizPts(){
+  const o={}; mpFolk().forEach(id=>o[id]={s:0,f:0});
+  const L=live(), last=L.ph==='end'?1e9:L.ph==='show'?L.k:(L.k||0)-1;
+  (L.ord||[]).forEach((a,k)=>{ if(k>last)return; quizSolvers(k).forEach(id=>{ const st=quizGot(id,k); if(st===null)return;
+    o[id].s+=st; if(st<3&&o[a])o[a].f+=FOOL }) });
+  return o;
+}
+function quizWait(){ go('scWait'); quizRank() }
+function quizRank(){
+  if(!ROOM||!ROOM.d||!ROOM.d.game)return; const L=live(), me=id=>id===NET.me?' me':'';
+  if(DU&&DU.kind==='quiz'){
+    if(DU.ph==='make'){ $('mkRank').innerHTML=mpHere().map(id=>'<span class="'+(actOf(id).q?'rdy':id===NET.me?'me':'')+'">'+mpName(id)+(actOf(id).q?' ✓':'')+'</span>').join(''); return }
+    const a=(L.ord||[])[DU.k], show=DU.ph==='show', pt=quizPts();
+    if(screen==='scPlay'){ $('duRank').hidden=false; $('duStar').textContent=pt[NET.me]?pt[NET.me].s+pt[NET.me].f:0;
+      $('duRank').innerHTML=quizSolvers(DU.k).filter(id=>mpHere().includes(id)).map(id=>'<span class="'+(quizGot(id,DU.k)!==null?'rdy':id===NET.me?'me':'')+'">'+mpName(id)+(quizGot(id,DU.k)!==null?' ✓':'')+'</span>').join('') }
+    $('wtTitle').textContent=a===NET.me?'내 문제':mpNameRaw(a)+'의 문제';
+    $('wtSub').textContent=((DU.k||0)+1)+' / '+(L.ord||[]).length+'번째 · '+(show?'결과':'푸는 중');
+    const ss=quizSolvers(DU.k), fool=ss.filter(id=>{ const s=quizGot(id,DU.k); return s!==null&&s<3 }).length;
+    $('wtList').innerHTML=(show?'<h3>푼 사람</h3>':'<h3>다른 사람을 기다리는 중</h3>')+ss.map(id=>{ const s=quizGot(id,DU.k);
+      return '<div class="rkrow'+me(id)+'"><span class="n">'+mpName(id)+'</span>'+(s!==null?'<span class="wtst">'+'★'.repeat(s)+'☆'.repeat(3-s)+'</span>':'<small>'+(show?'못 풂':mpHere().includes(id)?'푸는 중':'나감')+'</small>')+'</div>' }).join('')+
+      (show?'<h3 style="margin-top:16px">낸 사람</h3><div class="rkrow'+me(a)+'"><span class="n">'+mpName(a)+'</span><small>'+
+        (fool?'별 셋을 놓친 사람 '+fool+'명':ss.some(id=>quizGot(id,DU.k)!==null)?'모두 별 셋':'아무도 못 풂')+'</small><span>+'+fool*FOOL+'점</span></div>':'');
+    return;
+  }
+  const el=document.getElementById('deRank'); if(!el||ROOM.mineRun!==ROOM.seen)return;
+  const o=quizPts(), l=mpFolk().map(id=>({id,...o[id],t:o[id].s+o[id].f})).sort((a,b)=>b.t-a.t), my=o[NET.me]||{s:0,f:0};
+  $('deStar').textContent=my.s+my.f; $('deMsg').textContent='푼 별 '+my.s+' · 속인 점수 '+my.f;
+  el.innerHTML='<h3>순위</h3>'+l.map(q=>{ const k=l.findIndex(z=>z.t===q.t)+1;
+    return '<div class="rkrow'+me(q.id)+'"><span class="p'+(k===1?' top':'')+'">'+k+'위</span><span class="n">'+mpName(q.id)+'</span><small>별 '+q.s+' + 속임 '+q.f+'</small><span>'+q.t+'점</span></div>' }).join('');
+}
+function quizTick(){
+  if(!DU||DU.kind!=='quiz')return; const left=Math.max(0,Math.ceil((DU.end-Date.now())/1000));
+  for(const id of ['mkLeft','wtLeft','duLeft'])$(id).textContent=mmss(left);
+  $('duClock').classList.toggle('low',left<=10&&DU.ph!=='show'); $('mkLeft').parentElement.classList.toggle('low',left<=10);
+  const over=Date.now()-DU.end;
+  if(DU.ph==='make'&&over>0&&!MK.sent){ mkPut(); if(DU.test||screen==='scPlay')mkOpen(); else mkDraw(); mkSay('시간이 끝나 제출했습니다.') }
+  if(!roomHost())return;
+  // ── 방장: 다음 단계 정하기
+  const L=live(), here=mpHere(), next=k=>{ const ord=L.ord||mpFolk().filter(id=>actOf(id).q); livePut(k<ord.length?{ph:'solve',k,ord,end:srvNow()+QSOLVE*1000}:{ph:'end',k,ord}) };
+  if(!L.ph){ if(here.length&&here.every(id=>actOf(id).q)&&over>-1e9||over>3000)next(0) }
+  else if(L.ph==='solve'){ const w=quizSolvers(L.k).filter(id=>here.includes(id)), done=w.every(id=>quizGot(id,L.k)!==null);
+    if(done&&!DU.doneAt)DU.doneAt=Date.now(); if(!done)DU.doneAt=0;
+    if(done&&Date.now()-DU.doneAt>1300||srvNow()>L.end+800){ DU.doneAt=0; livePut({ph:'show',k:L.k,ord:L.ord,end:srvNow()+QSHOW*1000}) } }
+  else if(L.ph==='show'&&srvNow()>L.end)next(L.k+1);
+}
+function quizEnd(){ quizLog(); duelStop(); $('deTitle').textContent='모두 풀었습니다'; $('deSub').textContent='문제 내기'; duelList() }
 
 function drawCamRow(){ [...document.querySelectorAll('.camb')].forEach(b=>
   b.className='gm camb'+(CAMON[b.dataset.c]?' on':'')) }
@@ -2700,7 +3030,7 @@ $('btnReset').onclick=()=>{ if(!confirm('진행을 모두 지울까요?'))return
 $('playBack').onclick=playLeave;
 function toList(){ if(raf){cancelAnimationFrame(raf);raf=0} playing=false; ended=false;
   units.forEach(u=>u.el.remove()); units=[]; drawSelect(); go('scSelect'); }
-$('btnGo').onclick=startRun;
+$('btnGo').onclick=()=>DU&&DU.onGo?DU.onGo():startRun();
 [...document.querySelectorAll('.spd-b')].forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
 $('spdPause').onclick=()=>{ paused=!paused;
   $('spdPause').className='ghost mini'+(paused?' on':'');
