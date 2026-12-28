@@ -24,7 +24,7 @@
             ".validate": "newData.isNumber()"
           },
           "time": {
-            ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 1200"
+            ".validate": "newData.isNumber() && newData.val() >= 60 && newData.val() <= 1800"
           },
           "maps": {
             ".validate": "newData.isString() && newData.val().length < 120000"
@@ -37,6 +37,9 @@
           },
           "folk": {
             ".validate": "newData.isString() && newData.val().length < 400"
+          },
+          "solve": {
+            ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 180"
           },
           "$other": {
             ".validate": false
@@ -102,6 +105,10 @@
             ".validate": "newData.isString() && newData.val().length < 6000"
           }
         },
+        "solve": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 180"
+        },
         "$other": {
           ".validate": false
         }
@@ -126,6 +133,9 @@
         },
         "m": {
           ".validate": "newData.isString() && newData.val().matches(/^(star|coop|quiz)$/)"
+        },
+        "v": {
+          ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 180"
         },
         "$other": {
           ".validate": false

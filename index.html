@@ -493,15 +493,16 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 /* 방 설정 — 한 상자로 묶어 위의 사람 목록과 갈라 보이게 */
 .rmset{flex:none;background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 8px;margin:10px 0 8px}
 .rmset h3{font-size:14px;margin:0 0 4px}
-.rmset p{word-break:keep-all;font-size:12.5px;line-height:1.5;color:var(--dim);margin:0 0 6px 46px}
+.rmset p{word-break:keep-all;font-size:12.5px;line-height:1.5;color:var(--dim);margin:0 0 6px 52px}
 .rs{display:flex;align-items:center;gap:10px;min-height:52px}
-.rs>span{width:36px;flex:none;font-size:13px;font-weight:700;color:var(--dim)}
+.rs[hidden]{display:none}
+.rs>span{width:42px;flex:none;font-size:13px;font-weight:700;color:var(--dim)}
 .rs>b{font-size:15px}
 .seg{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
 .seg button{flex:1;min-height:44px;padding:0 6px;font-size:13.5px;box-shadow:none;background:#f1f5fd;line-height:1.2}
 .seg button.on{background:#dce9ff;color:var(--acc2)}
 .seg button small{display:block;font-size:10.5px;font-weight:600}
-.seg #rmM,.seg #rmP{flex:0 0 52px;font-size:20px}
+.seg #rmM,.seg #rmP,.seg #rmSM,.seg #rmSP{flex:0 0 52px;font-size:20px}
 .seg b{flex:1;text-align:center;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}
 .seg b.tx{text-align:left;font-size:15px;font-weight:750}
 .tag{display:inline-block!important;margin-left:7px;padding:2px 8px;border-radius:8px;background:#e3edff;color:var(--acc2)!important;font-size:11.5px!important;font-weight:750;vertical-align:1px}
@@ -610,7 +611,8 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
       <div class="rs"><span>모드</span><div class="seg" id="rmMode"></div></div>
       <p id="rmModeTx"></p>
       <div class="rs"><span>공개</span><div class="seg" id="rmOpen"><button id="rmPub">공개</button><button id="rmPri">비공개</button></div><b id="rmOpenTx"></b></div>
-      <div class="rs"><span>시간</span><div class="seg"><button id="rmM" aria-label="30초 줄이기">−</button><b id="rmTime">3:00</b><button id="rmP" aria-label="30초 늘리기">+</button></div></div>
+      <div class="rs"><span id="rmTimeL">시간</span><div class="seg"><button id="rmM" aria-label="30초 줄이기">−</button><b id="rmTime">3:00</b><button id="rmP" aria-label="30초 늘리기">+</button></div></div>
+      <div class="rs" id="rmSolveRow"><span>풀기</span><div class="seg"><button id="rmSM" aria-label="푸는 시간 30초 줄이기">−</button><b id="rmSolve">1:00</b><button id="rmSP" aria-label="푸는 시간 30초 늘리기">+</button></div></div>
       <div class="rs"><span>초대</span><div class="seg"><button id="rmShare">초대 링크 보내기</button></div></div>
     </div>
     <div class="rmmsg" id="rmMsg" style="color:var(--dim)"></div>
@@ -2537,7 +2539,7 @@ $('deQuit').onclick=()=>{ roomLeave(); joinShow() };
 
 // ================= 방 (Firebase Realtime Database) =================
 // 서버는 메모장 노릇만 한다. 방 하나가 rooms/코드 아래에 통째로 들어 있다 —
-//   host 방장 · time 대결 시간 · open 공개 여부 · mode 모드 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수 · live 진행 상황 · act 각자 한 일
+//   host 방장 · time 대결 시간 · open 공개 여부 · mode 모드 · solve 문제 하나 푸는 시간 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수 · live 진행 상황 · act 각자 한 일
 // 누가 어디를 고칠 수 있는지는 database.rules.json 이 정한다. 아래 값은 공개돼도 되는 값이다.
 const NETCFG={ apiKey:'AIzaSyAInmblI1GTEO-K6mtP0EzLTNoAt1ccxeQ', authDomain:'puzzle-duel-8541e.firebaseapp.com',
   databaseURL:'https://puzzle-duel-8541e-default-rtdb.asia-southeast1.firebasedatabase.app',
@@ -2545,7 +2547,7 @@ const NETCFG={ apiKey:'AIzaSyAInmblI1GTEO-K6mtP0EzLTNoAt1ccxeQ', authDomain:'puz
 // 함께하는 모드. ready 가 아닌 것은 자리만 보여준다
 const MODES={ star:{name:'별 모으기',tx:'시간 안에 별을 가장 많이 모은 사람이 이깁니다. 죽으면 다시 하거나 건너뜁니다.',ready:true},
   coop:{name:'협동',tx:'설비를 나눠 받아 한 판에 같이 놓습니다. 모두 준비하면 출발하고, 시간 안에 별을 함께 모읍니다.',ready:true,min:2},
-  quiz:{name:'문제 내기',tx:'정한 시간 동안 각자 문제를 만들고 다 같이 풉니다. 별 셋을 놓치게 만들면 낸 사람이 점수를 얻습니다.',ready:true,min:2} };
+  quiz:{name:'문제 내기',tx:'각자 문제를 만들고 하나씩 다 같이 풉니다. 별 셋을 놓치게 만들면 낸 사람이 점수를 얻습니다.',ready:true,min:2} };
 const modeOf=k=>MODES[k]||MODES.star;
 const SDKV='13.5.1', SITE='https://mincho8317.github.io/puzzle/', ROOMMAX=6, LEAD=4500;
 let NET=null, ROOM=null, netBusy=false;
@@ -2587,7 +2589,7 @@ async function roomMake(name){
   for(let k=0;k<12;k++){
     const code=String(1000+Math.floor(Math.random()*9000)), ref=NET.db.ref('rooms/'+code);
     if((await within(ref.child('players').get(),10000)).exists())continue;     // 누가 쓰는 방이면 다른 번호로
-    await within(ref.update({host:NET.me,time:DUTIME,mode:'star',open:true,at:TS(),game:null,score:null,ban:null,['players/'+NET.me]:{n:name,j:TS()}}),10000);
+    await within(ref.update({host:NET.me,time:DUTIME,mode:'star',solve:QSOLVE,open:true,at:TS(),game:null,score:null,ban:null,['players/'+NET.me]:{n:name,j:TS()}}),10000);
     return roomIn(code,name);
   }
   throw Error('timeout');
@@ -2666,23 +2668,29 @@ function roomDraw(){
   const tm=ROOM.d.time||DUTIME;
   $('rmTime').textContent=mmss(tm); $('rmTime').className=h?'':'tx'; $('rmM').hidden=$('rmP').hidden=!h;
   $('rmM').disabled=tm<=DUMIN; $('rmP').disabled=tm>=DUMAX;
+  // 문제 내기는 만드는 시간과 푸는 시간이 따로 흐른다
+  const qz=md===MODES.quiz, sv=ROOM.d.solve||QSOLVE;
+  $('rmTimeL').textContent=qz?'만들기':'시간'; $('rmSolveRow').hidden=!qz;
+  $('rmSolve').textContent=mmss(sv); $('rmSolve').className=h?'':'tx'; $('rmSM').hidden=$('rmSP').hidden=!h;
+  $('rmSM').disabled=sv<=QSMIN; $('rmSP').disabled=sv>=QSMAX;
   $('rmGo').hidden=!h; $('rmGo').disabled=!!run||f.length<(md.min||1);
   $('rmMsg').textContent=run?'게임이 진행 중입니다. 끝나면 다음 판부터 함께합니다.':h&&f.length<(md.min||1)?'두 명부터 시작할 수 있습니다. 친구를 초대해 보세요.':h?(ROOM.d.open?'누구나 목록에서 보고 들어올 수 있습니다.':'초대 링크를 받은 사람만 들어올 수 있습니다.'):'방장이 시작하기를 기다리는 중입니다.';
   clearTimeout(ROOM.runT); const R=ROOM;               // 진행 중이던 대결이 끝나는 때 다시 그린다
   if(run)R.runT=setTimeout(()=>{ if(ROOM===R&&screen==='scRoom')roomDraw() },run.start+run.time*1000-Date.now()-R.off+100);
 }
 function roomTime(v){ if(roomHost())ROOM.ref.child('time').set(Math.max(DUMIN,Math.min(DUMAX,(ROOM.d.time||DUTIME)+v))).catch(()=>{}) }
+function roomSolve(v){ if(roomHost())ROOM.ref.child('solve').set(Math.max(QSMIN,Math.min(QSMAX,(ROOM.d.solve||QSOLVE)+v))).catch(()=>{}) }
 const duelNeed=sec=>Math.ceil(sec/9)+3;               // 이 시간이면 넉넉한 판 수
 function roomStart(){
   const md=modeOf(ROOM&&ROOM.d&&ROOM.d.mode), folk=roomFolk().map(q=>q[0]);
   if(!roomHost()||roomRun()||folk.length<(md.min||1))return;
-  const mode=ROOM.d.mode||'star', set=ROOM.d.time||DUTIME, maps=[]; let time=set, lead=LEAD, n=duelNeed(set), key=0;
+  const mode=ROOM.d.mode||'star', set=ROOM.d.time||DUTIME, solve=ROOM.d.solve||QSOLVE, maps=[]; let time=set, lead=LEAD, n=duelNeed(set), key=0;
   if(mode==='coop'){ n=Math.ceil(set/20)+3; key=4 }
-  if(mode==='quiz'){ n=folk.length; key=2; lead=1200; time=set+folk.length*(QSOLVE+QSHOW+3)+10 }   // 아무리 늦어도 이때는 끝난다
+  if(mode==='quiz'){ n=folk.length; key=2; lead=1200; time=set+folk.length*(solve+QSHOW+3)+10 }   // 아무리 늦어도 이때는 끝난다
   for(let i=0;i<n;i++){ const {g,s,e,give,min,a}=duelNext(i,key); maps.push({g,s,e,give,min,a}) }
   $('rmGo').disabled=true;
   ROOM.ref.update({score:null,act:null,live:null,
-    game:{start:Date.now()+ROOM.off+lead,time,make:set,mode,folk:JSON.stringify(folk),maps:JSON.stringify(maps)}})
+    game:{start:Date.now()+ROOM.off+lead,time,make:set,solve,mode,folk:JSON.stringify(folk),maps:JSON.stringify(maps)}})
     .catch(e=>{ $('rmGo').disabled=false; $('rmMsg').textContent=netWhy(e) });
 }
 function netScore(){ if(ROOM)ROOM.ref.child('score/'+NET.me).set({n:ROOM.name,s:DU.stars,c:DULOG.filter(q=>q.how==='clear').length}).catch(()=>{}) }
@@ -2703,7 +2711,7 @@ function lobbySync(){
   if(!roomHost()){ R.pub=null; return }
   const l=NET.db.ref('lobby/'+R.code), run=roomRun();
   if(!d.open||!d.players){ if(R.pub!==''){ R.pub=''; l.onDisconnect().cancel(); l.remove().catch(()=>{}) } return }
-  const v={m:d.mode||'star',c:Math.min(ROOMMAX,Object.keys(d.players).length),t:d.time||DUTIME,e:run?run.start+run.time*1000:0}, key=JSON.stringify(v);
+  const v={m:d.mode||'star',c:Math.min(ROOMMAX,Object.keys(d.players).length),t:d.time||DUTIME,v:d.solve||QSOLVE,e:run?run.start+run.time*1000:0}, key=JSON.stringify(v);
   if(R.pub===key)return; R.pub=key;
   l.onDisconnect().remove(); l.set({...v,at:TS()}).catch(()=>{ setTimeout(()=>{ if(ROOM===R&&R.pub===key){ R.pub=null; lobbySync() } },2000) });
 }
@@ -2727,7 +2735,7 @@ function lobbyDraw(msg){
   if(msg){ el.insertAdjacentHTML('beforeend','<div class="rmnone">'+msg+'</div>'); return }
   const l=Object.entries(lobbyD||{}).filter(([c])=>c!==INVITE).map(([code,q])=>({code,...q,run:q.e>now,full:q.c>=ROOMMAX}))
     .sort((a,b)=>(a.full-b.full)||(a.run-b.run)||(b.at-a.at));        // 바로 들어갈 수 있는 방부터
-  l.forEach(q=>row(q.code,q.code+'번 방<span class="tag">'+modeOf(q.m).name+'</span>',(+q.c)+' / '+ROOMMAX+'명 · '+mmss(+q.t)+' · '+(q.run?'대결 중':'대기 중'),q.full?'꽉 참':'들어가기',q.full));
+  l.forEach(q=>row(q.code,q.code+'번 방<span class="tag">'+modeOf(q.m).name+'</span>',(+q.c)+' / '+ROOMMAX+'명 · '+(q.m==='quiz'?'만들기 '+mmss(+q.t)+' · 풀기 '+mmss(+q.v||QSOLVE):mmss(+q.t))+' · '+(q.run?'대결 중':'대기 중'),q.full?'꽉 참':'들어가기',q.full));
   if(!l.length){ el.insertAdjacentHTML('beforeend','<div class="rmnone">지금 열린 방이 없습니다.<br>첫 방을 만들어 보세요.</div>') }
 }
 // ── 별명. 처음엔 아무렇게나 지어 주고, 누르면 바꾼다. 한 번 정해지면 이 기기에 남는다
@@ -2752,6 +2760,7 @@ $('rmPub').onclick=()=>roomOpen(true); $('rmPri').onclick=()=>roomOpen(false);
 function roomOpen(v){ if(roomHost())ROOM.ref.child('open').set(v).catch(()=>{}) }
 $('rmBack').onclick=()=>{ roomLeave(); joinShow() };
 $('rmM').onclick=()=>roomTime(-DUSTEP); $('rmP').onclick=()=>roomTime(DUSTEP); $('rmGo').onclick=roomStart;
+$('rmSM').onclick=()=>roomSolve(-DUSTEP); $('rmSP').onclick=()=>roomSolve(DUSTEP);
 $('rmShare').onclick=async()=>{ if(!ROOM)return;
   const url=(location.protocol==='https:'?location.origin+location.pathname:SITE)+'?room='+ROOM.code;
   try{ if(navigator.share){ await navigator.share({title:'지형 배치 퍼즐',text:modeOf(ROOM.d.mode).name+' 하러 오세요. '+ROOM.code+'번 방',url}); return } }
@@ -2768,7 +2777,7 @@ if(INVITE)history.replaceState(null,'',location.pathname);    // 새로 고쳐�
 //   live      방장만 적는다. 지금 몇 번째 판인지, 언제 출발하는지처럼 모두가 따라야 할 것
 //   act/사람  자기 것만 적는다. 놓은 설비, 준비 여부, 낸 문제, 푼 결과
 // 방장은 이 둘만 보고 다음 단계를 정한다. 그래서 방장이 바뀌어도 새 방장이 그대로 이어서 진행한다.
-const QSOLVE=60, QSHOW=6, FOOL=2;       // 한 문제 푸는 시간, 결과 보는 시간(초), 한 명 속일 때마다 받는 점수
+const QSOLVE=60, QSMIN=30, QSMAX=180, QSHOW=6, FOOL=2;       // 한 문제 푸는 시간(처음 값·최소·최대), 결과 보는 시간(초), 한 명 속일 때마다 받는 점수
 const jget=(s,d)=>{ try{ return JSON.parse(s)||d }catch(e){ return d } };
 const srvNow=()=>Date.now()+ROOM.off;
 function live(){ const g=ROOM&&ROOM.d&&ROOM.d.game; const l=g?jget(ROOM.d.live,{}):{}; return g&&l.g===g.start?l:{} }
@@ -3008,7 +3017,7 @@ function quizTick(){
   if(DU.ph==='make'&&over>0&&!MK.sent){ mkPut(); if(DU.test||screen==='scPlay')mkOpen(); else mkDraw(); mkSay('시간이 끝나 제출했습니다.') }
   if(!roomHost())return;
   // ── 방장: 다음 단계 정하기
-  const L=live(), here=mpHere(), next=k=>{ const ord=L.ord||mpFolk().filter(id=>actOf(id).q); livePut(k<ord.length?{ph:'solve',k,ord,end:srvNow()+QSOLVE*1000}:{ph:'end',k,ord}) };
+  const L=live(), here=mpHere(), next=k=>{ const ord=L.ord||mpFolk().filter(id=>actOf(id).q); livePut(k<ord.length?{ph:'solve',k,ord,end:srvNow()+(ROOM.d.game.solve||QSOLVE)*1000}:{ph:'end',k,ord}) };
   if(!L.ph){ if(here.length&&here.every(id=>actOf(id).q)&&over>-1e9||over>3000)next(0) }
   else if(L.ph==='solve'){ const w=quizSolvers(L.k).filter(id=>here.includes(id)), done=w.every(id=>quizGot(id,L.k)!==null);
     if(done&&!DU.doneAt)DU.doneAt=Date.now(); if(!done)DU.doneAt=0;
