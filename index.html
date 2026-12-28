@@ -484,6 +484,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 .rkrow .p{min-width:34px;color:var(--dim);font-size:14px}
 .rkrow .p.top{color:#c78500}
 .rkrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkrow button{padding:0 14px;min-height:44px;font-size:13px;margin:-6px -6px -6px 0}
 .rkrow small{font-size:12px;font-weight:600;color:var(--dim)}
 .dutime.sm b{font-size:30px;min-width:100px}
 .dutime.sm button{width:48px;height:48px;font-size:22px}
@@ -2480,7 +2481,7 @@ $('deQuit').onclick=()=>{ if(ROOM){ roomLeave(); duelSetup(); return } drawSelec
 
 // ================= 방 (Firebase Realtime Database) =================
 // 서버는 메모장 노릇만 한다. 방 하나가 rooms/코드 아래에 통째로 들어 있다 —
-//   host 방장 · time 대결 시간 · open 공개 여부 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수
+//   host 방장 · time 대결 시간 · open 공개 여부 · ban 내보낸 사람 · players 지금 있는 사람 · game 시작 시각과 판 목록 · score 별 개수
 // 누가 어디를 고칠 수 있는지는 database.rules.json 이 정한다. 아래 값은 공개돼도 되는 값이다.
 const NETCFG={ apiKey:'AIzaSyAInmblI1GTEO-K6mtP0EzLTNoAt1ccxeQ', authDomain:'puzzle-duel-8541e.firebaseapp.com',
   databaseURL:'https://puzzle-duel-8541e-default-rtdb.asia-southeast1.firebasedatabase.app',
@@ -2508,6 +2509,7 @@ const TS=()=>firebase.database.ServerValue.TIMESTAMP;
 function netWhy(e){
   const m=String(e&&(e.code||e.message)||e);
   if(/full/.test(m))return '방이 꽉 찼습니다.';
+  if(/banned/.test(m))return '방장이 내보낸 방이라 다시 들어갈 수 없습니다.';
   if(/noroom/.test(m))return '이미 사라진 방입니다.';
   if(/permission/i.test(m))return '서버가 막았습니다. 접근 규칙을 확인해 주세요.';
   if(/operation-not-allowed|admin-restricted|configuration-not-found/.test(m))return '익명 로그인이 꺼져 있습니다.';
@@ -2526,7 +2528,7 @@ async function roomMake(name){
   for(let k=0;k<12;k++){
     const code=String(1000+Math.floor(Math.random()*9000)), ref=NET.db.ref('rooms/'+code);
     if((await within(ref.child('players').get(),10000)).exists())continue;     // 누가 쓰는 방이면 다른 번호로
-    await within(ref.update({host:NET.me,time:DUTIME,open:true,at:TS(),game:null,score:null,['players/'+NET.me]:{n:name,j:TS()}}),10000);
+    await within(ref.update({host:NET.me,time:DUTIME,open:true,at:TS(),game:null,score:null,ban:null,['players/'+NET.me]:{n:name,j:TS()}}),10000);
     return roomIn(code,name);
   }
   throw Error('timeout');
@@ -2534,6 +2536,7 @@ async function roomMake(name){
 async function roomEnter(name,code){
   const p=(await within(NET.db.ref('rooms/'+code+'/players').get(),10000)).val();
   if(!p)throw Error('noroom');
+  if((await within(NET.db.ref('rooms/'+code+'/ban/'+NET.me).get(),10000)).exists())throw Error('banned');
   if(!p[NET.me]&&Object.keys(p).length>=ROOMMAX)throw Error('full');
   await within(NET.db.ref('rooms/'+code+'/players/'+NET.me).set({n:name,j:TS()}),10000);
   return roomIn(code,name);
@@ -2565,6 +2568,8 @@ const roomFolk=()=>Object.entries(ROOM&&ROOM.d&&ROOM.d.players||{}).sort((a,b)=>
 const roomRun=()=>{ const g=ROOM&&ROOM.d&&ROOM.d.game; return g&&g.start+g.time*1000>Date.now()+ROOM.off?g:null };
 function roomGot(d){
   const R=ROOM; R.d=d;
+  if(d.ban&&d.ban[NET.me]){            // 방장이 내보냈다. 풀던 것도 접고 목록으로
+    duelStop(); roomLeave(); joinShow(); $('rMsg').textContent='방장이 내보냈습니다.'; return }
   // 방장이 나가면 먼저 들어온 사람이 이어받는다. 잠깐 끊긴 것일 수 있어 3초 기다린다
   clearTimeout(R.hostT);
   if(d.players&&!d.players[d.host])R.hostT=setTimeout(()=>{ if(ROOM!==R)return;
@@ -2577,13 +2582,20 @@ function roomGot(d){
   if(screen==='scRoom')roomDraw();
   netRank();
 }
+// 내보내기 — 자리를 지우고 이 방에 다시 못 들어오게 적어 둔다
+function roomKick(id){
+  const p=roomHost()&&ROOM.d.players&&ROOM.d.players[id]; if(!p||id===NET.me)return;
+  if(!confirm(p.n+' 님을 내보낼까요? 이 방에 다시 들어올 수 없습니다.'))return;
+  ROOM.ref.update({['players/'+id]:null,['ban/'+id]:true}).catch(e=>{ $('rmMsg').textContent=netWhy(e) });
+}
 function roomShow(){ roomDraw(); go('scRoom') }
 function roomDraw(){
   if(!ROOM||!ROOM.d)return; const h=roomHost(), f=roomFolk(), run=roomRun();
   $('rmCode').textContent=ROOM.code; $('rmSub').textContent=(ROOM.d.open?'공개방':'비공개방')+' · '+f.length+' / '+ROOMMAX+'명';
   $('rmOpen').hidden=!h; $('rmPub').className=ROOM.d.open?'on':''; $('rmPri').className=ROOM.d.open?'':'on';
   $('rmList').innerHTML=f.map(([id,p])=>'<div class="rkrow'+(id===NET.me?' me':'')+'"><span class="n">'+esc(p.n)+'</span><small>'+
-    [id===ROOM.d.host?'방장':'',id===NET.me?'나':''].filter(Boolean).join(' · ')+'</small></div>').join('');
+    [id===ROOM.d.host?'방장':'',id===NET.me?'나':''].filter(Boolean).join(' · ')+'</small>'+
+    (h&&id!==NET.me?'<button data-kick="'+esc(id)+'">내보내기</button>':'')+'</div>').join('');
   const tm=ROOM.d.time||DUTIME;
   $('rmTime').textContent=mmss(tm); $('rmM').hidden=$('rmP').hidden=!h;
   $('rmM').disabled=tm<=DUMIN; $('rmP').disabled=tm>=DUMAX;
@@ -2649,6 +2661,7 @@ function joinShow(){ try{ $('rName').value=$('rName').value||localStorage.getIte
   $('rMsg').textContent=''; go('scJoin'); lobbyOn() }
 $('duRoom').onclick=joinShow; $('jBack').onclick=()=>{ lobbyOff(); duelSetup() };
 $('rMake').onclick=()=>roomTry(roomMake);
+$('rmList').onclick=e=>{ const b=e.target.closest('[data-kick]'); if(b)roomKick(b.dataset.kick) };
 $('rmPub').onclick=()=>roomOpen(true); $('rmPri').onclick=()=>roomOpen(false);
 function roomOpen(v){ if(roomHost())ROOM.ref.child('open').set(v).catch(()=>{}) }
 $('rmBack').onclick=()=>{ roomLeave(); joinShow() };

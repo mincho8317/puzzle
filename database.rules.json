@@ -35,7 +35,7 @@
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || !data.parent().parent().child('ban').child(auth.uid).exists())) || (!newData.exists() && data.parent().parent().child('host').val() === auth.uid))",
             ".validate": "newData.hasChildren(['n', 'j'])",
             "n": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8"
@@ -51,7 +51,7 @@
         "score": {
           ".write": "auth != null && !newData.exists() && newData.parent().child('host').val() === auth.uid",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.parent().parent().child('ban').child(auth.uid).exists()",
             ".validate": "newData.hasChildren(['n', 's', 'c'])",
             "n": {
               ".validate": "newData.isString() && newData.val().length <= 8"
@@ -70,6 +70,13 @@
         "open": {
           ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
           ".validate": "newData.isBoolean()"
+        },
+        "ban": {
+          ".write": "auth != null && !newData.exists() && newData.parent().child('host').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && data.parent().parent().child('host').val() === auth.uid",
+            ".validate": "newData.val() === true && $uid !== auth.uid"
+          }
         },
         "$other": {
           ".validate": false
