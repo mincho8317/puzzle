@@ -4,6 +4,7 @@
 //   3) 솔버로 최소해를 잰다. N개가 아니면 버린다
 //   4) 스위치를 그냥 지형으로 바꿔도 N개로 풀리면 버린다 — 스위치가 장식이라는 뜻이다
 //   5) TWO=1 : 스위치 없이 더 비싸게 가는 두 번째 길까지 있는 판만 남긴다
+//   TRICK=1 : 거꾸로 — 스위치를 밟는 길이 더 비싼 판
 //   SEED=1 SEC=300 OUT=/tmp/gg1.json node engine/make.js engine/gategen.js
 rng=mulberry(+(process.env.SEED||1));
 const SEC=+(process.env.SEC||60), OUT=process.env.OUT||'/tmp/gg.json', NS=(process.env.NS||'2,3,3,4,4,5').split(',').map(Number);
@@ -29,6 +30,25 @@ function solveT(g,s,e,give,cap,ms){            // 시간 상한 있는 최소해
       return null };
     const r=dfs(cp(g),[],D,{...give},[]); if(cut)return undefined; if(r)return r }
   return null }
+// 스위치를 밟고 '문이 있던 칸'을 지나서 이겼나
+function viaGate(g0,g,s,e){ const h=cp(g), u=mkUnit(s); let fl=false, th=false;
+  const hit=(x,y)=>{ if(g0[y]&&g0[y][x]==='G')th=true };
+  for(let t=0;t<TURNS;t++){ const r=stepUnit(h,u,e); if(u.gz)fl=true;
+    if(u.via)u.via.forEach(v=>hit(v[0],v[1])); hit(u.x,u.y);
+    if(r!=='go')return {win:r==='win',fl,th} } return {win:false,fl,th} }
+// 조건(ok)을 채우는 가장 싼 배치. undefined = 시간 초과
+function solveIf(g0,s,e,give,cap,ms,ok){ const T=Date.now(); let cut=false;
+  for(let D=0;D<=cap;D++){ const seen=new Set();
+    const dfs=(g,pl,left,inv,dk)=>{ if(cut||Date.now()-T>ms){cut=true;return null}
+      if(!left)return ok(viaGate(g0,g,s,e))?pl.slice():null;
+      const {path}=run(g,s,e,true);
+      for(const q of relevant(g,path,Object.keys(inv).filter(k=>inv[k]>0))){ const k=dk.concat(q.k).sort().join('/'); if(seen.has(k))continue; seen.add(k);
+        const h=cp(g); q.c.forEach(([x,y])=>h[y][x]=q.p);
+        inv[q.p]--; const r2=dfs(h,pl.concat(q),left-1,inv,dk.concat(q.k)); inv[q.p]++; if(r2)return r2; if(cut)return null }
+      return null };
+    const r=dfs(cp(g0),[],D,{...give},[]); if(cut)return undefined; if(r)return r }
+  return null }
+const kitOf=(...ls)=>{const n={};ls.forEach(l=>{const c={};l.forEach(q=>c[q.p]=(c[q.p]||0)+1);for(const p in c)n[p]=Math.max(n[p]||0,c[p])});return n};
 while(Date.now()-t0<SEC*1000){
   const N=pick(NS), g=terrain();
   const st=[]; for(let y=4;y<H-1;y++)for(let x=0;x<3;x++)if(g[y][x]==='.'&&g[y-1][x]==='.'&&g[y+1][x]==='#')st.push([x,y]);
@@ -64,7 +84,24 @@ while(Date.now()-t0<SEC*1000){
   // 3) 최소해
   const e=made.e, give={}; list.forEach(q=>give[q.p]=(give[q.p]||0)+1);
   const more=PK.slice().sort(()=>rng()-.5).slice(0,2); more.forEach(p=>give[p]=(give[p]||0)+1);
-  setBlocked(s,e); const sol=solveT(made.g,s,e,give,N,N>=6?60000:N>=5?25000:12000);
+  setBlocked(s,e);
+  // TRICK=1 : 거꾸로 — 스위치를 밟는 길이 더 비싼 판. 눌러 열고 싶어지지만 안 누르는 게 싸다
+  if(process.env.TRICK){
+    const kit={}; PK.forEach(p=>kit[p]=Math.max(give[p]||0,1));
+    const m=solveT(made.g,s,e,kit,N-1,8000); if(!m){no(m===null?'싼 길 없음':'시간');continue}
+    const M=m.length; if(M<2||M<N-2){no('차이 큼');continue}
+    if(m.some(q=>q.c.some(c=>c[1]<=1))){no('꼭대기에 놓음');continue}
+    const press=solveIf(made.g,s,e,kit,M>=4?2:1,3000,v=>v.fl); if(!press){no('스위치가 멀다');continue}
+    const sw=solveIf(made.g,s,e,kit,M+2,M>=4?40000:12000,v=>v.win&&v.fl&&v.th); if(!sw){no(sw===null?'스위치 길 비쌈':'시간');continue}
+    if(sw.length<=M){no('스위치 길이 안 비쌈');continue}
+    if(viaGate(made.g,lay(made.g,m),s,e).fl){no('싼 길도 스위치');continue}
+    if(sw.some((_,i)=>{const h=cp(made.g);let ok=true;sw.forEach((q,j)=>{if(j!==i&&ok){if(q.c.some(([x,y])=>h[y][x]!=='.')||!legal(h,q.c[0][0],q.c[0][1],q.p))ok=false;else q.c.forEach(([x,y])=>h[y][x]=q.p)}});return ok&&run(h,s,e).r==='win'})){no('헛놓음');continue}
+    const set=l=>new Set(trace6(lay(made.g,l),s,e).pts.map(String)), A=set(m),B=set(sw), over=[...A].filter(k=>B.has(k)).length/Math.min(A.size,B.size);
+    if(over>.55){no('두 길이 겹침');continue}
+    const gv=kitOf(m,sw), a2=solveT(made.g,s,e,gv,M,20000); if(!a2||a2.length!==M){no('지급 바꾸니 달라짐');continue}
+    out.push({ch:3,name:'',g:made.g.map(r=>r.join('')),s,e,give:gv,min:M,sw:sw.length,press:press.length,over,A:m,B:sw,kinds:[...new Set(m.map(q=>q.p))]});
+    fs.writeFileSync(OUT,JSON.stringify(out)); continue }
+  const sol=solveT(made.g,s,e,give,N,N>=6?60000:N>=5?25000:12000);
   if(sol===undefined){no('시간 초과');continue}
   if(!sol||sol.length!==N){no('더 싼 해 '+(sol?sol.length:'?')+'/'+N);continue}
   // 4) 스위치가 꼭 필요한가
