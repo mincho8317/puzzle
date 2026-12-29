@@ -1002,8 +1002,7 @@ button{font-size:16px}
 .hud .hi{background:var(--panel);border-radius:11px;padding:4px 11px 4px 8px;box-shadow:0 2px 0 var(--line)}
 .hud b{font-size:16px}
 .hud{gap:9px;margin-top:14px}
-#pStars i,.ps{display:inline-block;width:21px;height:21px;background:var(--ic-star) no-repeat center/contain;margin-left:2px;vertical-align:-5px}
-#pStars i.off{filter:grayscale(1) opacity(.3)}
+.ps{display:inline-block;width:21px;height:21px;background:var(--ic-star) no-repeat center/contain;margin-left:2px;vertical-align:-5px}
 .pt{box-shadow:0 4px 0 var(--line)}
 .pt .sw{width:36px;height:36px}
 .pt .n{font-size:14px;color:var(--acc)}
@@ -1124,9 +1123,9 @@ button{font-size:16px}
     <div class="durank" id="duRank" hidden></div>
     <div class="bwrap"><div class="bclip"><div id="board"></div></div></div>
     <div class="hud">
-      <span class="hi"><i style="--i:var(--ic-part)"></i><b id="pRescue">0 / 0</b></span>
+      <span class="hi"><i style="--i:var(--ic-part)"></i><b id="pRescue">0</b></span>
       <span class="hi"><i style="--i:var(--ic-ham)"></i><b id="pUsed">2</b></span>
-      <span class="sp"></span><span id="pStars"></span>
+      <span class="sp"></span>
       <b id="pDead" hidden>0</b>
     </div>
     <div class="trayslot">
@@ -1222,7 +1221,7 @@ button{font-size:16px}
       <div class="stars" id="cStars"></div>
       <div id="cCoin"></div>
       <div class="line"><span>쓴 설비</span><b id="cUsed"></b></div>
-      <div class="line"><span>별 셋 기준</span><b id="cMin"></b></div>
+      <div class="line" id="cMinRow"><span>별 셋 기준</span><b id="cMin"></b></div>
       <div class="line" id="cTurnRow"><span id="cTurnL">이유</span><b id="cTurn"></b></div>
       <div class="acts">
         <button id="cList">목록</button>
@@ -2137,10 +2136,8 @@ function fillStars(st){
 const hamN=()=>hammer>9?'∞':hammer;     // 함께 놓을 때와 문제 만들 때는 몇 번이든 물린다
 function drawHud(){
   $('pUsed').textContent=hamN();
-  $('pRescue').textContent=used.length+(CUR&&CUR.test?'':' / '+(CUR?CUR.min:0));
+  $('pRescue').textContent=used.length;      // 최소 개수는 깨기 전에 알려주지 않는다. 별도 결과에서만 보여준다
   $('pDead').textContent=deadN;
-  const st=CUR?Math.max(0,3-Math.max(0,used.length-CUR.min)):3;
-  $('pStars').innerHTML=CUR&&CUR.test?'':'<i></i>'.repeat(st)+'<i class="off"></i>'.repeat(3-st);
 }
 function openStage(i){ openBoard(STAGES[i]) }
 function openBoard(S){
@@ -2155,7 +2152,7 @@ function openBoard(S){
   const no=STAGES.filter(q=>q.ch===CUR.ch).indexOf(CUR)+1;
   const cp=CHAPTERS.find(c=>c.n===CUR.ch);
   $('pName').textContent=CUR.name ? no+'.  '+CUR.name : (cp?cp.title+' ':'')+no;
-  $('pGoal').textContent='설비 '+CUR.min+'개';
+  $('pGoal').textContent='';
   if(CUR.duel)$('pName').textContent=CUR.name;
   const plain=!CUR.duel; $('btnSkip').hidden=true;
   if(CUR.test)$('pGoal').textContent='직접 깨면 제출';
@@ -2611,7 +2608,7 @@ function finish(ok){
     $('cTitle').textContent='클리어!';
     fillStars(st);
     $('cUsed').textContent=used.length+'개';
-    $('cMin').textContent=CUR.min+'개';
+    $('cMinRow').hidden=false; $('cMin').textContent=CUR.min+'개';
     const nxt=STAGES[CUR.idx+1];
     $('cNext').disabled=!nxt; $('cNext').textContent=nxt?'다음':'끝';
     holdPath();
@@ -2621,7 +2618,7 @@ function finish(ok){
     $('cStars').innerHTML='';        // 실패엔 별을 띄우지 않는다 — 받은 것처럼 보인다
     starT.forEach(clearTimeout); starT=[];
     $('cUsed').textContent=used.length+'개';
-    $('cMin').textContent=CUR.min+'개';
+    $('cMinRow').hidden=true;
     $('cTurnRow').hidden=false; $('cTurnL').textContent='이유';
     $('cTurn').textContent=ENDWHY||'길이 막혔어요';
     if(ENDAT){ const c=$('board').children[ENDAT[1]*W+ENDAT[0]]; if(c)c.classList.add('endmark') }
