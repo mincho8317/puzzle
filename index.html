@@ -82,7 +82,7 @@ button[disabled]{opacity:.35}
 /* 판 이름이 길어도 두 줄이 되지 않게 — 줄이 늘면 보드가 밀린다 */
 .icon{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:11px;font-size:17px}
 .mini{padding:7px 9px;font-size:11.5px;border-radius:9px;color:var(--dim)}
-.mini.on{color:var(--ink);border-color:var(--acc);background:#1b2440}
+.mini.on{color:var(--acc2);border-color:var(--acc);background:#dce9ff}
 .backbtn{padding:9px 12px;border-radius:11px;font-size:13px;display:flex;align-items:center;gap:5px}
 
 /* 타이틀 */
@@ -491,8 +491,8 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 .gbox .body{position:absolute;left:0;right:0;bottom:0;height:40%;border-radius:18px 18px 26px 26px;background:linear-gradient(180deg,#5b96ff,#2a5fd8);box-shadow:0 7px 0 #2350b8}
 .gbox .knob{position:absolute;left:50%;top:22%;width:30%;aspect-ratio:1;margin-left:-15%;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(0,20,80,.25)}
 .gbox .knob::after{content:"";position:absolute;left:12%;right:12%;top:42%;height:16%;border-radius:4px;background:#2a5fd8}
-.cap{border-radius:50%;background:linear-gradient(180deg,var(--gc) 50%,#fff 50%);box-shadow:inset 0 0 0 2px rgba(20,40,90,.14), inset 0 6px 0 rgba(255,255,255,.35)}
-.gbox .cap{position:absolute;width:25%;aspect-ratio:1}
+.gcap{border-radius:50%;background:linear-gradient(180deg,var(--gc) 50%,#fff 50%);box-shadow:inset 0 0 0 2px rgba(20,40,90,.14), inset 0 6px 0 rgba(255,255,255,.35)}
+.gbox .gcap{position:absolute;width:25%;aspect-ratio:1}
 .g0{--gc:#9fb0cf}.g1{--gc:#39b383}.g2{--gc:#8162ff}.g3{--gc:#ffb703}
 .gpity{flex:none;text-align:center;font-size:13.5px;color:var(--dim);margin-bottom:10px}
 .gpity b{color:var(--ink)}
@@ -515,19 +515,19 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 #gaGrid{flex:1;min-height:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px 8px}
 .gcard{position:relative;width:calc(25% - 8px);max-width:92px;aspect-ratio:3/4;display:grid;place-items:center}
 .gcard.one{width:180px;max-width:180px}
-.gcard .cap{width:74%;aspect-ratio:1;animation:gdrop .42s cubic-bezier(.3,1.5,.5,1) both}
+.gcard .gcap{width:74%;aspect-ratio:1;animation:gdrop .42s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes gdrop{from{transform:translateY(-60px) scale(.6);opacity:0}}
 .gcard .in{position:absolute;inset:0;border-radius:14px;background:#fff;border:3px solid var(--gc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:0;color:var(--ink)}
 .gcard .in .ava{width:56%;height:52%}
 .gcard .in b{font-size:11.5px;white-space:nowrap}.gcard .in small{font-size:10.5px;font-weight:800}
 .gcard.one .in b{font-size:17px}.gcard.one .in small{font-size:14px}
-.gcard.open .cap{animation:gburst .3s ease-out forwards}
+.gcard.open .gcap{animation:gburst .3s ease-out forwards}
 @keyframes gburst{to{transform:scale(1.9);opacity:0}}
 .gcard.open .in{animation:gopen .42s .1s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes gopen{from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
 .gcard.g2.open .in{box-shadow:0 0 16px rgba(150,120,255,.9)}
 .gcard.g3.open .in{box-shadow:0 0 26px 5px rgba(255,190,40,.95)}
-.gcard.shake .cap{animation:gshake .5s linear infinite}
+.gcard.shake .gcap{animation:gshake .5s linear infinite}
 @keyframes gshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-13deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-9deg)}80%{transform:rotate(8deg)}}
 .gcard .new{position:absolute;top:-7px;right:-5px;background:#ff4f79;color:#fff;font-size:10px;font-weight:850;padding:2px 6px;border-radius:7px}
 .gcard .dup{position:absolute;inset:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(22,32,66,.74);color:#fff;font-weight:850;font-size:14px;animation:gstamp .28s cubic-bezier(.2,1.5,.4,1) both}
@@ -537,7 +537,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 #gaFlash.go{animation:gflash .7s ease-out}
 @keyframes gflash{20%{opacity:.85}100%{opacity:0}}
 #gaBonus{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(14,22,52,.82);z-index:3}
-#gaBonus .cap{width:130px;height:130px;animation:gshake 1s linear infinite}
+#gaBonus .gcap{width:130px;height:130px;animation:gshake 1s linear infinite}
 #gaBonus b{font-size:22px}#gaBonus span{font-size:14px;opacity:.85}
 #gaFoot{display:flex;gap:8px;min-height:52px}
 #gaFoot button{flex:1;padding:14px 0}
@@ -641,7 +641,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
   <div id="gaPlay" hidden>
     <div id="gaTop"><span id="gaTip"></span><span class="coin" id="gaCoin">0</span></div>
     <div id="gaGrid"></div><div id="gaFlash"></div>
-    <div id="gaBonus" hidden><b>보너스 1개!</b><div class="cap" style="--gc:#ff6f9c"></div><span>눌러서 열기</span></div>
+    <div id="gaBonus" hidden><b>보너스 1개!</b><div class="gcap" style="--gc:#ff6f9c"></div><span>눌러서 열기</span></div>
     <div id="gaFoot"></div>
   </div>
 
@@ -3217,7 +3217,7 @@ async function gaShow(n,res,coin){
   const me=GA={fast:false}, el=$('gaPlay'), grid=$('gaGrid'); let have=coin;
   el.hidden=false; $('gaCoin').textContent=have; $('gaFoot').innerHTML=''; $('gaBonus').hidden=true; $('gaTip').textContent=n>1?'누르면 빨리 열립니다':'';
   const mk=r=>{ const d=document.createElement('div'); d.className='gcard g'+r.g+(n===1?' one':'');
-    d.innerHTML='<div class="cap" style="--gc:#fff0"></div><div class="in"><i class="ava" style="'+skinCss(r.s.id)+'"></i><b>'+r.s.n+'</b><small class="gname">'+GRADE[r.g].n+'</small></div>';
+    d.innerHTML='<div class="gcap" style="--gc:#fff0"></div><div class="in"><i class="ava" style="'+skinCss(r.s.id)+'"></i><b>'+r.s.n+'</b><small class="gname">'+GRADE[r.g].n+'</small></div>';
     d.firstChild.style.setProperty('--gc','#8fa8dd'); grid.appendChild(d); return d };
   const open=async(d,r)=>{                 // 희귀부터는 흔들리며 뜸을 들이고, 전설은 화면이 번쩍인다
     if(r.g>1){ d.firstChild.style.setProperty('--gc','var(--x)'); d.firstChild.style.removeProperty('--gc'); d.classList.add('shake'); const f=me.fast; me.fast=false; await gaWait(r.g===3?1100:650); me.fast=f; d.classList.remove('shake') }
@@ -3262,7 +3262,7 @@ function gaDraw(){
 function gaOpen(){ gaDraw(); $('gaRate').hidden=true; $('gaGift').hidden=!!BAG.gift; go('scGacha') }
 $('gaGiftB').onclick=()=>{ if(BAG.gift)return; BAG.gift=1; earn(GIFT);
   gaFly($('gaGiftB').parentElement.querySelector('.coin'),8,gaDraw,$('gaHave')); $('gaGift').hidden=true };
-$('gaDome').innerHTML=[[8,62,0],[34,66,1],[62,62,0],[20,38,2],[48,40,0],[72,36,1],[36,16,3]].map(([x,y,g])=>'<i class="cap g'+g+'" style="left:'+x+'%;top:'+y+'%"></i>').join('');
+$('gaDome').innerHTML=[[8,62,0],[34,66,1],[62,62,0],[20,38,2],[48,40,0],[72,36,1],[36,16,3]].map(([x,y,g])=>'<i class="gcap g'+g+'" style="left:'+x+'%;top:'+y+'%"></i>').join('');
 $('mGacha').onclick=gaOpen; $('gaBack').onclick=()=>titleShow(); $('ga1').onclick=()=>gaPull(1); $('ga10').onclick=()=>gaPull(10);
 $('gaRateB').onclick=e=>{ e.preventDefault(); $('gaRate').hidden=!$('gaRate').hidden };
 $('btnCoin').onclick=()=>{ earn(100); $('btnCoin').textContent='코인 100개 받기 (지금 '+BAG.c+'개)' };
