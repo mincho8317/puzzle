@@ -9,6 +9,7 @@ STG.forEach((s,i)=>{
   const C1R={c:'CH',v:'CV'};
   const G=()=>s.g.map(r=>{const o=[];for(let i=0;i<r.length;i++)o.push(C1R[r[i]]||r[i]);return o});
   const p=[];
+  if(s.g[s.s[1]][s.s[0]]!=='.'||s.g[s.e[1]][s.e[0]]!=='.')p.push('출발이나 깃발이 지형에 묻힘');
   if(trace6(G(),s.s,s.e).res==='win')p.push('맨몸으로 닿음');
   BLOCKED=new Set(); setBlocked(s.s,s.e);
   const sol=solveInv2(G(),s.s,s.e,Object.assign({},s.give),Math.max(s.min,6));
