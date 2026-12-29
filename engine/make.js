@@ -7,7 +7,7 @@ const root=path.join(__dirname,'..');
 const strip=t=>t.replace(/^\s*const fs\s*=\s*require\(['"]fs['"]\);?\s*$/gm,'');
 const js=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
 const core=js.split('// ================= 스테이지 데이터')[0].replace(/^let BLOCKED=/m,'var BLOCKED=');
-const rel='function relevant'+js.split('function relevant')[1].split('function solve(')[0];
+const rel='function relevant'+js.split('function relevant')[1].split('// ── 편집기 화면')[0];
 const E=f=>strip(fs.readFileSync(path.join(__dirname,f),'utf8'));
 const user=process.argv[2];
 const out=['const fs=require("fs");', core, rel, E('inv2.js'),
