@@ -49,5 +49,20 @@ mushroom:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-s
   let d='';if(air||A>.7)for(let i=0;i<9;i++){const t=(ph*.09+i/9)%1,x=300+((i*197)%520)-tr*420*t,y=air?(up||o?430-t*420*up-t*260*o:560+t*520*z):700-t*120;d+=RK.dot(x+s(ph*.7+i)*16,y,(9-6*t)*(air?1.5:.8),i%2?'#ffe27a':'#fff6c8')}
   return {root:[tr*30+g*A*3*s(ph),0,g*A*-12*Math.abs(s(ph))-air*10],stem:[0,0,0,1-.08*z,1+.12*z],cap:[g*A*3*s(ph+.8)-tr*22,tr*-34,g*A*7*h-up*96-o*62-z*14,1+.05*h*A*g-.28*z+.12*o+.08*up-.08*tr,1-.07*h*A*g+.2*z+.02*o+.16*up],gill:[0,0,o*4+up*8,1,1+.35*o+.6*up],leaf:[s(ph)*(2+5*A)*g-tr*30-up*24,0,0,1+.12*up,1-.2*up],l1:lg(3.14),l2:lg(0),
     arm:[s(ph)*(4+12*A)*g-z*64-tr*62-up*26-o*14],bell:[s(ph*1.3)*(6+16*A)+tr*56-up*40],snail:[s(ph*.6)*4-tr*14,0,-up*22],spore:d}},
+dino:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air;
+  const leg=(q,f)=>[g*A*26*s(ph+q)+z*(f?20:36)+tr*(f?-58:64)+o*(f?-26:28)+up*(f?-64:56),0,g*-A*20*Math.max(0,s(ph+q+1.6))];
+  const p=RK.chain(300,770,36,11,t=>172+(g?20*s(t*3):0)+t*34*(1-air)+(8+16*A)*t*s(ph*.8-t*3.6)-up*(96*t)-z*(70*t)+tr*10-o*20*t),w=t=>84*Math.pow(1-t,.8)+15,D=RK.nor(p),e=p[11],q=p[9],L=Math.hypot(e[0]-q[0],e[1]-q[1]),u=[(e[0]-q[0])/L,(e[1]-q[1])/L];
+  let sk='';for(const [k,side,l] of [[8,1,96],[10,1,104],[8,-1,70],[10,-1,78]]){const c=p[k],h=w(k/11)*.5,n=[D[k][0]*side,D[k][1]*side],b=[c[0]+n[0]*h,c[1]+n[1]*h];sk+=RK.poly([[b[0]-u[0]*19,b[1]-u[1]*19],[b[0]+n[0]*l+u[0]*26,b[1]+n[1]*l+u[1]*26],[b[0]+u[0]*19,b[1]+u[1]*19]],side>0?'#fff3dc':'#e0c3a2')}
+  let pl='';for(const [k,h] of [[1.2,104],[3.2,84],[5.2,60],[7,40]]){const i=Math.floor(k),f=k-i,c=[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f],r=w(k/11)*.82,n=D[i],v=[-n[1],n[0]],B=(a,b)=>[c[0]+n[0]*a+v[0]*b,c[1]+n[1]*a+v[1]*b],m=h*.46,y=s(ph*1.2-k)*6*A;pl+=RK.poly([B(r-14,-m*.6),B(r+h*.5,-m),B(r+h,y),B(r+h*.5,m),B(r-14,m*.6)],'#ff8a4a')+RK.poly([B(r-14,m*.1),B(r+h,y),B(r+h*.5,m),B(r-14,m*.6)],'#dd6230')}
+  const P=(i)=>[s(ph*1.2-i*.7)*(2+6*A)-tr*16+up*(i%2?9:-9),0,-up*20-z*0,1,1+.1*up+.08*o];
+  return {root:[tr*8-z*24+up*6,0,g*A*-10*Math.abs(s(ph))-air*14,1+.1*tr-.06*z,1+.1*z-.04*tr],tail:sk+pl+RK.band(p,w,1,-1,'#7cc04a')+RK.band(p,w,-1,-.4,'#dff0a8')+RK.band(p,w,-.4,.1,'#559a38'),
+    p1:P(1),p2:P(2),p3:P(3),p4:P(4),p5:P(5),l1:leg(3.14,1),l2:leg(0,0),l3:leg(0,1),l4:leg(3.14,0),head:[s(ph*.7)*2.5+g*A*5*s(ph+1)-z*-20+up*-14+tr*-6,tr*16,g*A*5*s(ph*2)],jaw:[up*20+tr*14+z*10],neck:[s(ph*1.1)*(3+9*A)+tr*40,0,-up*30],feat:[s(ph*1.1)*(3+8*A)-tr*40-up*-6-z*10]}},
+alien:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air,u=Math.min(1,o+tr);
+  const lg=q=>[g*A*30*s(ph+q)+(q-2)*(o*3+up*18)+tr*10,0,g*-A*20*Math.max(0,s(ph+q+1.6)),1,1+.35*z-.42*u+.1*up];
+  return {root:[tr*20+g*A*3*s(ph),0,g*A*-12*Math.abs(s(ph))-air*24-u*(24+8*s(ph*.8)),1-.12*z+.05*o,1+.16*z+.08*up],ufo:[s(ph*.8)*3,0,0,u,u],lights:[0,0,0],beam:[0,0,0,1+.1*s(ph*2),u*(.75+.25*s(ph*3))],l1:lg(4.1),l2:lg(2),l3:lg(0),
+    cape:[s(ph*.8)*(2+6*A)+tr*46+up*-0,0,-up*60,1+.12*o+.1*up,1-.12*z+.16*tr-.5*up],aB:[s(ph)*(4+14*A)*g-up*112-o*44+z*26-tr*36],aF:[s(ph)*-(4+12*A)*g+up*60+o*14-z*50-tr*10],a1:[s(ph*1.3)*(4+10*A)-tr*40+z*16-up*12,0,0,1,1+.3*up-.2*z],a2:[s(ph*1.3+1)*(4+10*A)-tr*40-z*6+up*20,0,0,1,1+.3*up-.2*z]}},
+bee:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),f=s(ph*(3.2+4*A*(1-.7*up)))*(1-.75*up),k=q=>[s(ph*1.2+q)*(5+10*A)+tr*44-up*96+z*30-o*8,0,0,1,1+.12*o];
+  return {root:[s(ph*.7)*2-A*5*(1-air)+tr*10-z*46+up*(22+8*s(ph*1.4)),0,-52+s(ph*1.1)*(12+9*A)-air*12,1+.12*tr-.06*z,1-.05*tr+.06*z],wB:[-8+f*24-tr*26+up*-30,0,0,1,.72+.28*Math.abs(f)+.25*up],wF:[f*-26-tr*26+up*-24,0,0,1,.7+.3*Math.abs(f)+.25*up],abd:[s(ph*1.1+1)*(3+5*A)-tr*14+up*16+z*18,0,0,1+.12*tr+.02*s(ph*1.3),1-.06*tr],
+    head:[s(ph*.8)*3+z*22-tr*4+up*-14],n1:[s(ph*1.3)*(4+8*A)-tr*34+up*-26],n2:[s(ph*1.3+1)*(4+8*A)-tr*34+up*-16],l1:k(0),l2:k(1),l3:k(2),arm:[30+s(ph)*(4+7*A)-z*10+tr*16-up*26,46,-8],drop:[0,0,0,1,1+.25*s(ph*.9)+.6*tr*0]}},
 };
 module.exports={RK,RIGF};
