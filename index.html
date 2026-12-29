@@ -74,7 +74,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);overscroll-behavior:none;
   font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-#app{position:relative;max-width:430px;height:100%;margin:0 auto;overflow:hidden;background:var(--bg)}
+#app{position:relative;max-width:430px;height:100%;margin:0 auto;overflow:hidden;overflow:clip;background:var(--bg)}
 section{position:absolute;inset:0;display:flex;flex-direction:column;
   padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + var(--pad));opacity:0;pointer-events:none;
   transition:opacity .22s ease, transform .22s ease;transform:translateY(8px)}
@@ -502,12 +502,12 @@ textarea{width:100%;height:70px;background:#f7e9cc;color:var(--dim);border:1px s
 .modes .two b{font-size:16px}
 #scGacha,#scSkins{justify-content:flex-start}
 /* 뽑기 화면. --u 는 그림의 1점 크기 — 낮은 화면에서는 기계가 함께 줄어든다 */
-#scGacha{container-type:size;overflow:hidden;}
+#scGacha{container-type:size;overflow:hidden;overflow:clip;}
 #scGacha>*{position:relative;z-index:2;--k:calc((100cqw + 28px)/390);--u:min(var(--k),calc((100cqh - 140px)/592))}
 #scGacha .topbar .t{color:#fff6e0}#scGacha .topbar .sub{color:#cdd0f2}
 #scGacha>.sp{pointer-events:none}
 #gaHave{background:#2a2e63;color:#fff6e0;border-radius:13px;padding:7px 13px 7px 9px}
-#scGacha>.gshop{position:absolute;z-index:0;left:0;right:0;top:calc(592*var(--u) - 592*var(--k));height:max(calc(780*var(--k)),130%);background:#9b6240 var(--ga-shop) no-repeat top/100% auto}
+#scGacha>.gshop{position:absolute;z-index:0;left:0;right:0;top:calc(592*var(--u) - 592*var(--k));bottom:0;background:#9b6240 var(--ga-shop) no-repeat top/100% auto}
 #scGacha>.gdim{position:absolute;z-index:0;inset:0;background:#14163a;opacity:0;transition:opacity .35s}
 #scGacha.drop>.gdim{opacity:.52}#scGacha.drop.l3>.gdim{opacity:.72}
 #scGacha>.gm{position:absolute;z-index:1;left:calc(50% - 160*var(--u));top:calc(125*var(--u));width:calc(320*var(--u));height:calc(462.2*var(--u))}
@@ -3493,7 +3493,7 @@ function gaDraw(){
     '배출구에서 새는 빛의 색이 등급을 알려줍니다. 전설 없이 '+PITY+'회를 뽑으면 전설이 확정됩니다. 10회 뽑기의 보너스 1개는 횟수에 넣지 않습니다.';
 }
 function gaOpen(){ gaTurn(0); gaDraw(); $('gaRate').hidden=true; $('gaGift').hidden=!!BAG.gift; go('scGacha') }
-$('gaGiftB').onclick=()=>{ if(BAG.gift)return; BAG.gift=1; earn(GIFT); GN=10;
+$('gaGiftB').onclick=()=>{ if(BAG.gift)return; BAG.gift=1; earn(GIFT); GN=10; gaDraw();
   gaFly($('gaGiftB').parentElement.querySelector('.coin'),8,gaDraw,$('gaHave')); $('gaGift').hidden=true };
 // 통 속에 쌓인 캡슐. 아래 줄부터 채운다
 $('gaDome').innerHTML=[[2,79,0],[20,81,1],[38,79,0],[56,81,2],[74,79,0],[88,70,1],[-6,64,2],[11,63,0],[29,64,3],[47,62,0],[65,64,1],[80,58,0],[2,47,1],[20,47,0],[38,46,2],[56,47,0],[72,43,3],[12,32,0],[30,31,1],[48,30,0],[64,28,0]].map(([x,y,g],i)=>'<i class="gcap g'+g+'" style="left:'+x+'%;top:'+y+'%;transform:rotate('+((i*67)%90-45)+'deg)"></i>').join('');
