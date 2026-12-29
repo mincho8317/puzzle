@@ -703,7 +703,36 @@ textarea{width:100%;height:70px;background:#f7e9cc;color:var(--dim);border:1px s
 .skg button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 8px;font-size:12px;font-weight:700;border-radius:14px;min-width:0}
 .skg button.on{outline:3px solid var(--acc);outline-offset:-3px}
 .skg .no .ava{filter:brightness(0);opacity:.16}
-.skg .ava{width:38px;height:46px}
+.skg .ava{width:46px;height:54px}
+.ava.pa{background-position:center}
+/* 지금 입은 모습을 보여주는 무대 */
+.skv{position:relative;flex:none;height:150px;border-radius:20px;overflow:hidden;border:3px solid var(--wood);box-shadow:0 5px 0 #5a2d22;background:var(--img-sky) center 30%/cover}
+.skv .gd{position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--img-grass) 0 0/48px 22px repeat-x,#a9683f}
+.skv .ava{position:absolute;bottom:30px}
+.skv .big{width:96px;height:112px;left:44px}
+.skv .sm{width:52px;height:66px;left:16px}
+.skv .pa.big{width:94px;height:64px;left:74px;background-position:center bottom}
+.skv .pa.big.k-S,.skv .pa.big.k-K{width:66px;height:66px;left:86px}
+.skv .pa.big.k-D{width:86px;height:86px;bottom:14px;background-position:center top}
+.skv .pop{animation:skpop .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes skpop{0%{transform:scale(.7)}60%{transform:scale(1.1)}100%{transform:none}}
+.skv>div{position:absolute;right:12px;top:50%;margin-top:-52px;width:46%;background:var(--panel);border-radius:15px;padding:9px 10px 10px;text-align:center;box-shadow:0 3px 0 var(--line)}
+.skv>div small{display:block;font-size:12px;color:var(--dim);font-weight:650}
+.skv>div b{display:block;font:400 19px var(--font);color:var(--ink);margin:1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skv>div span{display:inline-block;font:400 13px var(--font);color:#fff;background:var(--gc);filter:brightness(.86);border-radius:8px;padding:2px 11px}
+/* 종류별로 나눠 보는 단추 */
+.skt{flex:none;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0 12px}
+.skt button{min-width:0;padding:6px 0 5px;border-radius:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.skt .ava{width:31px;height:31px}
+.skt b{font-size:11.5px;color:var(--ink);line-height:1.15;white-space:nowrap;letter-spacing:-.4px}
+.skt small{font-size:10.5px;color:var(--dim);line-height:1.1;font-weight:650}
+.skt .on{background:var(--on);box-shadow:0 4px 0 #e5ae45}
+@media (max-width:374px){.skt{gap:4px}.skt b{font-size:10.5px;letter-spacing:-.6px}}
+#skList{padding:0 0 10px}
+#skList h3{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 8px}
+#skList h3 small{font:650 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--dim)}
+.skg button span{font-size:13px;line-height:1.15;color:var(--ink)}
+.skg .no span{color:var(--dim)}
 #deCoin{margin-top:10px;font-size:18px;min-height:26px}
 #deCoin.pop .coin{animation:gopen .45s cubic-bezier(.2,1.5,.4,1) both}
 #deCoin small{font-size:12.5px;color:var(--dim);font-weight:600}
@@ -889,6 +918,8 @@ button{font-size:16px}
       <button class="ghost backbtn iconbtn" id="skBack" aria-label="뒤로"><i class="bi-ic" style="--i:var(--ic-back)"></i></button>
       <div><div class="t">내 스킨</div><div class="sub" id="skSub"></div></div>
     </div>
+    <div class="skv" id="skView"></div>
+    <div class="skt" id="skTabs"></div>
     <div class="dulist" id="skList"></div>
   </section>
 
@@ -2658,7 +2689,7 @@ function guardTaps(ms){ const el=$('scSelect'); el.style.pointerEvents='none';
 function titleShow(){
   const n=STAGES.filter(s=>PROG[s.idx]).length;
   $('mStageSub').textContent=n?n+' / '+STAGES.length+' 완료':'길을 만들어 깃발까지';
-  $('mCoin').textContent=BAG.c; $('mGift').hidden=!!BAG.gift; $('mSkinN').textContent=skinCount()+' / '+SKINS.length;
+  $('mCoin').textContent=BAG.c; $('mGift').hidden=!!BAG.gift; $('mSkinN').textContent=skinCount()+' / '+skinAll();
   go('scTitle'); }
 function stageShow(){
   guardTaps(450);
@@ -3446,7 +3477,10 @@ const GRADE=[{n:'일반',p:80,back:5},{n:'드묾',p:15,back:10},{n:'희귀',p:4,
 const PULL=10, PITY=120;                // 한 번 값, 이만큼 뽑으면 전설 확정(보너스는 안 센다)
 const GIFT=100;                         // 처음 온 사람에게 한 번. 멀티를 못 하는 사람도 뽑기를 해볼 수 있게
 const RANKPAY=[30,15,10,5,5,5];
-const SKINS=[{id:'base',n:'기본',g:0},
+// k 는 무엇의 스킨인가: 'unit' 이면 캐릭터, 설비면 PART 의 이름(J·S·D·K·CH·CV). 안 적으면 캐릭터다.
+// 설비 스킨을 더할 때:  {id:'j1',k:'J',n:'젤리 점프대',g:1,img:'var(--sk-j1)'}   (그림은 --img-J 와 같은 비율로)
+const KINDS=[['unit','캐릭터'],...PK.map(p=>[p,PART[p].n])];
+const SKINS=[{id:'base',n:'기본',g:0,base:true},
   {id:'c1',n:'일반 1',g:0,dye:[40]},{id:'c2',n:'일반 2',g:0,dye:[150]},{id:'c3',n:'일반 3',g:0,dye:[-30]},{id:'c4',n:'일반 4',g:0,dye:[0,.15,.95]},
   {id:'u1',n:'드묾 1',g:1,dye:[90]},{id:'u2',n:'드묾 2',g:1,dye:[190,1.2]},{id:'u3',n:'드묾 3',g:1,dye:[-60,1.3]},
   {id:'r1',n:'희귀 1',g:2,dye:[230,1.4,.95]},{id:'r2',n:'희귀 2',g:2,dye:[280,1.5]},
@@ -3461,16 +3495,24 @@ const SKINS=[{id:'base',n:'기본',g:0},
     return [0,8,4].map(k=>{ const q=(k+H/30)%12; return Math.round(255*(L2-a*Math.max(-1,Math.min(q-3,9-q,1)))).toString(16).padStart(2,'0') }).join('') };
   for(const s of SKINS)if(s.dye){ s.img='var(--ski-'+s.id+')';
     root.setProperty('--ski-'+s.id, base.replace(new RegExp('%23('+cloth.join('|')+')','g'),(m,h)=>'%23'+dye(h,s.dye))) }
-  for(const s of SKINS)s.f=s.f||'brightness(1)'; }
+  // 설비마다 기본 그림도 한 벌로 친다. 원래 그림은 --img0-* 에 따로 적어 두고, 끼운 것을 --img-* 에 얹는다
+  for(const p of PK){ root.setProperty('--img0-'+p,getComputedStyle(document.documentElement).getPropertyValue('--img-'+p)); SKINS.push({id:'base-'+p,k:p,n:'기본',g:0,base:true,img:'var(--img0-'+p+')'}) }
+  for(const s of SKINS){ s.k=s.k||'unit'; s.f=s.f||'brightness(1)' } }
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
 const skinCss=id=>{ const s=skinOf(id); return '--skf:'+s.f+(s.img?';--ski:'+s.img:'') };
 function skinOn(el,id){ const s=skinOf(id); el.style.setProperty('--skf',s.f); if(s.img)el.style.setProperty('--ski',s.img) }
-// gift 첫 선물을 받았나 · c 코인 · own 가진 스킨 · eq 입은 것 · p 마지막 전설 뒤로 뽑은 횟수. 이 기기에만 남는다
-let BAG={c:0,own:{},eq:'base',p:0,gift:0};
-try{ const b=JSON.parse(localStorage.getItem('tp_bag_v1')||'null'); if(b)BAG={c:+b.c||0,own:b.own||{},eq:b.eq||'base',p:+b.p||0,gift:+b.gift||0} }catch(e){}
-BAG.own.base=1; if(!BAG.own[BAG.eq])BAG.eq='base';
+// gift 첫 선물을 받았나 · c 코인 · own 가진 스킨 · eq 캐릭터가 입은 것 · ep 설비마다 끼운 것 · p 마지막 전설 뒤로 뽑은 횟수. 이 기기에만 남는다
+let BAG={c:0,own:{},eq:'base',ep:{},p:0,gift:0};
+try{ const b=JSON.parse(localStorage.getItem('tp_bag_v1')||'null'); if(b)BAG={c:+b.c||0,own:b.own||{},eq:b.eq||'base',ep:b.ep||{},p:+b.p||0,gift:+b.gift||0} }catch(e){}
+const skHas=s=>!!s&&(s.base||!!BAG.own[s.id]), skFind=id=>SKINS.find(s=>s.id===id);
+{ const s=skFind(BAG.eq); if(!skHas(s)||s.k!=='unit')BAG.eq='base' }
+const skWorn=k=>{ if(k==='unit')return BAG.eq; const s=skFind(BAG.ep[k]); return skHas(s)&&s.k===k?s.id:'base-'+k };
+// 끼운 설비 그림을 화면 전체에 입힌다 — 판, 고르는 칸, 끌 때 모두 같은 그림
+function skApply(){ for(const p of PK)document.documentElement.style.setProperty('--img-'+p,skFind(skWorn(p)).img) }
+skApply();
+const skPic=(s,c)=>s.k==='unit'?'<i class="ava '+(c||'')+'" style="'+skinCss(s.id)+'"></i>':'<i class="ava pa '+(c||'')+'" style="--ski:'+s.img+';--skf:'+s.f+'"></i>';
 const bagSave=()=>{ try{ localStorage.setItem('tp_bag_v1',JSON.stringify(BAG)) }catch(e){} };
-const skinCount=()=>SKINS.filter(s=>BAG.own[s.id]).length;
+const skinCount=k=>SKINS.filter(s=>!s.base&&BAG.own[s.id]&&(!k||s.k===k)).length, skinAll=k=>SKINS.filter(s=>!s.base&&(!k||s.k===k)).length;
 function earn(n){ BAG.c+=n; bagSave() }
 // 협동은 캐릭터가 하나라 판마다 돌아가며 한 사람의 스킨을 입힌다
 function skinNow(){
@@ -3495,7 +3537,7 @@ function gaOne(count){
   let g; const r=Math.random()*100;
   g=r<GRADE[3].p?3:r<GRADE[3].p+GRADE[2].p?2:r<GRADE[3].p+GRADE[2].p+GRADE[1].p?1:0;
   if(count){ BAG.p++; if(BAG.p>=PITY)g=3; if(g===3)BAG.p=0 }
-  const l=SKINS.filter(s=>s.g===g&&s.id!=='base'), s=l[Math.floor(Math.random()*l.length)], dup=!!BAG.own[s.id];
+  const l=SKINS.filter(s=>s.g===g&&!s.base), s=l[Math.floor(Math.random()*l.length)], dup=!!BAG.own[s.id];
   BAG.own[s.id]=(BAG.own[s.id]||0)+1; const back=dup?GRADE[g].back:0; BAG.c+=back;
   return {s,g,dup,back} }
 function gaPull(n){
@@ -3559,7 +3601,7 @@ async function gaShow(n,res,coin){
   const me=GA={fast:false}, el=$('gaPlay'), grid=$('gaGrid'); let have=coin;
   el.className=n===1?'b'+res[0].g:''; el.hidden=false; $('gaCoin').textContent=have; $('gaFoot').innerHTML=''; $('gaBonus').hidden=true; $('gaTip').textContent=n>1?'누르면 빨리 열립니다':'';
   const mk=r=>{ const d=document.createElement('div'); d.className='gcard g'+r.g+(n===1?' one':'');
-    d.innerHTML='<div class="gcap"></div><div class="in"><i class="ava" style="'+skinCss(r.s.id)+'"></i><b>'+r.s.n+'</b><small class="gname">'+GRADE[r.g].n+'</small></div>';
+    d.innerHTML='<div class="gcap"></div><div class="in">'+skPic(r.s)+'<b>'+r.s.n+'</b><small class="gname">'+GRADE[r.g].n+'</small></div>'; if(r.s.k!=='unit')d.querySelector('.gname').insertAdjacentText('beforeend',' '+PART[r.s.k].n);
     grid.appendChild(d); return d };
   const open=async(d,r)=>{                 // 희귀부터는 흔들리며 뜸을 들이고, 전설은 화면이 번쩍인다
     if(r.g>1){ d.classList.add('shake'); const f=me.fast; me.fast=false; await gaWait(r.g===3?1100:650); me.fast=f; d.classList.remove('shake') }
@@ -3610,13 +3652,25 @@ $('gaDome').innerHTML=[[2,79,0],[20,81,1],[38,79,0],[56,81,2],[74,79,0],[88,70,1
 $('mGacha').onclick=gaOpen; $('gaBack').onclick=()=>{ if(!GA)titleShow() };
 $('gaRateB').onclick=e=>{ e.preventDefault(); $('gaRate').hidden=!$('gaRate').hidden };
 $('btnCoin').onclick=()=>{ earn(100); $('btnCoin').textContent='코인 100개 받기 (지금 '+BAG.c+'개)' };
+let SKK='unit';                         // 지금 보고 있는 종류
 function skDraw(){
-  $('skSub').textContent=skinCount()+' / '+SKINS.length+' 모음';
-  $('skList').innerHTML=GRADE.map((g,i)=>'<h3 class="g'+i+'"><span class="gname">'+g.n+'</span></h3><div class="skg">'+SKINS.filter(s=>s.g===i).map(s=>{ const o=!!BAG.own[s.id];
-    return '<button data-s="'+s.id+'" class="'+(BAG.eq===s.id?'on':'')+(o?'':' no')+'"'+(o?'':' disabled')+'><i class="ava" style="'+(o?skinCss(s.id):'')+'"></i>'+(o?s.n:'?')+'</button>' }).join('')+'</div>').join('');
+  $('skSub').textContent=skinCount()+' / '+skinAll()+' 모음';
+  const worn=skFind(skWorn(SKK)), kn=KINDS.find(k=>k[0]===SKK)[1];
+  // 위쪽 무대: 지금 입고 끼운 모습
+  $('skView').innerHTML='<i class="gd"></i>'+(SKK==='unit'?skPic(worn,'big'):skPic(skFind(BAG.eq),'sm')+skPic(worn,'big k-'+SKK))+
+    '<div class="g'+worn.g+'"><small>'+kn+'</small><b>'+worn.n+'</b><span>'+(worn.base?'처음부터 있음':GRADE[worn.g].n)+'</span></div>';
+  $('skTabs').innerHTML=KINDS.map(([k,n])=>'<button data-k="'+k+'" class="'+(k===SKK?'on':'')+'" aria-pressed="'+(k===SKK)+'">'+skPic(skFind(skWorn(k)))+'<b>'+n+'</b><small>'+(skinAll(k)?skinCount(k)+'/'+skinAll(k):'-')+'</small></button>').join('');
+  const cell=s=>{ const o=skHas(s); return '<button data-s="'+s.id+'" class="'+(worn===s?'on':'')+(o?'':' no')+'"'+(o?'':' disabled')+'>'+skPic(s)+'<span>'+(o?s.n:'?')+'</span></button>' };
+  const all=SKINS.filter(s=>s.k===SKK), base=all.find(s=>s.base);
+  $('skList').innerHTML='<div class="skg">'+cell(base)+'</div>'+(all.length>1?[3,2,1,0].map(g=>{ const l=all.filter(s=>s.g===g&&!s.base); if(!l.length)return '';
+    return '<h3 class="g'+g+'"><span class="gname">'+GRADE[g].n+'</span><small>'+l.filter(skHas).length+' / '+l.length+'</small></h3><div class="skg">'+l.map(cell).join('')+'</div>' }).join('')
+    :'<p class="rmnone">'+kn+' 스킨은 아직 없습니다.</p>');
 }
-$('skList').onclick=e=>{ const b=e.target.closest('[data-s]'); if(b&&!b.disabled){ BAG.eq=b.dataset.s; bagSave(); skDraw() } };
-$('mSkin').onclick=()=>{ skDraw(); go('scSkins') }; $('skBack').onclick=()=>titleShow();
+$('skTabs').onclick=e=>{ const b=e.target.closest('[data-k]'); if(b){ SKK=b.dataset.k; skDraw(); $('skList').scrollTop=0 } };
+$('skList').onclick=e=>{ const b=e.target.closest('[data-s]'); if(!b||b.disabled)return; const s=skFind(b.dataset.s);
+  if(s.k==='unit')BAG.eq=s.id; else { if(s.base)delete BAG.ep[s.k]; else BAG.ep[s.k]=s.id; skApply() }
+  bagSave(); skDraw(); const v=$('skView').querySelector('.big'); if(v)v.classList.add('pop') };
+$('mSkin').onclick=()=>{ SKK='unit'; skDraw(); go('scSkins') }; $('skBack').onclick=()=>titleShow();
 
 function drawCamRow(){ [...document.querySelectorAll('.camb')].forEach(b=>
   b.className='gm camb'+(CAMON[b.dataset.c]?' on':'')) }
