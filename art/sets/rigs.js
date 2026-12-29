@@ -14,7 +14,7 @@ const RK={R:Math.PI/180,F:v=>v.toFixed(1),st:x=>{x=Math.max(0,Math.min(1,x));ret
   tr:(p,v)=>{const F=x=>(x||0).toFixed(2);return 'translate('+F(p[0]+(v[1]||0))+' '+F(p[1]+(v[2]||0))+') rotate('+F(v[0])+') scale('+F(v[3]===undefined?1:v[3])+' '+F(v[4]===undefined?1:v[4])+') translate('+F(-p[0])+' '+F(-p[1])+')'}};
 const RIGF={
 dragon:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),fl=s(ph*(air?1.3:.5)),g=1-air;
-  const leg=(q,f)=>[g*A*30*s(ph+q)+z*(f?38:52)+tr*(f?-30:62)+o*(f?-12:14)+up*(f?-58:34),0,g*-A*22*Math.max(0,s(ph+q+1.6))];
+  const leg=(q,f)=>[g*A*30*s(ph+q)+z*(f?38:52)+tr*(f?-30:62)+o*(f?-12:14)+up*(f?-58:34),0,g*-A*22*Math.max(0,s(ph+q-1.6))];
   const flap=air?fl*(26+o*10):fl*(5+A*7);
   const p=RK.chain(352,800,37,13,t=>180+34*Math.sin(t*3.4+.5)-t*t*(112-60*z-80*tr)+z*(-70*(1-t))-up*100*t+(9+A*15)*t*s(ph*.8-t*4.4)+tr*8),w=t=>58*Math.pow(1-t,.9)+11,D=RK.nor(p);let sk='';
   for(let k=2;k<12;k+=2){const q=p[k],h=w(k/13);sk+=RK.poly([[q[0]+D[k][0]*h*.8+D[k][1]*20,q[1]+D[k][1]*h*.8-D[k][0]*20],[q[0]+D[k][0]*(h+34*(1-k/18)),q[1]+D[k][1]*(h+34*(1-k/18))],[q[0]+D[k][0]*h*.8-D[k][1]*20,q[1]+D[k][1]*h*.8+D[k][0]*20]],'#8a63d8')}
@@ -23,7 +23,7 @@ dragon:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp)
     wB:[-flap-(air?14:0)+z*-46+up*-34-tr*22,0,0,1+.25*air,1+.25*air],wF:[flap*-1-(air?10:0)+z*-40+up*-30-tr*18,0,0,1+.25*air,1+.25*air],
     l1:leg(3.14,1),l2:leg(0,0),l3:leg(0,1),l4:leg(3.14,0),neck:[s(ph+.5)*(1.5+4*A)*g+tr*24-z*20-up*14,0,0],head:[s(ph*.7)*2+g*A*4*s(ph+1)-tr*26+z*16+up*12],jaw:[tr*24+up*18+z*8+(1-A)*0],fire:[s(ph*4)*4,0,0,tr*(1+.16*s(ph*5)),tr*(1+.2*s(ph*6+1))]}},
 cat:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air;
-  const leg=(q,f)=>[g*A*32*s(ph+q)+z*(f?-8:14)+tr*(f?-76:78)+o*(f?-58:56)+up*(f?-128:118)*.55,0,g*-A*20*Math.max(0,s(ph+q+1.6)),1,1+.16*tr+.12*o+.1*z];
+  const leg=(q,f)=>[g*A*32*s(ph+q)+z*(f?-8:14)+tr*(f?-76:78)+o*(f?-58:56)+up*(f?-128:118)*.55,0,g*-A*20*Math.max(0,s(ph+q-1.6)),1,1+.16*tr+.12*o+.1*z];
   const p=RK.chain(318,716,33,13,t=>186+150*t-t*t*250*(1-air)-t*t*60*air+(8+14*A)*t*s(ph*.7-t*4)-up*(-20+100*t)-tr*70*t+z*(-80+60*t)-o*30*t),w=t=>30-8*t+(air&&up>.3?16*up:0),e=p[13],q=p[12],a=Math.atan2(e[1]-q[1],e[0]-q[0]),R=(x,y)=>{const b=a*.35-1.25+.22*s(ph*.9);return[e[0]+Math.cos(b)*x-Math.sin(b)*y,e[1]+Math.sin(b)*x+Math.cos(b)*y]};
   let r='';for(const [k,f] of [[3,1],[6,1],[9,1]]){const x=p[k],D=RK.nor(p)[k],h=w(k/13);r+='<path d="M'+RK.F(x[0]+D[0]*h)+' '+RK.F(x[1]+D[1]*h)+'L'+RK.F(x[0]-D[0]*h)+' '+RK.F(x[1]-D[1]*h)+'" stroke="#d9782a" stroke-width="20"/>'}
   const st=R(-40,0),en=R(250,0),fe=(t,l,f,wd)=>{const m=R(250,0),b=a*.35-1.25+t+.25*s(ph*1.3+t);return '<ellipse cx="'+RK.F(m[0]+Math.cos(b)*l*.5)+'" cy="'+RK.F(m[1]+Math.sin(b)*l*.5)+'" rx="'+RK.F(l*.5)+'" ry="'+wd+'" transform="rotate('+RK.F(b/RK.R)+' '+RK.F(m[0]+Math.cos(b)*l*.5)+' '+RK.F(m[1]+Math.sin(b)*l*.5)+')" fill="'+f+'"/>'};
@@ -45,12 +45,12 @@ snowman:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp
   let st='';for(const [a,b] of [[2,3],[5,6]]){const c1=RK.nor(q)[a],c2=RK.nor(q)[b],v=[[q[a][0]+c1[0]*w(a/9),q[a][1]+c1[1]*w(a/9)],[q[b][0]+c2[0]*w(b/9),q[b][1]+c2[1]*w(b/9)],[q[b][0]-c2[0]*w(b/9),q[b][1]-c2[1]*w(b/9)],[q[a][0]-c1[0]*w(a/9),q[a][1]-c1[1]*w(a/9)]];st+=RK.poly(v,'#fffaf0')}
   return {root:[tr*26-z*2+g*A*5*s(ph*.5),0,g*A*-34*h-air*12,1+.05*(1-h)*A*g-.1*z,1-.06*(1-h)*A*g+.08*z],roll:[ph*18*(A>.4&&g>.5?1:0)+tr*ph*30,0,0],base:[0,tr*-46,up*-10+z*34,1+.05*o,1-.04*o],head:[s(ph*.5)*(2+6*A)*g-tr*6,tr*58,-up*96-z*46-o*16-g*A*16*h],hat:[s(ph*.5+1)*4*A-tr*26+up*16,tr*-26,-up*110-z*4-o*24-g*A*14*h],scarf:f+RK.band(q,w,1,-1,'#e8344a')+st+RK.band(q,w,-1,-.4,'#00000022'),
     aB:[s(ph*.5)*(3+12*A)-up*70-o*40+z*40-tr*50],aF:[-s(ph*.5)*(3+12*A)-up*(34+8*s(ph*1.6))-o*20-z*42-tr*66,0,0]}},
-mushroom:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air,h=s(ph*2),lg=q=>[g*A*34*s(ph+q)+tr*44+(q?-1:1)*(o*22+up*36),0,g*-A*18*Math.max(0,s(ph+q+1.6)),1,1+.2*z];
+mushroom:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air,h=s(ph*2),lg=q=>[g*A*34*s(ph+q)+tr*44+(q?-1:1)*(o*22+up*36),0,g*-A*18*Math.max(0,s(ph+q-1.6)),1,1+.2*z];
   let d='';if(air||A>.7)for(let i=0;i<9;i++){const t=(ph*.09+i/9)%1,x=300+((i*197)%520)-tr*420*t,y=air?(up||o?430-t*420*up-t*260*o:560+t*520*z):700-t*120;d+=RK.dot(x+s(ph*.7+i)*16,y,(9-6*t)*(air?1.5:.8),i%2?'#ffe27a':'#fff6c8')}
   return {root:[tr*30+g*A*3*s(ph),0,g*A*-12*Math.abs(s(ph))-air*10],stem:[0,0,0,1-.08*z,1+.12*z],cap:[g*A*3*s(ph+.8)-tr*22,tr*-34,g*A*7*h-up*96-o*62-z*14,1+.05*h*A*g-.28*z+.12*o+.08*up-.08*tr,1-.07*h*A*g+.2*z+.02*o+.16*up],gill:[0,0,o*4+up*8,1,1+.35*o+.6*up],leaf:[s(ph)*(2+5*A)*g-tr*30-up*24,0,0,1+.12*up,1-.2*up],l1:lg(3.14),l2:lg(0),
     arm:[s(ph)*(4+12*A)*g-z*64-tr*62-up*26-o*14],bell:[s(ph*1.3)*(6+16*A)+tr*56-up*40],snail:[s(ph*.6)*4-tr*14,0,-up*22],spore:d}},
 dino:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air;
-  const leg=(q,f)=>[g*A*26*s(ph+q)+z*(f?20:36)+tr*(f?-58:64)+o*(f?-26:28)+up*(f?-64:56),0,g*-A*20*Math.max(0,s(ph+q+1.6))];
+  const leg=(q,f)=>[g*A*26*s(ph+q)+z*(f?20:36)+tr*(f?-58:64)+o*(f?-26:28)+up*(f?-64:56),0,g*-A*20*Math.max(0,s(ph+q-1.6))];
   const p=RK.chain(300,770,36,11,t=>172+(g?20*s(t*3):0)+t*34*(1-air)+(8+16*A)*t*s(ph*.8-t*3.6)-up*(96*t)-z*(70*t)+tr*10-o*20*t),w=t=>84*Math.pow(1-t,.8)+15,D=RK.nor(p),e=p[11],q=p[9],L=Math.hypot(e[0]-q[0],e[1]-q[1]),u=[(e[0]-q[0])/L,(e[1]-q[1])/L];
   let sk='';for(const [k,side,l] of [[8,1,96],[10,1,104],[8,-1,70],[10,-1,78]]){const c=p[k],h=w(k/11)*.5,n=[D[k][0]*side,D[k][1]*side],b=[c[0]+n[0]*h,c[1]+n[1]*h];sk+=RK.poly([[b[0]-u[0]*19,b[1]-u[1]*19],[b[0]+n[0]*l+u[0]*26,b[1]+n[1]*l+u[1]*26],[b[0]+u[0]*19,b[1]+u[1]*19]],side>0?'#fff3dc':'#e0c3a2')}
   let pl='';for(const [k,h] of [[1.2,104],[3.2,84],[5.2,60],[7,40]]){const i=Math.floor(k),f=k-i,c=[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f],r=w(k/11)*.82,n=D[i],v=[-n[1],n[0]],B=(a,b)=>[c[0]+n[0]*a+v[0]*b,c[1]+n[1]*a+v[1]*b],m=h*.46,y=s(ph*1.2-k)*6*A;pl+=RK.poly([B(r-14,-m*.6),B(r+h*.5,-m),B(r+h,y),B(r+h*.5,m),B(r-14,m*.6)],'#ff8a4a')+RK.poly([B(r-14,m*.1),B(r+h,y),B(r+h*.5,m),B(r-14,m*.6)],'#dd6230')}
@@ -58,7 +58,7 @@ dino:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g
   return {root:[tr*8-z*24+up*6,0,g*A*-10*Math.abs(s(ph))-air*14,1+.1*tr-.06*z,1+.1*z-.04*tr],tail:sk+pl+RK.band(p,w,1,-1,'#7cc04a')+RK.band(p,w,-1,-.4,'#dff0a8')+RK.band(p,w,-.4,.1,'#559a38'),
     p1:P(1),p2:P(2),p3:P(3),p4:P(4),p5:P(5),l1:leg(3.14,1),l2:leg(0,0),l3:leg(0,1),l4:leg(3.14,0),head:[s(ph*.7)*2.5+g*A*5*s(ph+1)-z*-20+up*-14+tr*-6,tr*16,g*A*5*s(ph*2)],jaw:[up*20+tr*14+z*10],neck:[s(ph*1.1)*(3+9*A)+tr*40,0,-up*30],feat:[s(ph*1.1)*(3+8*A)-tr*40-up*-6-z*10]}},
 alien:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),g=1-air,u=Math.min(1,o+tr);
-  const lg=q=>[g*A*30*s(ph+q)+(q-2)*(o*3+up*18)+tr*10,0,g*-A*20*Math.max(0,s(ph+q+1.6)),1,1+.35*z-.42*u+.1*up];
+  const lg=q=>[g*A*30*s(ph+q)+(q-2)*(o*3+up*18)+tr*10,0,g*-A*20*Math.max(0,s(ph+q-1.6)),1,1+.35*z-.42*u+.1*up];
   return {root:[tr*20+g*A*3*s(ph),0,g*A*-12*Math.abs(s(ph))-air*24-u*(24+8*s(ph*.8)),1-.12*z+.05*o,1+.16*z+.08*up],ufo:[s(ph*.8)*3,0,0,u,u],lights:[0,0,0],beam:[0,0,0,1+.1*s(ph*2),u*(.75+.25*s(ph*3))],l1:lg(4.1),l2:lg(2),l3:lg(0),
     cape:[s(ph*.8)*(2+6*A)+tr*46+up*-0,0,-up*60,1+.12*o+.1*up,1-.12*z+.16*tr-.5*up],aB:[s(ph)*(4+14*A)*g-up*112-o*44+z*26-tr*36],aF:[s(ph)*-(4+12*A)*g+up*60+o*14-z*50-tr*10],a1:[s(ph*1.3)*(4+10*A)-tr*40+z*16-up*12,0,0,1,1+.3*up-.2*z],a2:[s(ph*1.3+1)*(4+10*A)-tr*40-z*6+up*20,0,0,1,1+.3*up-.2*z]}},
 bee:(ph,A,sp,tr,air,up)=>{const s=Math.sin,o=Math.max(0,sp),z=Math.max(0,-sp),f=s(ph*(3.2+4*A*(1-.7*up)))*(1-.75*up),k=q=>[s(ph*1.2+q)*(5+10*A)+tr*44-up*96+z*30-o*8,0,0,1,1+.12*o];

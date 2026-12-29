@@ -19,5 +19,7 @@ const e=(x,y,a,b=a,deg=0)=>{const r=deg*Math.PI/180,C=Math.cos(r),s=Math.sin(r),
 const S=(d,f,inn=[])=>{buf+=`<path d="${d}" fill="${f}"/>`;if(!inn.length)return;const k='c'+(++N);defs+=`<clipPath id="${k}"><path d="${d}"/></clipPath>`;
   buf+=`<g clip-path="url(#${k})">`+inn.map(([b,k2])=>`<path d="${b}" fill="${k2}"/>`).join('')+'</g>'};
 const L=(d,k,w)=>{buf+=`<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round"/>`};
+// 관절 묶음. G('l1') 로 열고 G() 로 닫는다. 정지 그림에는 아무 영향이 없고, 움직일 때 묶음째 돌린다
+const G=n=>{buf+=n?`<g data-j="${n}">`:'</g>'};
 const svg=(vb,fn,extra='')=>{buf='';defs='';N=0;tf();fn();return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${extra}>${defs?`<defs>${defs}</defs>`:''}${buf}</svg>`};
-module.exports={tf,c,e,box,S,L,svg};
+module.exports={tf,c,e,box,S,L,G,svg};
