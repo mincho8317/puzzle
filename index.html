@@ -542,6 +542,16 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
 #gaFoot{display:flex;gap:8px;min-height:52px}
 #gaFoot button{flex:1;padding:14px 0}
 .coinfly{position:fixed;width:18px;height:18px;z-index:90;pointer-events:none;background:var(--ic-coin) no-repeat center/contain}
+/* 첫 방문 선물 */
+#mGacha{position:relative}
+.gift{position:absolute;top:-9px;right:-6px;background:#ff4f79;color:#fff!important;font-size:12px!important;font-weight:850!important;opacity:1!important;margin:0!important;padding:3px 9px;border-radius:10px;animation:gbump 1.1s infinite}
+#gaGift{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(20,30,66,.55);padding:24px}
+#gaGift>div{width:min(290px,100%);background:var(--panel);border-radius:24px;padding:26px 22px 20px;text-align:center;animation:gopen .4s cubic-bezier(.2,1.5,.4,1) both}
+#gaGift .big{font-size:40px;justify-content:center;display:flex;margin:14px 0 8px;gap:10px}
+#gaGift .big::before{width:42px;height:42px}
+#gaGift p{word-break:keep-all;font-size:13.5px;line-height:1.6;color:var(--dim);margin:0 0 16px}
+#gaGift h2{font-size:19px;margin:0}
+#gaGift button{width:100%;padding:14px 0}
 /* 내 스킨 */
 .skg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .skg button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 8px;font-size:12px;font-weight:700;border-radius:14px;min-width:0}
@@ -603,7 +613,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div class="modes">
       <button class="pri" id="mStage"><b>스테이지</b><span id="mStageSub"></span></button>
       <button id="mMulti"><b>멀티 플레이</b><span>여섯 명까지 함께</span></button>
-      <div class="two"><button id="mGacha"><b>뽑기</b><span class="coin" id="mCoin">0</span></button><button id="mSkin"><b>내 스킨</b><span id="mSkinN"></span></button></div>
+      <div class="two"><button id="mGacha"><b>뽑기</b><span class="coin" id="mCoin">0</span><span class="gift" id="mGift" hidden>선물!</span></button><button id="mSkin"><b>내 스킨</b><span id="mSkinN"></span></button></div>
     </div>
   </section>
 
@@ -617,6 +627,7 @@ textarea{width:100%;height:70px;background:#f3f6fd;color:var(--dim);border:1px s
     <div class="grate" id="gaRate" hidden></div>
     <div class="gpity"><span id="gaPity"></span> · <a href="#" id="gaRateB" style="color:var(--acc2);font-weight:700">확률 보기</a><div class="bar"><i id="gaBar"></i></div></div>
     <div class="gbtn"><button id="ga1">1회 뽑기<small class="coin">10</small></button><button class="pri" id="ga10" style="flex:1.5">10회 뽑기 + 보너스 1개<small class="coin">100</small></button></div>
+    <div id="gaGift" hidden><div><h2>첫 방문 선물</h2><div class="coin big">100</div><p>10회 뽑기를 한 번 해볼 수 있습니다.<br>코인은 멀티 플레이에서 더 모을 수 있습니다.</p><button class="pri" id="gaGiftB">받기</button></div></div>
   </section>
 
   <section id="scSkins">
@@ -2402,7 +2413,7 @@ function guardTaps(ms){ const el=$('scSelect'); el.style.pointerEvents='none';
 function titleShow(){
   const n=STAGES.filter(s=>PROG[s.idx]).length;
   $('mStageSub').textContent=n?n+' / '+STAGES.length+' 완료':'길을 만들어 깃발까지';
-  $('mCoin').textContent=BAG.c; $('mSkinN').textContent=skinCount()+' / '+SKINS.length;
+  $('mCoin').textContent=BAG.c; $('mGift').hidden=!!BAG.gift; $('mSkinN').textContent=skinCount()+' / '+SKINS.length;
   go('scTitle'); }
 function stageShow(){
   guardTaps(450);
@@ -3151,6 +3162,7 @@ function quizEnd(){ quizLog(); duelStop(); $('deTitle').textContent='모두 풀�
 // f(색 필터) 대신 img:'url("art/skin1.png")' 을 넣으면 된다.
 const GRADE=[{n:'일반',p:80,back:5},{n:'드묾',p:15,back:10},{n:'희귀',p:4,back:20},{n:'전설',p:1,back:30}];   // p = 확률(%), back = 중복일 때 돌려주는 코인
 const PULL=10, PITY=120;                // 한 번 값, 이만큼 뽑으면 전설 확정(보너스는 안 센다)
+const GIFT=100;                         // 처음 온 사람에게 한 번. 멀티를 못 하는 사람도 뽑기를 해볼 수 있게
 const RANKPAY=[30,15,10,5,5,5];
 const hue=(d,s,b)=>'hue-rotate('+d+'deg) saturate('+(s||1)+') brightness('+(b||1)+')';
 const SKINS=[{id:'base',n:'기본',g:0,f:'brightness(1)'},
@@ -3161,9 +3173,9 @@ const SKINS=[{id:'base',n:'기본',g:0,f:'brightness(1)'},
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
 const skinCss=id=>{ const s=skinOf(id); return '--skf:'+s.f+(s.img?';--ski:'+s.img:'') };
 function skinOn(el,id){ const s=skinOf(id); el.style.setProperty('--skf',s.f); if(s.img)el.style.setProperty('--ski',s.img) }
-// c 코인 · own 가진 스킨 · eq 입은 것 · p 마지막 전설 뒤로 뽑은 횟수. 이 기기에만 남는다
-let BAG={c:0,own:{},eq:'base',p:0};
-try{ const b=JSON.parse(localStorage.getItem('tp_bag_v1')||'null'); if(b)BAG={c:+b.c||0,own:b.own||{},eq:b.eq||'base',p:+b.p||0} }catch(e){}
+// gift 첫 선물을 받았나 · c 코인 · own 가진 스킨 · eq 입은 것 · p 마지막 전설 뒤로 뽑은 횟수. 이 기기에만 남는다
+let BAG={c:0,own:{},eq:'base',p:0,gift:0};
+try{ const b=JSON.parse(localStorage.getItem('tp_bag_v1')||'null'); if(b)BAG={c:+b.c||0,own:b.own||{},eq:b.eq||'base',p:+b.p||0,gift:+b.gift||0} }catch(e){}
 BAG.own.base=1; if(!BAG.own[BAG.eq])BAG.eq='base';
 const bagSave=()=>{ try{ localStorage.setItem('tp_bag_v1',JSON.stringify(BAG)) }catch(e){} };
 const skinCount=()=>SKINS.filter(s=>BAG.own[s.id]).length;
@@ -3232,8 +3244,8 @@ async function gaShow(n,res,coin){
   $('gaOk').onclick=()=>{ GA=null; el.hidden=true; gaDraw() };
   if($('gaMore'))$('gaMore').onclick=()=>{ GA=null; gaPull(n) };
 }
-function gaFly(from,n,done){
-  const a=from.getBoundingClientRect(), b=$('gaCoin').getBoundingClientRect(); let left=n;
+function gaFly(from,n,done,to){
+  const a=from.getBoundingClientRect(), b=(to||$('gaCoin')).getBoundingClientRect(); let left=n;
   for(let i=0;i<n;i++){ const c=document.createElement('i'); c.className='coinfly';
     const x=a.left+a.width/2-9, y=a.top+a.height/2-9, dx=b.left+8-x, dy=b.top+b.height/2-9-y, sx=(Math.random()-.5)*70, sy=-20-Math.random()*30;
     c.style.left=x+'px'; c.style.top=y+'px'; document.body.appendChild(c);
@@ -3247,7 +3259,9 @@ function gaDraw(){
   $('gaRate').innerHTML=GRADE.map((g,i)=>'<div class="g'+i+'"><b class="gname">'+g.n+'</b><span>'+g.p+'% · 중복이면 코인 '+g.back+'개</span></div>').join('')+
     '전설 없이 '+PITY+'회를 뽑으면 전설이 확정됩니다. 10회 뽑기의 보너스 1개는 횟수에 넣지 않습니다.';
 }
-function gaOpen(){ gaDraw(); $('gaRate').hidden=true; go('scGacha') }
+function gaOpen(){ gaDraw(); $('gaRate').hidden=true; $('gaGift').hidden=!!BAG.gift; go('scGacha') }
+$('gaGiftB').onclick=()=>{ if(BAG.gift)return; BAG.gift=1; earn(GIFT);
+  gaFly($('gaGiftB').parentElement.querySelector('.coin'),8,gaDraw,$('gaHave')); $('gaGift').hidden=true };
 $('gaDome').innerHTML=[[8,62,0],[34,66,1],[62,62,0],[20,38,2],[48,40,0],[72,36,1],[36,16,3]].map(([x,y,g])=>'<i class="cap g'+g+'" style="left:'+x+'%;top:'+y+'%"></i>').join('');
 $('mGacha').onclick=gaOpen; $('gaBack').onclick=()=>titleShow(); $('ga1').onclick=()=>gaPull(1); $('ga10').onclick=()=>gaPull(10);
 $('gaRateB').onclick=e=>{ e.preventDefault(); $('gaRate').hidden=!$('gaRate').hidden };
