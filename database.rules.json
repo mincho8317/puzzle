@@ -41,6 +41,9 @@
           "solve": {
             ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 180"
           },
+          "count": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+          },
           "$other": {
             ".validate": false
           }
@@ -54,6 +57,9 @@
             },
             "j": {
               ".validate": "newData.isNumber()"
+            },
+            "k": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
             },
             "$other": {
               ".validate": false
@@ -95,7 +101,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^(star|coop|quiz)$/)"
         },
         "live": {
-          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".write": "auth != null && (newData.parent().child('host').val() === auth.uid || (newData.exists() && data.parent().child('players').child(auth.uid).exists()))",
           ".validate": "newData.isString() && newData.val().length < 3000"
         },
         "act": {
@@ -108,6 +114,10 @@
         "solve": {
           ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
           ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 180"
+        },
+        "count": {
+          ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
         },
         "$other": {
           ".validate": false
@@ -136,6 +146,9 @@
         },
         "v": {
           ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 180"
+        },
+        "n": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
         },
         "$other": {
           ".validate": false
