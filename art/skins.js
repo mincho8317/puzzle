@@ -10,7 +10,7 @@ const paint=(from,[h,s,sh=0,dl=0,k=1])=>{const l=light(from),m=Math.max(.05,Math
 const TONE={mint:['민트',165,.52,25,.02],berry:['딸기',346,.82,-14,.04],lemon:['레몬',45,.95,-20,-.02],grape:['포도',266,.62,-12,0],orange:['귤',25,.95,-12,0],mono:['먹색',240,.05,0,-.13]};
 const PART={J:'ffc795 fb8a3c e8742c cf5a22 a5411b',CH:'ffb3c2 f2587a c5344f a3264a 7d1b3c d8557a',CV:'b8fbf6 2fc9cb 1a9fa8 137f8b 0d626f 4fb6bf',S:'a5d0ff 7db4f7 4b8ff0 3f81e3 3473d4',K:'dfe6f4 b3bfd8 a0adc8 8b99b9 73819f 65728f 7886a6',D:'ecd9ff c591fb b57cf2 9a60da 8d52cf 6d3aa8 5a2d90 4b2478'};
 // 기본색과 비슷한 것은 뺀다
-const USE={J:['mint','berry','grape','mono'],S:['mint','berry','lemon','orange','mono'],K:['mint','berry','lemon','orange','mono'],D:['mint','berry','lemon','orange','mono'],CH:['mint','lemon','grape','orange','mono'],CV:['berry','lemon','grape','orange','mono']};
+const USE={J:['mint','berry','lemon','grape','mono'],S:['mint','berry','lemon','orange','mono'],K:['mint','berry','lemon','orange','mono'],D:['mint','berry','lemon','orange','mono'],CH:['mint','lemon','grape','orange','mono'],CV:['berry','lemon','grape','orange','mono']};
 const LIFT={mono:{K:-.14,CV:.02,D:-.02},mint:{},berry:{CV:.1},lemon:{CV:.1},grape:{CV:.1},orange:{CV:.1}};
 
 // 캐릭터. 얼굴과 머리는 두고 옷·모자·스카프·신발만
@@ -25,5 +25,6 @@ const SUIT={
 
 const list=[];
 for(const id in SUIT){const [n,m]=SUIT[id],c={};for(const p in m)for(const f of PIECE[p])c[f]=paint(f,m[p]);list.push({id,k:'unit',n,c})}
-for(const p in USE)for(const t of USE[p]){const [n,h,s,sh,dl]=TONE[t],c={};for(const f of PART[p].split(' '))c[f]=paint(f,[h,s,sh,dl+(LIFT[t][p]||0)]);list.push({id:p+'-'+t,k:p,n,c})}
+for(const p in USE)for(const t of USE[p]){const [n,h,s,sh,dl]=TONE[t],c={};for(const f of PART[p].split(' '))c[f]=paint(f,[h,s,sh,dl+(LIFT[t][p]||0)]);if(p==='J'&&t==='lemon')Object.assign(c,{fff0bd:'a8480f',fbc95f:'843409'}); // 노란 화살표가 묻혀서 갈색으로
+ list.push({id:p+'-'+t,k:p,n,c})}
 module.exports={list};
