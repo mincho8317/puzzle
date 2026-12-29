@@ -120,4 +120,5 @@ const V={J:'40 60 720 448',S:'0 0 400 400',K:'0 0 400 400',D:'0 0 400 400',CH:'0
 const SETS=[['l1','octo','문어',{J:'조개 점프대',S:'산호 계단',K:'보물 상자 블록',D:'문어 다리',CH:'소라 수평대포',CV:'항아리 수직대포'}]];
 const art={'sk-octo':still,'sk-octo-b':bag,'sk-octo-h':head,'sk-octo-h1':head1,'sk-octo-h2':head2},list=[];
 for(const [id,s,n,nm] of SETS){list.push({id,k:'unit',n,v:'sk-'+s,set:s,rig:1});for(const k in PN){art['sk-'+k+'-'+s]=svg(V[k],P[k+'-'+s]);list.push({id:k+'-'+s,k,n:nm[k],v:'sk-'+k+'-'+s,set:s})}}
-module.exports={art,list};
+const sets=require('./sets');Object.assign(art,sets.art);list.push(...sets.list);
+module.exports={art,list,rigs:sets.rigs};
