@@ -4,6 +4,9 @@ let t=fs.readFileSync(p,'utf8');
 const a='  /* 그림 시작 — art/build.js 가 채운다. 손으로 고치지 않는다 */\n',b='  /* 그림 끝 */\n';
 const enc=s=>s.replace(/"/g,"'").replace(/[%#<>]/g,x=>'%'+x.charCodeAt(0).toString(16).toUpperCase());
 const out=a+Object.entries(art).map(([k,s])=>`  --${k}:url("data:image/svg+xml,${enc(s)}");\n`).join('')+b;
+for(const k in art)if(t.includes(b))t=t.slice(0,t.indexOf(b))+t.slice(t.indexOf(b)).replace(new RegExp(`\\n  --${k}:url\\("[^"]*"\\);`),'');
 if(t.includes(a))t=t.slice(0,t.indexOf(a))+out+t.slice(t.indexOf(b)+b.length);
 else{for(const k in art)t=t.replace(new RegExp(`\\n  --${k}:url\\("[^"]*"\\);`),'');t=t.replace('\n  --ic-play:',()=>'\n'+out+'  --ic-play:')}
+const fa='/* 글꼴 시작 */',fb='/* 글꼴 끝 */',ff=fa+"@font-face{font-family:Jua;font-display:swap;src:url(data:font/woff2;base64,"+fs.readFileSync(require('path').join(__dirname,'jua.woff2')).toString('base64')+") format('woff2')}"+fb;
+t=t.includes(fa)?t.slice(0,t.indexOf(fa))+ff+t.slice(t.indexOf(fb)+fb.length):t.replace('<style>\n',()=>'<style>\n'+ff+'\n');
 fs.writeFileSync(p,t);console.log('그림',Object.keys(art).length,'개,',Math.round(out.length/1024)+'KB');
