@@ -2,7 +2,7 @@
  "tap": ["i-drop_001"], "no": ["i-error_005"],
  "pick": ["o-pop-1"], "ham": ["m-impactMetal_light_001"],
  "step": ["m-footstep_grass_000", "m-footstep_grass_001", "m-footstep_grass_002"],
- "bump": ["m-impactSoft_heavy_001"], "boing": ["d-phaseJump1"], "land": ["m-footstep_carpet_003"], "sw": ["i-switch_002"],
+ "bump": ["m-impactSoft_heavy_001"], "boing": ["d-phaseJump1"], "cannon": ["w-zip-out-medium"], "portal": ["w-shimmer-short-sparkle"], "land": ["m-footstep_carpet_003"], "sw": ["i-switch_002"],
  "fall": ["d-highDown"], "away": ["d-highUp"],
  "goal": ["j-jingles_PIZZI10"], "fail": ["j-jingles_PIZZI07"], "star": ["o-bell-1"],
  "crank": ["r-metalClick"], "clack": ["o-plastic-1"], "pop": ["o-pop-1"],
