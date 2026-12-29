@@ -9,4 +9,8 @@ if(t.includes(a))t=t.slice(0,t.indexOf(a))+out+t.slice(t.indexOf(b)+b.length);
 else{for(const k in art)t=t.replace(new RegExp(`\\n  --${k}:url\\("[^"]*"\\);`),'');t=t.replace('\n  --ic-play:',()=>'\n'+out+'  --ic-play:')}
 const fa='/* 글꼴 시작 */',fb='/* 글꼴 끝 */',ff=fa+"@font-face{font-family:Jua;font-display:swap;src:url(data:font/woff2;base64,"+fs.readFileSync(require('path').join(__dirname,'jua.woff2')).toString('base64')+") format('woff2')}"+fb;
 t=t.includes(fa)?t.slice(0,t.indexOf(fa))+ff+t.slice(t.indexOf(fb)+fb.length):t.replace('<style>\n',()=>'<style>\n'+ff+'\n');
+// 일반 스킨의 색 표
+const sa='/* 일반 스킨 시작 — art/skins.js */',sb='/* 일반 스킨 끝 */',list=require('./skins').list;
+if(!t.includes(sa)||!t.includes(sb))throw Error('일반 스킨 자리가 없다');
+t=t.slice(0,t.indexOf(sa))+sa+'\nconst DYED=[\n'+list.map(s=>`{id:'${s.id}',k:'${s.k}',n:'${s.n}',c:'${Object.entries(s.c).map(x=>x.join('')).join(' ')}'}`).join(',\n')+'];\n'+t.slice(t.indexOf(sb));
 fs.writeFileSync(p,t);console.log('그림',Object.keys(art).length,'개,',Math.round(out.length/1024)+'KB');
