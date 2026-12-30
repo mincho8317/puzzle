@@ -481,7 +481,7 @@ button[disabled]{opacity:.35}
 .c.flat::before{content:"";position:absolute;left:-4%;right:-4%;bottom:1px;height:66%;
   background:var(--img) no-repeat center bottom/contain;transform-origin:50% 100%;
   filter:drop-shadow(0 2px 1px rgba(0,0,0,.2))}
-.c.flat.pop::before{animation:padfire var(--fd,.5s) cubic-bezier(.22,1.15,.36,1)}
+.c.flat.pop::before{animation:padfire var(--fd,.5s) var(--fw,0s) cubic-bezier(.22,1.15,.36,1)}
 /* 설비를 놓을 때 — 위에서 쿵 내려앉는다. 초록·금빛이 위로 퍼진다 */
 .c.lay{z-index:5}
 .c.flat.lay::before,.c.full.lay{animation:laydrop .5s cubic-bezier(.34,.9,.4,1);transform-origin:50% 100%}
@@ -536,14 +536,16 @@ button[disabled]{opacity:.35}
 .c.k-K.rx{animation:blockshake var(--rd,.34s) cubic-bezier(.3,.6,.4,1)}  /* 블록은 부딪히면 떤다 */
 @keyframes blockshake{0%{transform:translateX(0)}18%{transform:translateX(-22%)}
   40%{transform:translateX(16%)}62%{transform:translateX(-9%)}82%{transform:translateX(4%)}100%{transform:translateX(0)}}
-.c.flat.k-CH.pop::before{animation:recoilH var(--fd,.5s) cubic-bezier(.2,.95,.4,1)}   /* 수평대포는 좌우로 반동한다 */
+.c.flat.k-CH.pop::before{animation:gulp calc(var(--fw,0s) + 1ms) linear,recoilH var(--fd,.5s) var(--fw,0s) cubic-bezier(.2,.95,.4,1)}   /* 수평대포는 좌우로 반동한다 */
+@keyframes gulp{0%,62%{scale:1 1}80%{scale:1.2 1.16}100%{scale:1 1}}      /* 캐릭터가 들어오면 불룩해진다 */
+.c.flat.k-CH.lf{transform:scaleX(-1)}      /* 왼쪽으로 가는 캐릭터는 왼쪽으로 쏜다 */
 @keyframes recoilH{
   0%{transform:translateX(0) scaleX(1);filter:none}
   26%{transform:translateX(0) scaleX(.82) scaleY(1.14);filter:sepia(.4) saturate(2.6) hue-rotate(-18deg) brightness(.9)}
   30%{transform:translateX(-26%) scaleX(1.34) scaleY(.86);filter:sepia(.75) saturate(5) hue-rotate(-28deg) brightness(1.6)}
   58%{transform:translateX(13%) scaleX(.93);filter:none}
   100%{transform:translateX(0) scaleX(1)}}
-.c.flat.k-CV.pop::before{animation:recoilV var(--fd,.5s) cubic-bezier(.2,.95,.4,1)}   /* 수직대포는 주저앉았다 솟는다 */
+.c.flat.k-CV.pop::before{animation:gulp calc(var(--fw,0s) + 1ms) linear,recoilV var(--fd,.5s) var(--fw,0s) cubic-bezier(.2,.95,.4,1)}   /* 수직대포는 주저앉았다 솟는다 */
 @keyframes recoilV{
   0%{transform:scaleY(1);filter:none}
   26%{transform:scaleY(.48) scaleX(1.22);filter:sepia(.4) saturate(2.6) hue-rotate(-18deg) brightness(.9)}
@@ -602,7 +604,7 @@ button[disabled]{opacity:.35}
   0%{transform:translateY(0) scaleY(1);filter:none}
   26%{transform:translateY(0) scaleY(.44);filter:sepia(.4) saturate(2.6) hue-rotate(-18deg) brightness(.9)}
   30%{transform:translateY(-34%) scaleY(1.5);filter:sepia(.75) saturate(5) hue-rotate(-28deg) brightness(1.55)}
-  52%{transform:translateY(-112%) scaleY(1.62);filter:none}
+  52%{transform:translateY(-56%) scaleY(1.5);filter:none}
   78%{transform:translateY(-14%) scaleY(.93)}
   100%{transform:translateY(0) scaleY(1)}
 }
@@ -2251,7 +2253,7 @@ const BORN=420;                   // 포탈에서 내려오는 데 걸리는 시
 const spawnPos=()=>CUR.s.slice();
 function addUnit(){
   const sp=spawnPos(), u=mkUnit(sp);
-  u.fx=sp[0]; u.fy=sp[1]; u.poly=[[sp[0],sp[1]]]; u.t=0; u.dur=BORN; u.kind='start'; u.n=0;
+  u.fx=sp[0]; u.fy=sp[1]; u.poly=[[sp[0],sp[1]]]; u.t=0; u.dur=BORN; u.kind='start'; u.n=0; u.vx=u.ex=sp[0]; u.vy=u.ey=sp[1]; u.ld=u.d;
   u.el=document.createElement('div'); u.el.className='unit born'; u.el.style.setProperty('--bd',BORN/SPEED+'ms');
   const po=$('board').children[sp[1]*W+sp[0]]; po.classList.add('out'); setTimeout(()=>po.classList.remove('out'),700);
   u.el.addEventListener('animationend',e=>{ if(e.target===u.el)u.el.classList.remove('born') },{once:true});   // 가림막은 내려올 때만
@@ -2278,12 +2280,38 @@ function peekKind(g,u){
   return stepUnit(hasGate(g)?g.map(r=>r.slice()):g,c,[-99,-99])==='go' ? c.kind : null;
 }
 const LAUNCH=new Set(['rise','shoot','fly']);     // 설비가 쏘아 보내는 걸음
-const HOLD=150;                                    // 쏘기 전 힘을 모으는 시간(ms)
+const HOLDS={J:200,CH:300,CV:300}, FIRE=150;       // 쏘기 전 머무는 시간(ms). 대포는 안으로 들어가는 시간까지. 설비가 움츠렸다 터지는 데는 끝의 FIRE 만큼만 쓴다
+const holdOf=(g,x,y)=>HOLDS[at(g,x,y)]||FIRE;
+// ── 보이는 길 ── 규칙은 칸에서 칸으로 움직이지만, 눈에는 바닥을 딛고 다니는 것으로 보여야 한다. 판정에는 쓰지 않는다
+const PADH=.6, MUZ=.6, BARREL=.42, GETIN=1.02;      // 발판 윗면 · 수직대포 입구 · 수평대포 포신 가운데 높이 · 수평대포에 뛰어드는 거리(칸)
+const sm=t=>{ t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t) };
+// 계단 세 단을 디디는 높이. p 는 낮은 쪽 끝에서 0, 높은 쪽 끝에서 1
+const tread=p=>{ p=Math.max(0,Math.min(1,p))*3; const k=Math.min(2,Math.floor(p)); return (k+sm((p-k)*1.7))/3 };
+// 가로 X 에서 바닥이 y 줄보다 얼마나 높은가
+function floorAt(X,y){ const c=Math.round(X), up=q=>stairUp(PG,c,q)<0?-1:1;
+  if(at(PG,c,y)==='S')return tread(.5+up(y)*(X-c));
+  if(at(PG,c,y+1)==='S')return tread(.5+up(y+1)*(X-c))-1; return 0 }
+const floorOf=floorAt;
+const restAt=(x,y)=>({J:PADH,CH:.72,CV:MUZ})[at(PG,x,y)]||floorAt(x,y);      // 떨어지거나 날아와 멈추는 높이
+// 한 걸음이 정해질 때마다 눈에 보일 끝자리를 정한다. [vx,vy] 는 지금 발이 있는 곳
+function eyeTo(u,x0,y0){
+  const c=at(PG,u.x,u.y), nk=u.exiting||u.winning?null:peekKind(PG,u); u.ld=u.d0||u.d; u.air2=nk==='fall'||nk==='glide'; u.in=!!u.gun; u.pad=false; u.gun=''; u.from=at(PG,x0,y0);      // in 은 걸어와서 이미 대포에 뛰어든 자세인가
+  const onLow=(x,y)=>at(PG,x,y+1)==='S'&&(stairUp(PG,x,y+1)<0?-1:1)===u.d;      // 계단 낮은 쪽 위를 위층에서 건너간다 — 내려갔다 오르지 않고 곧장
+  u.flat=u.kind==='walk'&&(onLow(u.x,u.y)||(u.flat&&onLow(x0,y0)));
+  let X=u.x, Y;
+  if(u.kind==='walk'||u.kind==='step'){
+    if(c==='S'&&nk==='step'&&u.kind==='walk')X=u.x-.25*u.d; else if(c==='CH'||c==='CV'){ X=c==='CH'?u.x-GETIN*u.d:u.x; if(c==='CH')$('board').children[u.y*W+u.x].classList.toggle('lf',u.d<0) }
+    else if(u.kind==='step'&&u.y<y0&&nk==='walk')X=u.x+.5*u.d;
+    u.pad=c==='J'; u.gun=c==='CH'||c==='CV'?c:''; Y=u.gun?u.y-(c==='CH'?BARREL-.45:MUZ+.12):u.y-(u.pad?PADH:u.flat?0:floorAt(X,u.y))+(u.air2?.2:0) }
+  else if(u.kind==='turn'){ X=u.vx; Y=u.vy }
+  else{ const e=u.poly[u.poly.length-1]; X=e[0]; Y=e[1]-(u.exiting||u.winning||u.air2?0:restAt(u.x,u.y)); if(c==='CH'&&!u.exiting)$('board').children[u.y*W+u.x].classList.toggle('lf',u.d<0) }
+  u.ex=X; u.ey=Y }
 let auStep=0;                           // 이어서 밟은 계단 수. 오를수록 음이 올라간다
 const unitSnd=u=>{ const w=u.hold?u.hold/SPEED/1000:0, k=u.kind;
   if(k==='step'){ sfx('stair',auStep++); return } if(k!=='walk')auStep=0; if(u.land)sfx('land');
   if(k==='walk')sfx('step'); else if(k==='turn')sfx('bump'); else if(k==='rise'&&u.pk!=='rise')sfx('boing',0,w); else if((k==='shoot'||k==='fly')&&w)sfx('cannon',w) };
-function tickUnit(u){
+function tickUnit(u){ const x0=u.x, y0=u.y; u.d0=u.d; u.vx=u.ex; u.vy=u.ey; tickRule(u); if(units.includes(u))eyeTo(u,x0,y0) }
+function tickRule(u){
   u.n++;                           // 미리 걸어 본 길(PLAN)의 몇째 걸음인지
   if(u.exiting){ killUnit(u,'dead'); return }       // 판 밖으로 나가는 걸 다 보여줬다
   if(u.winning){ killUnit(u,'win'); return }        // 골인 연출이 끝났다
@@ -2307,7 +2335,7 @@ function tickUnit(u){
   if(st==='win'){
     // 솟거나 날아서 골인한 경우, 경유 칸을 그려 보여준 뒤 다음 턴에 지운다
     if(u.via&&u.via.length){ u.poly=u.via.map(c=>[c[0],c[1]]); u.t=0; u.dur=stepDur(u); u.winning=true;
-      u.hold=POPPED?HOLD:0; if(u.hold)u.dur+=u.hold; unitSnd(u); return }
+      u.hold=POPPED?holdOf(PG,x0,y0):0; if(u.hold)u.dur+=u.hold; unitSnd(u); return }
     killUnit(u,'win'); return;
   }
   if(st==='out'||st==='stuck'){
@@ -2319,7 +2347,7 @@ function tickUnit(u){
       if(!x.up)edgeHit(x.side?(x.side<0?-0.2:W-0.8):u.x, x.side?u.y:H-0.6);
       else ENDAT=[u.x,0];
       u.poly=x.poly; u.kind=x.kind; u.t=0; u.dur=exitDur(x);
-      u.hold=POPPED?HOLD:0; if(u.hold)u.dur+=u.hold;   // 대포가 쏴서 나가는 거면 뜸도 들인다
+      u.hold=POPPED?holdOf(PG,x0,y0):0; if(u.hold)u.dur+=u.hold;   // 대포가 쏴서 나가는 거면 뜸도 들인다
       u.exiting=true; unitSnd(u); sfx(x.up?'away':'fall',0,x.up?u.hold/SPEED/1000+.05:0); return;
     }
     killUnit(u,'dead'); return }
@@ -2327,7 +2355,7 @@ function tickUnit(u){
   // 계단은 판정상 제자리 수직 상승이지만, 바로 앞으로 걸어갈 때만 반 칸 기울여 대각선으로 보이게 한다
   if(u.kind==='step' && peekKind(PG,u)==='walk') u.poly=[[u.x+0.5*u.d,u.y]];
   u.t=0; u.dur=stepDur(u);
-  u.hold = (LAUNCH.has(u.kind) && POPPED) ? HOLD : 0;   // 설비가 쐈을 때만 뜸을 들인다
+  u.hold = (LAUNCH.has(u.kind) && POPPED) ? holdOf(PG,x0,y0) : 0;   // 설비가 쐈을 때만 뜸을 들인다
   if(u.hold)u.dur+=u.hold;
   unitSnd(u);
 }
@@ -2552,9 +2580,10 @@ function popPart(x,y){
   const c=$('board').children[y*W+x];
   if(!c||!c.classList.contains('flat'))return;
   // 연출을 재생 속도에 묶는다 — 안 그러면 빨리 돌릴 때 설비만 느려 박자가 어긋난다
-  c.style.setProperty('--fd',(500/Math.max(.1,SPEED))+'ms');
+  const wait=(holdOf(PG,x,y)-FIRE)/Math.max(.1,SPEED);
+  c.style.setProperty('--fd',(500/Math.max(.1,SPEED))+'ms'); c.style.setProperty('--fw',wait+(at(PG,x,y)==='J'?14:0)/Math.max(.1,SPEED)+'ms');
   c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
-  setTimeout(()=>c.classList.remove('pop'),560/Math.max(.1,SPEED));
+  setTimeout(()=>c.classList.remove('pop'),wait+560/Math.max(.1,SPEED));
   POPPED=true;
 }
 // 판 밖으로 나가는 자리에 붉은 번쩍임
@@ -2738,8 +2767,8 @@ function planOf(g0,sp,ex){
   const g=g0.map(r=>r.slice()), u=mkUnit(sp);
   let from=[sp[0],sp[1]], t0=BORN; const PLAN=[{t0:0,dur:BORN,hold:0,k:'start',d:1,pts:[from,from]}];
   for(let i=0;i<600;i++){
-    const st=stepUnit(g,u,ex); let dur=0;
-    const hold=LAUNCH.has(u.kind)?HOLD:0;
+    const x0=u.x, y0=u.y, st=stepUnit(g,u,ex); let dur=0;
+    const hold=LAUNCH.has(u.kind)?holdOf(g,x0,y0):0;
     if(st==='stuck'||(st==='win'&&!(u.via&&u.via.length)))break;
     if(st==='out'){ const x=exitOf(u); u.poly=x.poly; dur=exitDur(x); }
     else{ u.poly=u.via&&u.via.length?u.via.map(c=>[c[0],c[1]]):[[u.x,u.y]];
@@ -2821,6 +2850,59 @@ function camEnd(now){
   camT.push(setTimeout(strip,520));
 }
 
+// 지금 순간의 모습. 발이 놓인 자리(칸), 눌림, 기울기, 가려질 부분
+function eyeAt(u,e,charging){
+  const d=u.ld||1, hero=!!(u.el.rig&&u.el.rig.f===heroPose), o={x:u.ex,y:u.ey,sx:1,sy:1,rot:0,face:d,k:u.kind,walk:false,clip:''}, up=t=>EZ.outQuad(t);
+  const squash=w=>{ o.sy-=.3*w; o.sx+=.26*w };
+  if(charging){
+    const t=u.t/u.hold, y0=u.fy;
+    if(u.from==='J'){ const w=1-Math.pow(1-Math.max(0,Math.min(1,(t-.26)/.5)),2.4); o.x=u.vx; o.y=u.vy+.33*w; o.sy=1-.24*w; o.sx=1+.18*w; o.k='hold'; if(u.land)squash(Math.max(0,1-u.t/110)); return o }      // 발판과 함께 눌린다
+    const X=u.fx, j0=u.in||u.from==='CV'?0:.45, b=EZ.inQuad(Math.min(1,Math.max(0,(t-j0)/(j0?.2:.42))));
+    if(u.from==='CV'){ o.k='start'; o.x=u.vx+(X-u.vx)*sm(b*2); o.y=u.vy+(y0+.8-u.vy)*b; o.sx=1-.3*Math.min(1,b*2); o.clip=b>=1?GONE:clipLow(o.y-(y0-MUZ)); return o }      // 위에서 발부터 쏙 들어간다
+    if(t<j0){ gunJump(o,u.vx,u.vy,X-GETIN*d,y0-BARREL+.45,t/j0,d,hero); return o }                                    // 떨어져서 왔으면 뒤로 돌아 들어간다
+    if(b>=1)o.clip=GONE;
+    if(!hero){ o.k='fly'; o.x=X+(1.75*b-GETIN)*d; o.y=y0-SLIP; o.sx=1.05-.2*b; o.sy=.66-.18*b; o.clip=o.clip||clipFront(((X-.4*d-o.x)*d)/o.sx); return o }
+    o.k='fly'; o.rot=88*d; o.x=X-GETIN*d+1.3*b*d; o.y=y0-BARREL+.45; o.sx=.74; o.clip=o.clip||clipHead((o.x-X)*d+1.06);      // 머리부터 들어간다
+    return o }
+  if(u.kind==='walk'||u.kind==='step'){
+    const floorAt=(X,y)=>u.flat?0:floorOf(X,y);
+    o.walk=true; o.k=u.kind; o.face=u.d;
+    const q=u.kind==='walk'&&u.pk!=='walk'&&u.pk!=='step'?EZ.inQuad(e)*.4+e*.6:e, row=u.y; let x=u.vx+(u.ex-u.vx)*q;
+    if(u.gun==='CH'){ gunJump(o,u.vx,u.vy,u.ex,u.ey,e,d,hero); return o }
+    if(u.gun==='CV'){ hop(o,u.vx,u.vy,u.ex,u.ey,e); return o }
+    if(u.pad){                                                    // 발판 앞에서 뛰어 위에 올라선다
+      const t=Math.max(0,(q-.16)/.84); o.x=x; o.y=row-(floorAt(u.vx,row)*(1-t)+PADH*t)-Math.sin(t*Math.PI)*.5*(1-.25*t); if(t>.05){ o.k=t<.55?'rise':'glide'; o.walk=false }
+      o.y+=(u.vy-(row-floorAt(u.vx,row)))*Math.max(0,1-q*4); return o }
+    if(u.air2){                                                   // 땅 끝을 지나면 바로 떨어지기 시작한다
+      const c0=.62, t=Math.max(0,(q-c0)/(1-c0)); o.x=x; o.y=row-floorAt(x,row)+.2*t*t; if(t>0){ o.k='fall'; o.walk=false } }
+    else{ o.x=x; o.y=row-floorAt(x,row) }
+    const off=u.vy-(row-floorAt(u.vx,row)); if(Math.abs(off)>.01)o.y+=off*(1-sm(e*2.6))-(off<-.2?Math.sin(Math.min(1,e*2.6)*Math.PI)*.14:0);    // 발판이나 대포에서 내려설 때
+    if(u.land&&u.t<190)squash(1-u.t/190);
+    return o }
+  if(u.kind==='turn'){ const b=Math.sin(e*Math.PI); o.sx=1-.16*b; o.sy=1+.09*b; o.face=e<.5?(u.faceFrom||-u.d):u.d; o.x=u.vx+(u.x-u.vx)*0; if(u.land&&u.t<190)squash(1-u.t/190); return o }
+  if(u.kind==='start'){ if(e>.72)squash(Math.sin((e-.72)/.28*Math.PI)*.45); return o }
+  // 솟고, 날고, 떨어진다
+  const P=u.poly.slice(0,-1); let a=[u.vx,u.vy]; if(u.hold)a=u.from==='J'?[u.fx,u.fy-PADH+.33]:u.from==='CH'?[u.fx+.5*d,u.fy]:[u.fx,u.fy+.5];
+  if(u.hold&&u.from==='CH'&&P.length&&(P[0][0]-u.fx)*d<1.2&&(P[0][0]-u.fx)*d>0)P.shift();
+  const pts=[a,...P,[u.ex,u.ey]], n=pts.length-1; let q=e;
+  if(u.kind==='rise')q=up(e); else if(u.kind==='shoot')q=u.exiting?e:up(e)*.8+e*.2; else if(u.kind==='fly')q=e*.7+up(e)*.3; else q=u.pk==='walk'||u.pk==='rise'?EZ.inQuad(e)*.35+e*.65:e*.8+EZ.inQuad(e)*.2;
+  const f=Math.max(0,Math.min(n,q*n)), k=Math.min(n-1,Math.floor(f)), r=f-k; o.x=pts[k][0]+(pts[k+1][0]-pts[k][0])*r; o.y=pts[k][1]+(pts[k+1][1]-pts[k][1])*r;
+  if(u.kind==='rise'){ o.sy=1+.22*(1-e); o.sx=1-.14*(1-e) }
+  else if(u.kind==='fly'&&u.exiting&&!u.hold){ o.k='fall'; o.sy=1.06 }      // 판 끝에서 걸어 나가 떨어진다
+  else if(u.kind==='fly'){ const z=u.hold?sm(e*5):1; if(hero){ const h=u.exiting?1:1-sm((e-.8)/.2); o.rot=80*d*h; o.sx=1-.24*h; o.y-=.05*h } else{ o.sx=1.3; o.sy=.8 } o.sx*=.55+.45*z; o.sy*=.7+.3*z }
+  else if(u.kind==='shoot'){ o.sy=1.14-.14*e; o.sx=.9+.1*e; if(u.hold)o.clip=clipLow(o.y-(u.fy-MUZ)) }
+  else{ o.sy=1.08; o.sx=.95 }
+  return o }
+// 살짝 웅크렸다가 폴짝 뛴다
+function hop(o,x0,y0,x1,y1,e){ const c=.16, t=Math.max(0,(e-c)/(1-c)), b=Math.sin(Math.min(1,e/c)*Math.PI);
+  o.walk=false; o.k=t>0?'rise':'hold'; o.x=x0+(x1-x0)*t; o.y=y0+(y1-y0)*t-Math.sin(t*Math.PI)*.42; if(e<c){ o.sy=1-.2*b; o.sx=1+.14*b } }
+function gunJump(o,x0,y0,x1,y1,e,d,hero){ hop(o,x0,y0,x1,hero?y1:y1+BARREL-.45-SLIP,e); o.face=d; const t=Math.max(0,(e-.16)/.84); if(t>.2)o.k='fly';
+  if(!hero){ const w=sm((t-.2)/.8); o.sx*=1+.05*w; o.sy*=1-.34*w; return }
+  o.rot=88*d*sm((t-.15)/.8); o.sx*=1-.26*sm((t-.4)/.6) }
+// 대포 안에 들어간 만큼 가린다. 넘치는 팔과 모자는 남기고 한쪽만 자른다
+const clipLow=h=>h>0?'inset(-60% -60% '+Math.min(200,h/UH*100).toFixed(1)+'% -60%)':'', clipHead=h=>h>0?'inset('+Math.min(200,h/UH*100).toFixed(1)+'% -60% -60% -60%)':'';
+// 전설은 앞쪽(그림의 오른쪽)을 자른다. h 는 몸 가운데에서 포구까지 남은 칸
+const clipFront=h=>h<UW*1.1?'inset(-60% '+Math.min(200,(.5-h/UW)*100).toFixed(1)+'% -60% -60%)':'', GONE='inset(0 0 100% 0)', SLIP=.1;
 function loop(now){
   const raw=Math.min(60,now-lastT);                 // 실제 흐른 시간 — 카메라는 이걸 쓴다
   const dt=raw*((paused||intro)?0:SPEED); lastT=now;
@@ -2839,35 +2921,12 @@ function loop(now){
     let e=Math.max(0,Math.min(1,u.t/u.dur));
     const charging = u.hold && u.t<u.hold;
     if(u.hold)e = charging ? 0 : Math.max(0,Math.min(1,(u.t-u.hold)/(u.dur-u.hold)));
-    const pts=[[u.fx,u.fy],...u.poly];
-    const n=pts.length-1;
-    // 걸음마다 따로 멈췄다 가면 칸마다 멈칫한다. 이어지는 걸음은 고른 속도로 두고,
-    // 성격이 바뀌는 자리에서만 느리게 들어가고 느리게 나온다.
-    let q=e;
-    if(u.kind==='rise')q=EZ.outQuad(e);                          // 솟을수록 느려진다
-    else if(u.kind==='shoot')q=u.exiting?e:EZ.outQuad(e)*0.8+e*0.2;          // 수직대포도 끝에서 잦아든다
-    else if(u.kind==='fly')q=e*0.7+EZ.outQuad(e)*0.3;            // 수평대포는 끝만 살짝 눅인다
-    else if(u.kind==='fall'||u.kind==='glide')q=EZ.inQuad(e)*0.55+e*0.45;  // 떨어질수록 빨라진다
-    else if(u.kind==='step')q=EZ.outBack(e);
-    else if(u.kind==='walk'&&u.pk!=='walk')q=EZ.inQuad(e)*0.45+e*0.55;     // 걷기 시작할 때만 떼는 맛
-    const f=Math.max(0,Math.min(n,q*n)), k=Math.min(n-1,Math.floor(f)), r=f-k;
-    const x=(pts[k][0]+(pts[k+1][0]-pts[k][0])*r)*cw+cw*UX;
-    let y=(pts[k][1]+(pts[k+1][1]-pts[k][1])*r)*ch+ch*UY;
-    let sx=1,sy=1;
-    if(u.kind==='walk'){ const b=Math.sin(e*Math.PI); y-=b*ch*0.09; sy=1-0.05*b; sx=1+0.05*b; }
-    else if(u.kind==='start'&&e>.72){ const b=Math.sin((e-.72)/.28*Math.PI); sy=1-.15*b; sx=1+.11*b; }   // 포탈에서 내려와 디딘다
-    else if(u.kind==='rise'){ sy=1+0.24*(1-e); sx=1-0.15*(1-e); }
-    else if(u.kind==='glide'||u.kind==='fall'){ sy=1+0.16*e; sx=1-0.1*e; }
-    else if(u.kind==='fly'){ sx=1.3; sy=0.8; }
-    if(u.land&&u.t<190){ const w=1-u.t/190;            // 착지에서 세로 속도가 뚝 끊긴다.
-      sy-=0.30*w; sx+=0.26*w; y+=ch*0.15*w; }          // 매끄럽게 펴는 대신 눌림으로 받아낸다
-    if(charging){ const w=EZ.inQuad(u.t/u.hold);          // 쏘기 전 설비 속으로 가라앉는다
-      sy=1-0.4*w; sx=1+0.3*w; y+=ch*0.22*w; }
-    else if(u.kind==='turn'){ const b=Math.sin(e*Math.PI); sx=1-0.16*b; sy=1+0.09*b; }
-    const face=(u.kind==='turn'&&e<0.5)?(u.faceFrom||-u.d):u.d;
-    rigSet(u.el,charging?'hold':u.kind,paused||intro?0:SPEED);
+    const v=eyeAt(u,e,charging);
+    rigSet(u.el,v.k,paused||intro?0:SPEED,v.walk?Math.abs(v.x-(u.lx??v.x))+.7*Math.abs(v.y-(u.ly??v.y)):-1); u.lx=v.x; u.ly=v.y;
+    const x=v.x*cw+cw*UX, y=v.y*ch+ch*UY, hh=ch*UH*.44;
     if(u.cw!==cw){ u.cw=cw; u.el.style.width=cw*UW+'px'; u.el.style.height=ch*UH+'px' }
-    u.el.style.transform='translate('+x+'px,'+y+'px) scale('+(sx*(face<0?-1:1))+','+sy+')';
+    u.el.style.clipPath=v.clip||'';
+    u.el.style.transform='translate('+x+'px,'+y+'px) '+(v.rot?'translateY('+-hh+'px) rotate('+v.rot+'deg) translateY('+hh+'px) ':'')+'scale('+(v.sx*(v.face<0?-1:1))+','+v.sy+')';
     if(u===units[0])camFollow(u, raw);  // 카메라는 맨 앞 유닛을 좇는다
   }
   drawTrail();
@@ -4192,9 +4251,9 @@ function heroSvg(s){
   return HEROM[s.id]="<g data-j='root'>"+m+'</g>' }
 function heroPose(ph,A,sp,tr,air,up){
   const s=Math.sin, g=1-air, o=Math.max(0,sp), z=Math.max(0,-sp), w=s(ph), n=s(ph*1.7);
-  const leg=q=>[g*A*30*s(ph+q)+tr*44+o*(q?-20:20)+air*7*s(ph*1.2+q)*(1+up*2), g*A*(q?-46:46), -g*A*48*Math.max(0,-Math.cos(ph+q))-up*14-z*4, 1, 1+.07*z];
-  return {root:[g*A*2.5+tr*16+w*A*g*1.2,0,0],
-    l1:leg(0), l2:leg(Math.PI),
+  const leg=q=>[g*A*34*s(ph+q)+tr*44+o*(q?-20:20)+air*7*s(ph*1.2+q)*(1+up*2), g*A*(q?-46:46), -g*A*48*Math.max(0,-Math.cos(ph+q))-up*14-z*4, 1, 1+.07*z];
+  const l1=leg(0), l2=leg(Math.PI), reach=q=>250*Math.cos(q[0]*Math.PI/180)+q[2];      // 두 발 중 낮은 쪽이 늘 땅에 닿게 몸을 내린다
+  return {root:[g*A*4+tr*16+w*A*g*1.2,0,g*(250-Math.max(reach(l1),reach(l2)))], l1, l2,
     a1:[-g*A*30*w+z*12+o*(50+7*n)+up*(80+16*n)+tr*58], a2:[g*A*30*w-z*12-o*(50+7*n)-up*(80+16*n)-tr*72],
     back:[s(ph-.8)*(1.2+3.5*A)+tr*10-up*3,0,0,1+.05*o,1-.05*up],
     head:[g*A*2.4*s(ph+.6)+(1-A)*g*.8*w-tr*12-z*4+up*4,0,g*A*5*s(ph*2)]} }
@@ -4203,16 +4262,25 @@ function rigTree(el,s){
   el.style.setProperty('--ski','none'); const hero=s.rig==='hero', R=hero?{m:heroSvg(s),p:HEROP}:RIGM[s.rig];
   el.innerHTML='<svg class="rl" viewBox="-300 -420 1680 1980">'+R.m.replace(/@/g,'r'+(++RIGU)+'_')+'</svg>';
   const j={}; el.querySelectorAll('[data-j]').forEach(q=>j[q.dataset.j]=q);
-  el.rig={ph:1,A:RIGK.idle[0],sp:0,tr:0,up:0,k:'idle',v:1,m:-1,bl:1200+Math.random()*2000,j,p:R.p,f:hero?heroPose:RIGF[s.rig]} }
+  el.rig={ph:1,A:RIGK.idle[0],sp:0,tr:0,up:0,k:'idle',v:1,m:-1,bl:1200+Math.random()*2000,j,n:s.rig,p:R.p,f:hero?heroPose:RIGF[s.rig]} }
 function rigOn(el,s){
   if(s.rig==='hero'||RIGM[s.rig]){ rigTree(el,s); RIGS.add(el); rigDraw(el); if(!rigRaf){ rigT=performance.now(); rigRaf=requestAnimationFrame(rigTick) } return }
   const v=k=>'<i class="rb'+k+'" style="background-image:var(--'+s.v+'-'+(k===' bg'?'b':'h'+k.slice(3))+')"></i>', w='<svg class="rl" viewBox="-300 -420 1680 1980"></svg>';
   el.style.setProperty('--ski','none'); el.innerHTML='<div class="rw">'+w+v(' bg')+v(' h')+v(' h1')+v(' h2')+w+'</div>';
   const c=el.firstChild.children; el.rig={ph:1,A:RIGK.idle[0],sp:0,tr:0,up:0,k:'idle',v:1,m:-1,bl:1200+Math.random()*2000,back:c[0],bag:c[1],hd:[c[2],c[3],c[4]],front:c[5]};
   RIGS.add(el); rigDraw(el); if(!rigRaf){ rigT=performance.now(); rigRaf=requestAnimationFrame(rigTick) } }
-const rigSet=(el,k,v)=>{ if(el.rig){ el.rig.k=k; el.rig.v=v } };
+// 전설의 다리: [관절, 발뒤꿈치 x, 발끝 x, 바닥 y, 무릎 관절]. 발 달린 전설은 디딘 발이 땅에 닿게 몸 높이를 맞춘다
+const FEET={dragon:[['l1',650,768,1065],['l2',364,482,1065],['l3',602,720,1065],['l4',330,448,1065]],cat:[['l1',640,746,1070],['l2',388,494,1070],['l3',594,700,1070],['l4',350,456,1070]],
+  robot:[['l1',612,714,1050,'k1'],['l2',432,534,1050,'k2']],mushroom:[['l1',610,710,1060],['l2',438,538,1060]],dino:[['l1',634,750,1070],['l2',380,496,1070],['l3',584,700,1070],['l4',324,440,1070]],alien:[['l1',622,710,1060],['l2',522,610,1060],['l3',424,512,1060]]};
+function plant(g,o,air){ const legs=FEET[g.n]; if(!legs||air>=1)return; let up=1e9;
+  const turn=(x,y,p,v)=>{ const a=v[0]*RK.R, c=Math.cos(a), s=Math.sin(a), X=x-p[0], Y=(y-p[1])*(v[4]||1); return [p[0]+X*c-Y*s+(v[1]||0),p[1]+X*s+Y*c+(v[2]||0)] };
+  for(const [l,x0,x1,y,k] of legs)for(const x of [x0,x1]){ let q=[x,y]; if(k)q=turn(q[0],q[1],g.p[k],o[k]); q=turn(q[0],q[1],g.p[l],o[l]); up=Math.min(up,y-q[1]) }
+  o.root[2]=o.root[2]*air+up*(1-air) }
+const STRIDE=4.9;      // 한 칸을 걷는 동안 다리가 도는 각(라디안). 6.28 이면 두 걸음
+const FLOATS={ghost:1,bee:1};      // 떠다니는 전설은 걸은 거리와 상관없이 계속 너울거린다
+const rigSet=(el,k,v,go=-1)=>{ const g=el.rig; if(g){ g.k=k; g.v=v; g.lock=go>=0; if(FLOATS[g.n])g.lock=false; else if(go>0)g.ph+=go*(g.n==='hero'?STRIDE:6.8) } };
 const rigDraw=el=>{ const g=el.rig, q=RIGK[g.k];
-  if(g.f){ const o=g.f(g.ph,g.A,g.sp,g.tr,q[4],g.up), m=q[6]?1:g.bl<130?2:0;
+  if(g.f){ const o=g.f(g.ph,g.A,g.sp,g.tr,q[4],g.up); plant(g,o,q[4]); const m=q[6]?1:g.bl<130?2:0;
     for(const n in o){ const e=g.j[n]; if(e){ if(typeof o[n]==='string')e.innerHTML=o[n]; else e.setAttribute('transform',RK.tr(g.p[n],o[n])) } }
     if(m!==g.m){ g.m=m;
       if(g.j.eye)g.j.eye.setAttribute('transform',RK.tr(g.p.eye,[0,0,0,1,m===2?.12:m===1?1.12:1])); else for(let i=0;i<3;i++)g.j['e'+i].style.display=i===m?'':'none' } return }
@@ -4228,7 +4296,7 @@ function rigTick(now){
     if(el.id==='walker')rigSet(el,walking?'walk':'idle',1);
     const g=el.rig, q=RIGK[g.k], w=Math.min(1,dt/60)*Math.min(1,g.v*1.6);
     if(!g.v)continue;
-    g.ph+=dt/1000*q[1]*g.v; g.A+=(q[0]-g.A)*w; g.sp+=(q[2]-g.sp)*w; g.tr+=(q[3]-g.tr)*w; g.up+=(q[5]-g.up)*w; g.bl-=dt; if(g.bl<0)g.bl=2200+Math.random()*2600; rigDraw(el) }
+    if(!g.lock)g.ph+=dt/1000*q[1]*g.v; g.A+=(q[0]-g.A)*w; g.sp+=(q[2]-g.sp)*w; g.tr+=(q[3]-g.tr)*w; g.up+=(q[5]-g.up)*w; g.bl-=dt; if(g.bl<0)g.bl=2200+Math.random()*2600; rigDraw(el) }
   rigRaf=RIGS.size?requestAnimationFrame(rigTick):0 }
 // gift 첫 선물을 받았나 · c 코인 · own 가진 스킨 · eq 캐릭터가 입은 것 · ep 설비마다 끼운 것 · p 마지막 전설 뒤로 뽑은 횟수. 이 기기에만 남는다
 let BAG={c:0,own:{},eq:'base',ep:{},p:0,gift:0,pd:{},lg:1};
