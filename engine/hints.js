@@ -1,4 +1,4 @@
-// 힌트로 보여줄 설비 하나를 판마다 구해 index.html 에 h:[설비,칸들] 로 적는다. 판을 더하거나 고치면 다시 돌린다
+// 힌트로 보여줄 설비를 차례대로 세 개까지 판마다 구해 index.html 에 h:[[설비,칸들],…] 로 적는다. 판을 더하거나 고치면 다시 돌린다
 //   node engine/make.js engine/hints.js
 const F=ENG+'/../index.html'; let html=fs.readFileSync(F,'utf8'); const L=html.split('\n');
 const a=L.findIndex(l=>l.startsWith('const BASE_STAGES=['))+1; let n=0, moved=0; const bad=[];
@@ -27,6 +27,10 @@ for(let i=a;L[i]!==']';i++){
   const tr=greedy(s,g), works=q=>{ const h=cp(g), inv={...s.give}; q.c.forEach(([x,y])=>h[y][x]=q.p); inv[q.p]--; if(trace6(cp(h),s.s,s.e).res==='win')return s.min===1; const r=solveInv2(h,s.s,s.e,inv,Math.max(s.min-1,1)); return !!r&&r.length===s.min-1 },
     f=[...ok.filter(q=>!tr.has(q.p+q.c)),...ok.filter(q=>tr.has(q.p+q.c))].find(works); if(f&&ok[0]!==f)moved++;
   if(!f){ bad.push(i-a+1+' 바로 놓을 것이 없음'); continue }
-  L[i]=L[i].replace(/\}(,?)$/,',h:'+JSON.stringify([f.p,f.c])+'}$1'); n++;
+  // 둘째부터는 첫 힌트를 놓은 판의 풀이를 유닛이 닿는 차례로 잇는다. 받침이 먼저 와야 하므로 놓을 수 있는 것부터
+  const g1=cp(g), inv={...s.give}; f.c.forEach(([x,y])=>g1[y][x]=f.p); inv[f.p]--; const list=[f], rest=s.min>1?solveInv2(cp(g1),s.s,s.e,inv,s.min-1):[];
+  const h2=cp(g1); rest.forEach(q=>q.c.forEach(([x,y])=>h2[y][x]=q.p)); const p2=trace6(cp(h2),s.s,s.e).pts||[], n2=q=>{ const k=p2.findIndex(z=>q.c.some(([x,y])=>Math.abs(z[0]-x)+Math.abs(z[1]-y)<=1)); return k<0?1e9:k };
+  rest.sort((p,q)=>n2(p)-n2(q)); while(rest.length&&list.length<3){ const k=Math.max(0,rest.findIndex(q=>holds(g1,q.p,q.c))), q=rest.splice(k,1)[0]; q.c.forEach(([x,y])=>g1[y][x]=q.p); list.push(q) }
+  L[i]=L[i].replace(/\}(,?)$/,',h:'+JSON.stringify(list.map(q=>[q.p,q.c]))+'}$1'); n++;
 }
 fs.writeFileSync(F,L.join('\n')); console.log('힌트 '+n+'판 (함정 때문에 뒤엣것을 고른 판 '+moved+')'+(bad.length?' · 빠진 판 '+bad.join(', '):''));

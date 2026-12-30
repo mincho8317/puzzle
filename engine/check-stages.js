@@ -16,9 +16,10 @@ STG.forEach((s,i)=>{
   if(!sol)p.push('못 풂');
   else if(sol.length!==s.min)p.push('최소해 '+sol.length+' (적힌 min '+s.min+')');
   if(!s.h)p.push('힌트 없음 (engine/hints.js)');
-  else{ const g=G(), l=legal(g,s.h[1][0][0],s.h[1][0][1],s.h[0]), inv={...s.give}; inv[s.h[0]]--;
-    if(!l||l+''!==s.h[1]+'')p.push('힌트 자리에 못 놓음');
-    else{ l.forEach(([x,y])=>g[y][x]=s.h[0]); const r=trace6(g.map(r=>r.slice()),s.s,s.e).res==='win'?[]:solveInv2(g,s.s,s.e,inv,Math.max(s.min-1,1)); if(!r||r.length!==s.min-1)p.push('힌트대로면 별 셋이 안 됨') } }
+  else{ const g=G(), inv={...s.give}; let ok=s.h.length===Math.min(3,s.min);
+    for(const [q,c] of s.h){ if(!holds(g,q,c)||c.some(([x,y])=>g[y][x]!=='.'))ok=false; c.forEach(([x,y])=>g[y][x]=q); if(--inv[q]<0)ok=false }
+    if(!ok)p.push('힌트를 차례대로 못 놓음');
+    else{ const left=s.min-s.h.length, w=trace6(g.map(r=>r.slice()),s.s,s.e).res==='win', r=left?solveInv2(g,s.s,s.e,inv,left):null; if(left?w||!r||r.length!==left:!w)p.push('힌트대로면 별 셋이 안 됨') } }
   if(p.length)bad.push('#'+(i+1)+' ch'+s.ch+' '+s.name+' — '+p.join(', ')); else ok++;
 });
 console.log('스테이지 '+STG.length+'개 중 통과 '+ok);
