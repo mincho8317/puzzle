@@ -445,6 +445,7 @@ button[disabled]{opacity:.35}
 .spd-b,#spdPause{min-height:44px}
 .c.p{position:relative}
 .c.full{background:var(--img) no-repeat center/100% 100%}
+.c.gh.full,.c.gh.flat::before{opacity:.36}   /* 지난번에 놓았던 자리 — 다시 할 때만 비친다 */
 .c.full.flip{transform:scaleX(-1)}   /* 계단이 왼쪽 벽에 기댈 때 */
 .c.flat::before{content:"";position:absolute;left:-4%;right:-4%;bottom:1px;height:66%;
   background:var(--img) no-repeat center bottom/contain;transform-origin:50% 100%;
@@ -1859,8 +1860,8 @@ const CHORD=[1,2,3];                 // 장이 열리는 차례
 const chList=ch=>STAGES.filter(s=>s.ch===ch);
 const chStars=ch=>chList(ch).reduce((a,s)=>a+(PROG[s.idx]||0),0);
 const chMax=ch=>chList(ch).length*3;
-const chFull=ch=>{ const m=chMax(ch); return m>0&&chStars(ch)>=m };
-// 앞 장의 별을 다 모아야 다음 장이 열린다
+const CHNEED=.8;                        // 앞 챕터의 별을 이만큼 모으면 다음 챕터가 열린다
+const chFull=ch=>{ const m=chMax(ch); return m>0&&chStars(ch)>=Math.ceil(m*CHNEED) };
 const chOpen=ch=>{ if(ALLOPEN)return true;
   const k=CHORD.indexOf(ch); if(k<=0)return true;
   return chFull(CHORD[k-1]); };
@@ -2324,7 +2325,7 @@ function openBoard(S){
   camEnd(true);                   // 판을 옮기면 당겨 둔 화면을 곧바로 되돌린다
   const same=CUR&&CUR.idx===S.idx;   // 같은 판을 다시 열면 지난 자취를 남겨 견줘 보게 한다
   CUR=S; PG=CUR.g.map(r=>r.slice()); setBlocked(CUR.s,CUR.e);
-  inv={...CUR.give}; used=[]; hammer=CUR.ham||HAMMER_MAX; units.forEach(u=>u.el.remove()); units=[];
+  GHOST=[]; inv={...CUR.give}; used=[]; hammer=CUR.ham||HAMMER_MAX; units.forEach(u=>u.el.remove()); units=[];
   rescued=0; deadN=0; spawned=0; playing=false; ended=false; spawnAcc=0;
   if(raf){cancelAnimationFrame(raf);raf=0}
   const last=TRAIL.slice(); clearTrail(); if(same&&last.length>1){PREV=last; drawnN=-1}
@@ -2345,7 +2346,7 @@ function openBoard(S){
 function drawPlay(){
   paintBoard($('board'),PG,CUR.s,CUR.e,{});
   const [cw,ch]=cellPx($('board'));
-  const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn'); chestPut();
+  const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn'); chestPut(); ghostPut();
   const tr=$('tray'); tr.innerHTML='';
   for(const p of PK){
     if(!(p in inv))continue;
@@ -2594,9 +2595,18 @@ function bust(cells){
     fxParts(x,y,false);
   }
 }
+// 다시 하면 판은 비우고, 지난번에 놓았던 설비는 반투명으로만 비춘다. 그 자리에 무엇이든 놓으면 그 설비의 비침은 사라진다
+let GHOST=[];
+function ghostPut(){
+  if(playing||!GHOST.length)return; const l=GHOST.filter(q=>q.c.every(([x,y])=>PG[y][x]==='.'));
+  const g=PG.map(r=>r.slice()); l.forEach(({p,c})=>c.forEach(([x,y])=>g[y][x]=p));
+  l.forEach(({p,c})=>c.forEach(([x,y])=>{ const e=$('board').children[y*W+x];
+    e.classList.add('gh','p',MOUNT.has(p)?'flat':'full','k-'+p); if(p==='S'&&stairUp(g,x,y)<0)e.classList.add('flip');
+    e.style.setProperty('--img','var(--img-'+p+')') }));
+}
 function redrawCells(){
   paintBoard($('board'),PG,CUR.s,CUR.e,{});
-  const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn'); chestPut();
+  const c=$('board').children[CUR.s[1]*W+CUR.s[0]]; if(c)c.classList.add('spawn'); chestPut(); ghostPut();
   const tr=$('tray');
   [...tr.children].forEach(d=>{ const p=d.dataset.p;
     if(p==='HAM'){ d.className='pt ham'+(hammer<=0||!used.some(q=>!q.who)?' out':''); d.querySelector('.n').textContent=hammer>9?'∞':'×'+hammer; return }
@@ -2615,7 +2625,7 @@ function tapPlay(x,y){
 // ── 실시간 루프
 function startRun(){
   if(playing)return; sfx('go');
-  playing=true; $('spdRow').hidden=!!DU; $('tray').hidden=true; $('btnGo').disabled=true; $('goLabel').textContent='진행 중';
+  playing=true; if(GHOST.length){ GHOST=[]; redrawCells() } $('spdRow').hidden=!!DU; $('tray').hidden=true; $('btnGo').disabled=true; $('goLabel').textContent='진행 중';
   if(TRAIL.length>1)PREV=TRAIL;                      // 지난 시도와 견줘 볼 수 있게
   TRAIL=[]; ENDWHY=''; ENDAT=null; drawTrail(true);
   say('');
@@ -4427,7 +4437,7 @@ $('spdPause').onclick=()=>{ paused=!paused;
   camWide(paused); };                       // 멈추면 판 전체, 이어가면 다시 따라간다
 $('btnList').onclick=playLeave;
 $('cList').onclick=()=>{ if(CUR&&CUR.duel){ duelList(); return } drawSelect(); go('scSelect') };
-$('cRetry').onclick=()=>openBoard(CUR);
+$('cRetry').onclick=()=>{ const l=used.filter(q=>!q.who).map(({p,c})=>({p,c})); openBoard(CUR); GHOST=l; redrawCells() };
 $('cNext').onclick=()=>{ if(DU){ duelSkip(); return } if(STAGES[CUR.idx+1])openStage(CUR.idx+1) };
 window.addEventListener('resize',()=>{ if(screen==='scPlay'&&CUR){ redrawCells(); if(cam)camMeasure() } if(screen==='scEdit')edDraw() });
 titleShow();                            // 다 준비된 뒤 첫 화면
