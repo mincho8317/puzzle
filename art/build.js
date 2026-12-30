@@ -1,5 +1,6 @@
 // node art/build.js  →  index.html 의 그림 자리를 새로 채운다
 const fs=require('fs'),p=require('path').join(__dirname,'..','index.html'),art={...require('./items'),...require('./gacha'),...require('./map'),...require('./jobs').art,...require('./heroes').art,...require('./props').art,...require('./legend').art};
+for(const k of ['base','mak'])art['img-logo-'+k]=fs.readFileSync(require('path').join(__dirname,'logo-'+k+'.svg'),'utf8');   // art/logo.py 가 만든다
 let t=fs.readFileSync(p,'utf8');
 const a='  /* 그림 시작 — art/build.js 가 채운다. 손으로 고치지 않는다 */\n',b='  /* 그림 끝 */\n';
 const enc=s=>s.replace(/"/g,"'").replace(/[%#<>]/g,x=>'%'+x.charCodeAt(0).toString(16).toUpperCase());

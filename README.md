@@ -230,6 +230,8 @@
 
 그림은 `art/` 폴더에서 코드로 그리고 `node art/build.js` 가 `index.html` 맨 위 `:root` 에 채웁니다. 그림체 규칙과 자리마다의 비율은 `art/README.md` 에 있습니다. `--img-*` 는 캐릭터·설비·땅·하늘·문, `--ic-*` 는 아이콘입니다.
 
+첫 화면 로고는 `art/logo.py` 가 `art/logo-base.svg`(길과 팻말)와 `art/logo-mak.svg`(튀어나온 '막' 조각)로 그리고, `node art/build.js` 가 `index.html` 에 넣습니다. 그 위를 뛰는 연출은 `logoTick` 이 `LGS` 의 순서대로 돌립니다. 캐릭터와 점프대는 지금 끼운 스킨을 씁니다.
+
 제목과 버튼 글꼴은 주아체(OFL)에서 게임에 쓰는 글자만 골라 `art/jua.woff2` 에 담은 것입니다. 새 문구에 없던 글자가 들어가면 그 글자만 기본 글꼴로 보이니 `art/font.py` 를 다시 돌립니다.
 
 파일로 바꾸고 싶으면 값을 `url("art/jump.png")` 처럼 넣어도 됩니다.
