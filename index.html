@@ -3183,7 +3183,7 @@ function duelStart(net){
   duelStop();                          // 복기 중이었어도 말끔히 접고 들어간다
   const startAt=net?net.start-ROOM.off:Date.now()+2900, total=net?net.time:DUTIME;
   const kind=net&&net.mode||'star';
-  DU={kind,i:0,stars:0,end:startAt+total*1000,total,net:!!net,maps:net?JSON.parse(net.maps):null}; DULOG=[];
+  DU={kind,i:0,stars:0,end:startAt+total*1000,total,net:!!net,maps:net?okMaps(net.maps):null}; DULOG=[];
   if(net)ROOM.kind=kind;
   if(kind==='quiz'){ quizStart(net,startAt); return }
   if(kind==='coop')coopStart(net); else duelOpen(); $('btnGo').disabled=true; if(net)netRank();
@@ -3289,6 +3289,46 @@ const modeOf=k=>MODES[k]||MODES.star;
 const SDKV='13.5.1', SITE='https://mincho8317.github.io/puzzle/', ROOMMAX=6, LEAD=4500;
 let NET=null, ROOM=null, netBusy=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ── 남이 보낸 값 거르기. 서버에서 온 것은 모두 여기를 지난다.
+// 서버 규칙은 글자 수까지만 보므로, 약속한 모양(숫자·칸·설비 이름·사람 번호)이 아닌 것은 여기서 버린다. 화면에 글로 넣어도 되는 값만 남는다.
+const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const okInt=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
+const okNum=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
+const okStr=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const okId=v=>typeof v==='string'&&/^[A-Za-z0-9-]{1,128}$/.test(v);
+const okXY=q=>Array.isArray(q)&&q.length===2&&okInt(q[0],0,W-1,-1)>=0&&okInt(q[1],0,H-1,-1)>=0;
+const okLay=l=>(Array.isArray(l)?l:[]).filter(q=>Array.isArray(q)&&PK.includes(q[0])&&Array.isArray(q[1])&&q[1].length>0&&q[1].length<=W&&q[1].every(okXY)).slice(0,60).map(([p,c])=>[p,c.map(([x,y])=>[x,y])]);
+const okIds=l=>Array.isArray(l)?l.filter(okId).slice(0,ROOMMAX*2):[];
+const CELLS=['.','#',ONE,GATE,GOPEN,SWITCH,...PK];
+function okMap(m){                      // 판 하나. 하나라도 어긋나면 없는 판으로 친다
+  if(!isObj(m)||!Array.isArray(m.g)||m.g.length!==H||!okXY(m.s)||!okXY(m.e)||!isObj(m.give))return null;
+  if(!m.g.every(r=>(typeof r==='string'||Array.isArray(r))&&r.length===W&&parseRow(r).every(c=>CELLS.includes(c))))return null;
+  const give={}; for(const p of PK){ const n=okInt(m.give[p],1,20,0); if(n)give[p]=n }
+  const min=okInt(m.min,1,99,0); return min?{g:m.g,s:[...m.s],e:[...m.e],give,min,a:okLay(m.a)}:null }
+function okMaps(v){ const l=jget(v,[]), o=Array.isArray(l)?l.map(okMap):[]; return o.length&&o.every(Boolean)?o:null }
+function okAct(v){                      // 한 사람이 적은 것. r 은 협동에서는 배치 이름, 문제 내기에서는 문제마다 받은 별
+  const a=jget(v,{}), o={}; if(!isObj(a))return o;
+  if(okNum(a.g))o.g=a.g; for(const k of ['w','out','nq','x'])if(a[k])o[k]=1;
+  if(a.k!==undefined)o.k=okInt(a.k,-1,999,-1); if(a.p)o.p=okLay(a.p);
+  if(typeof a.r==='string')o.r=a.r.slice(0,2000);
+  else if(isObj(a.r)){ o.r={}; for(const k in a.r)if(/^k\d{1,2}$/.test(k)&&okInt(a.r[k],0,3,-1)>=0)o.r[k]=a.r[k] }
+  if(a.q){ const q=okMap(a.q); if(q)o.q=q; else o.nq=1 }      // 이상한 문제는 못 낸 것으로 친다
+  if(isObj(a.v)){ o.v={k:okInt(a.v.k,0,999,-1),n:okInt(a.v.n,0,9999,0),p:okLay(a.v.p)}; if(okNum(a.v.at))o.v.at=a.v.at }
+  return o }
+function okLive(v){
+  const l=jget(v,{}), o={}; if(!isObj(l))return o;
+  if(okNum(l.g))o.g=l.g; if(['solve','show','end'].includes(l.ph))o.ph=l.ph; if(okNum(l.end))o.end=l.end; if(Array.isArray(l.ord))o.ord=okIds(l.ord);
+  for(const [k,hi] of [['k',COOPMAX],['n',9999],['s',COOPMAX*3],['c',COOPMAX]])if(l[k]!==undefined)o[k]=okInt(l[k],0,hi,0);
+  if(isObj(l.run)&&okInt(l.run.n,1,9999,0)&&okNum(l.run.at))o.run={n:l.run.n,at:l.run.at,lay:okLay(l.run.lay)};
+  return o }
+function okRoom(d){
+  const o={...d}, each=(q,f)=>Object.fromEntries(Object.entries(isObj(q)?q:{}).filter(([id,p])=>okId(id)&&isObj(p)).map(([id,p])=>[id,f(p)]));
+  o.mode=['star','coop','quiz'].includes(d.mode)?d.mode:'star'; o.time=okInt(d.time,DUMIN,DUMAX,DUTIME); o.solve=okInt(d.solve,QSMIN,QSMAX,QSOLVE); o.count=okInt(d.count,1,COOPMAX,COOPN);
+  if(d.players)o.players=each(d.players,p=>({n:okStr(p.n,8),j:okNum(p.j,0),k:okStr(p.k,12)}));
+  if(d.score)o.score=each(d.score,p=>({n:okStr(p.n,8),s:okInt(p.s,0,999,0),c:okInt(p.c,0,999,0)}));
+  const g=d.game; if(g){ if(!isObj(g)||!okNum(g.start))delete o.game;
+    else o.game={...g,time:okInt(g.time,DUMIN,1800,DUTIME),make:okInt(g.make,DUMIN,DUMAX,DUTIME),solve:okInt(g.solve,QSMIN,QSMAX,QSOLVE),count:okInt(g.count,1,COOPMAX,COOPN),mode:['star','coop','quiz'].includes(g.mode)?g.mode:'star'} }
+  return o }
 const script=src=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok;
   s.onerror=()=>{ s.remove(); no(Error('load')) }; document.head.appendChild(s) });
 const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),ms))]);
@@ -3360,15 +3400,15 @@ function roomLeave(){
   R.mine.onDisconnect().cancel(); R.mine.remove().catch(()=>{});
 }
 // 준비 — act/사람 에 w 로 적는다. 게임을 시작하면 act 를 비우므로 저절로 풀린다. 지난 게임의 결과를 아직 보는 사람이 있어 나머지는 그대로 둔다
-const isReady=id=>!!jget(ROOM.d.act&&ROOM.d.act[id],{}).w;
-function readySet(v){ const a=jget(ROOM.d.act&&ROOM.d.act[NET.me],{}); if(v)a.w=1; else delete a.w; return ROOM.ref.child('act/'+NET.me).set(JSON.stringify(a)).catch(e=>{ $('rmMsg').textContent=netWhy(e) }) }
+const isReady=id=>!!okAct(ROOM.d.act&&ROOM.d.act[id]).w;
+function readySet(v){ const a=okAct(ROOM.d.act&&ROOM.d.act[NET.me]); if(v)a.w=1; else delete a.w; return ROOM.ref.child('act/'+NET.me).set(JSON.stringify(a)).catch(e=>{ $('rmMsg').textContent=netWhy(e) }) }
 const waitFor=()=>roomFolk().filter(([id])=>id!==ROOM.d.host&&!isReady(id));      // 아직 준비 안 한 사람
 const roomSec=()=>{ const v=ROOM.d.time||DUTIME; return v===MKFREE&&ROOM.d.mode!=='quiz'?DUMAX:v };
 const roomHost=()=>ROOM&&ROOM.d&&ROOM.d.host===NET.me;
 const roomFolk=()=>Object.entries(ROOM&&ROOM.d&&ROOM.d.players||{}).sort((a,b)=>a[1].j-b[1].j||(a[0]<b[0]?-1:1));
 const roomRun=()=>{ const g=ROOM&&ROOM.d&&ROOM.d.game; if(g&&(live().ph==='end'||(g.mode||'star')!=='star'&&!mpHere().length))return null; return g&&(g.make===MKFREE||g.start+g.time*1000>Date.now()+ROOM.off)?g:null };
 function roomGot(d){
-  const R=ROOM; R.d=d;
+  const R=ROOM; d=R.d=okRoom(d);
   if(d.ban&&d.ban[NET.me]){            // 방장이 내보냈다. 풀던 것도 접고 목록으로
     duelStop(); roomLeave(); joinShow(); $('rMsg').textContent='방에서 내보내졌어요'; return }
   // 방장이 나가면 먼저 들어온 사람이 이어받는다. 잠깐 끊긴 것일 수 있어 3초 기다린다
@@ -3378,10 +3418,10 @@ function roomGot(d){
   const g=d.game;
   if(R.first){ R.first=false; R.seen=g?g.start:0;      // 이미 돌고 있던 대결에는 끼어들지 않는다
     // 하던 중에 새로 고쳐 돌아왔으면 그 게임에서는 나간 것으로 적는다. 안 그러면 남은 사람들이 계속 기다린다
-    const a=jget(d.act&&d.act[NET.me],{}), back=g&&(g.mode||'star')!=='star'&&roomRun()&&jget(g.folk,[]).includes(NET.me);
+    const a=okAct(d.act&&d.act[NET.me]), back=g&&(g.mode||'star')!=='star'&&roomRun()&&mpFolk().includes(NET.me);
     if(a.w||back){ delete a.w; if(back){ a.g=g.start; a.out=1 } R.ref.child('act/'+NET.me).set(JSON.stringify(a)).catch(()=>{}) } }
   else if(g&&g.start!==R.seen){ R.seen=g.start;
-    if(roomRun()){ R.mineRun=g.start; R.act={}; duelStart(g); if((g.mode||'star')==='star')R.ref.child('score/'+NET.me).set({n:R.name,s:0,c:0}).catch(()=>{}) } }
+    if(roomRun()&&okMaps(g.maps)){ R.mineRun=g.start; R.act={}; duelStart(g); if((g.mode||'star')==='star')R.ref.child('score/'+NET.me).set({n:R.name,s:0,c:0}).catch(()=>{}) } }
   lobbySync();
   if(screen==='scRoom')roomDraw();
   if(DU&&DU.net&&DU.kind!=='star')mpGot();
@@ -3484,7 +3524,7 @@ function lobbyDraw(msg){
   if(INVITE){ el.insertAdjacentHTML('beforeend','<h3>초대받은 방</h3>'); row(INVITE,INVITE+'번 방','','들어가기') }
   el.insertAdjacentHTML('beforeend','<h3>공개방</h3>');
   if(msg){ el.insertAdjacentHTML('beforeend','<div class="rmnone">'+msg+'</div>'); return }
-  const l=Object.entries(lobbyD||{}).filter(([c])=>c!==INVITE).map(([code,q])=>({code,...q,run:q.e>now,full:q.c>=ROOMMAX}))
+  const l=Object.entries(lobbyD||{}).filter(([c,q])=>/^\d{4}$/.test(c)&&isObj(q)&&c!==INVITE).map(([code,q])=>({code,...q,run:q.e>now,full:q.c>=ROOMMAX}))
     .sort((a,b)=>(a.full-b.full)||(a.run-b.run)||(b.at-a.at));        // 바로 들어갈 수 있는 방부터
   l.forEach(q=>row(q.code,q.code+'번 방<span class="tag">'+modeOf(q.m).name+'</span>',(+q.c)+' / '+ROOMMAX+'명 · '+(q.m==='quiz'?'만들기 '+(+q.t===MKFREE?'제한 없음':mmss(+q.t))+' · 풀기 '+mmss(+q.v||QSOLVE):q.m==='coop'?(+q.n||COOPN)+'판':mmss(+q.t))+' · '+(q.run?'게임 중':'대기 중'),q.full?'꽉 참':'들어가기',q.full));
   if(!l.length){ el.insertAdjacentHTML('beforeend','<div class="rmnone">열린 방이 없어요</div>') }
@@ -3533,13 +3573,13 @@ const COOPN=5, COOPMAX=10, COOPPAY=10;   // 협동 판 수(처음 값·최대), 
 const QSOLVE=60, QSMIN=30, QSMAX=180, QSHOW=6, FOOL=2;       // 한 문제 푸는 시간(처음 값·최소·최대), 결과 보는 시간(초), 한 명 속일 때마다 받는 점수
 const jget=(s,d)=>{ try{ return JSON.parse(s)||d }catch(e){ return d } };
 const srvNow=()=>Date.now()+ROOM.off;
-function live(){ const g=ROOM&&ROOM.d&&ROOM.d.game; const l=g?jget(ROOM.d.live,{}):{}; return g&&l.g===g.start?l:{} }
+function live(){ const g=ROOM&&ROOM.d&&ROOM.d.game; const l=g?okLive(ROOM.d.live):{}; return g&&l.g===g.start?l:{} }
 const mpLead=()=>!!DU&&mpHere()[0]===NET.me;
 function livePut(v){ if(mpLead())ROOM.ref.child('live').set(JSON.stringify({g:ROOM.d.game.start,...v})).catch(()=>{}) }
-function actOf(id){ const a=jget(ROOM.d.act&&ROOM.d.act[id],{}); return a.g===ROOM.d.game.start?a:{} }
+function actOf(id){ const a=okAct(ROOM.d.act&&ROOM.d.act[id]); return a.g===ROOM.d.game.start?a:{} }
 function actPut(v){ if(!ROOM||!ROOM.d.game)return; Object.assign(ROOM.act,v);
   ROOM.ref.child('act/'+NET.me).set(JSON.stringify({...ROOM.act,g:ROOM.d.game.start})).catch(()=>{}) }
-const mpFolk=()=>jget(ROOM.d.game.folk,[]);
+const mpFolk=()=>okIds(jget(ROOM.d.game.folk,[]));
 const mpHere=()=>mpFolk().filter(id=>ROOM.d.players&&ROOM.d.players[id]&&!actOf(id).out);
 const mpName=id=>{ const p=ROOM.d.players&&ROOM.d.players[id]; if(p)(ROOM.names=ROOM.names||{})[id]=p.n; return esc((ROOM.names||{})[id]||'나간 사람') };
 function mpGot(){ mpFolk().forEach(mpName); if(DU.kind==='coop')coopSync(); else quizSync() }
