@@ -1,5 +1,5 @@
-# 첫 화면 로고. python3 art/logo.py → art/logo-base.svg, art/logo-mak.svg, 그다음 node art/build.js
-# '막' 조각은 달리기 연출에서 따로 덜컥거리므로 그림을 나눈다. 자리는 640×348 짜리 그림판 기준 (index.html 의 LG 와 같다)
+# 첫 화면 로고. python3 art/logo.py → art/logo-base.svg, art/logo-pang.svg, 그다음 node art/build.js
+# 튀어 오른 '팡' 조각은 달리기 연출에서 따로 덜컥거리므로 그림을 나눈다. 자리는 640×348 짜리 그림판 기준 (index.html 의 LG 와 같다)
 # npm i --no-save @fontsource/jua && pip install fonttools brotli
 import glob
 from fontTools.ttLib import TTFont
@@ -41,12 +41,13 @@ def line(s,cx,y,size,c):
         x+=ad(g)
     return o
 svg=lambda b:f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 348">{b}</svg>'
-Y=214; W=118
-hole=f'<path transform="translate(217 {Y})" d="{shape(W,1,1)}" fill="#2a2e63" opacity=".17"/><path transform="translate(217 {Y})" d="{shape(W-16,1,1,H-8)}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="13 12" stroke-linecap="round" opacity=".95"/>'
-P=[tile(83,Y,150,0,1),tile(335,Y,W,1,1),tile(453,Y,W,1,1),tile(571,Y,W,1,0)]
-base=hole+''.join(p[0] for p in P)+''.join(p[1] for p in P[::-1])+''.join(letter(c,x,Y+11) for c,x in (('길',80),('힌',340),('퍼',458),('즐',579)))
+Y=214; W=146; X=232      # X 는 튀어 오르는 '팡' 조각과 그 빈자리
+hole=f'<path transform="translate({X} {Y})" d="{shape(W,1,1)}" fill="#2a2e63" opacity=".17"/><path transform="translate({X} {Y})" d="{shape(W-16,1,1,H-8)}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="13 12" stroke-linecap="round" opacity=".95"/>'
+P=[tile(84,Y,150,0,1),tile(378,Y,W,1,1),tile(541,Y,180,1,0)]
+# 글자는 제각각 기울어 갈팡질팡해 보이게 한다
+base=hole+''.join(p[0] for p in P)+''.join(p[1] for p in P[::-1])+letter('길',80,Y+11,110,-5)+letter('질',384,Y+11,110,7)+letter('팡',549,Y+11,110,-8)
 # 아래에 걸린 팻말
 S='M196 288H444Q456 288 456 300V326Q456 338 444 338H196Q184 338 184 326V300Q184 288 196 288z'
 base+=edge('translate(0 0)',S,10,5)+f'<path d="{S}" fill="#ffc933"/><path d="M196 288H250L236 338H196Q184 338 184 326V300Q184 288 196 288z" fill="#f5a524"/>'+line('Way, Please!',320,325,38,DK)
 open('art/logo-base.svg','w').write(svg(base))
-m=tile(217,126,W,1,1,False,-11); open('art/logo-mak.svg','w').write(svg(m[0]+m[1]+letter('막',217,128,104,-11)))
+m=tile(X,124,W,1,1,False,-12); open('art/logo-pang.svg','w').write(svg(m[0]+m[1]+letter('팡',X+2,126,110,-16)))
